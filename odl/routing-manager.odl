@@ -1,0 +1,24 @@
+%config {
+    name = "routing-manager";
+
+    rw_data_path = "${prefix}/etc/config";
+
+    definition_file = "${name}-definition.odl";
+    save_file = "${rw_data_path/${name}/${name}/${name}.odl";
+
+    include_dirs = [
+        "/etc/amx/modules/",
+        "."
+    ];
+
+    import-dirs = [
+        ".",
+        "${prefix}${plugin-dir}/${name}",
+        "${prefix}${plugin-dir}/modules",
+        "${prefix}/usr/lib/amx/${name}",
+        "${prefix}/usr/lib/amx/modules"
+    ];
+}
+
+include "${definition_file}";
+
