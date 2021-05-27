@@ -1,0 +1,733 @@
+/****************************************************************************
+**
+** Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+
+%define {
+    /**
+     * Device.Routing from TR-181 datamodel 2.12
+     * Routing object that contains the Router table and RIP protocol object.
+     *
+     * @version 1.0
+     */
+    %persistent object Routing {
+        /**
+         * This object allows the handling of the routing and forwarding configuration of the device.
+
+         * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry, 
+         * the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing
+         * entries. The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been 
+         * assigned.
+         *
+         * @version 1.0
+         */
+        %persistent object Router[] {
+            counted with RouterNumberOfEntries; // TODO 'counted with' doesn't seem to have a decent information entry in the ambiorix help
+            /**
+             * Enables or disables this Router entry.
+             *
+             * @version 1.0
+             */
+            %persistent bool Enable = false;
+            
+            /**
+             * The status of this Router entry. Enumeration of:
+             *
+             *  - Disabled
+             *  - Enabled
+             *  - Error (OPTIONAL) 
+             *
+             * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+             *
+             * @version 1.0
+             */
+            string Status {
+                on action validate call check_enum ["Disabled", "Enabled", "Error"];
+                default "Disabled";
+            }
+            
+            /**
+             * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a 
+             * Controller to label this instance for future reference.
+             *
+             * The following mandatory constraints MUST be enforced:
+             *
+             *    The value MUST NOT be empty.
+             *    The value MUST start with a letter.
+             *    If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with 
+             *      an "cpe-" prefix. 
+             *
+             * The value MUST NOT change once it's been assigned.
+             *
+             * @version 1.0
+             */
+            %unique %key string Alias {
+                on action validate call check_maximum_length 64; // TODO: not sure what to do with the constraints ... add a custom validation function?
+            }
+            
+            /**
+             * Layer 3 IPv4 forwarding table.
+             *
+             * In addition to statically configured routes, this table MUST include dynamic routes learned through 
+             * layer 3 routing protocols, including RIP (i.e. RIP version 2), OSPF, DHCPv4, and IPCP. The CPE MAY 
+             * reject attempts to delete or modify a dynamic route entry.
+             *
+             * For each incoming packet, the layer 3 forwarding decision is conceptually made as follows:
+             *
+             * Only enabled table entries with a matching ForwardingPolicy are considered, i.e. those that either
+             * do not specify a ForwardingPolicy, or else specify a ForwardingPolicy that matches that of the 
+             * incoming packet. Next, table entries that also have a matching destination address/mask are considered,
+             * and the matching entry with the longest prefix is applied to the packet (i.e. the entry with the most 
+             * specific network). An unspecified destination address is a wild-card and always matches, but with 
+             * a prefix length of zero. 
+             *
+             * For enabled table entries, if Interface is not a valid reference to an IPv4-capable interface 
+             * (that is attached to the IPv4 stack), then the table entry is inoperable and the CPE MUST set 
+             * Status to Error_Misconfigured.
+             *
+             * Note: The IPv4Forwarding table includes a unique key parameter that is a strong reference. If a 
+             * strongly referenced object is deleted, the CPE will set the referencing parameter to an empty string. 
+             * However, doing so under these circumstances might cause the updated IPv4Forwarding 
+             * row to then violate the table's unique key constraint; if this occurs, the CPE MUST disable the 
+             * offending IPv4Forwarding row.
+             *
+             * At most one entry in this table can exist with a given value for Alias, or with all the same values 
+             * for DestIPAddress, DestSubnetMask, ForwardingPolicy, GatewayIPAddress, Interface and ForwardingMetric.
+             * On creation of a new table entry, the Agent MUST choose an initial value for Alias such that the new
+             *  entry does not conflict with any existing entries. The non-functional key parameter Alias is 
+             * immutable and therefore MUST NOT change once it's been assigned.
+             *
+             * @version 1.0
+             */
+            %persistent object IPv4Forwarding[] {
+                counted with IPv4ForwardingNumberOfEntries;
+                
+                /**
+                 * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool Enable = false;
+                
+                /**
+                 * Indicates the status of the forwarding entry. Enumeration of:
+                 *
+                 *    Disabled
+                 *    Enabled
+                 *    Error_Misconfigured
+                 *    Error (OPTIONAL) 
+                 *
+                 * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+                 *
+                 * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
+                 * invalid.
+                 */
+                string Status {
+                   on action validate call check_enum ["Disabled", "Enabled", "Error_Misconfigured", "Error"];
+                   default "Disabled";
+                }
+                
+                /**
+                 * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism 
+                 * for a Controller to label this instance for future reference.
+                 *
+                 * The following mandatory constraints MUST be enforced:
+                 *  
+                 *    The value MUST NOT be empty.
+                 *    The value MUST start with a letter.
+                 *    If the value is not assigned by the Controller at creation time, the Agent MUST assign a 
+                 *      value with an "cpe-" prefix. 
+                 *
+                 * The value MUST NOT change once it's been assigned.
+                 *
+                 * @version 1.0
+                 */
+                %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
+                
+                /**
+                 * If true, this route is a Static route.
+                 *
+                 * @version 1.0
+                 */
+                bool StaticRoute = true;
+                
+                /**
+                 * [IPv4Address] Destination IPv4 address. An empty string indicates no destination address is 
+                 * specified.
+                 *
+                 * A Forwarding table entry for which DestIPAddress and DestSubnetMask are both an empty string is 
+                 * a default route.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string DestIPAddress {
+                    on action validate call check_maximum_length 15;
+                    default "";
+                }
+                
+                /**
+                 * [IPv4Address] Destination subnet mask. An empty string indicates no destination subnet mask is 
+                 * specified.
+                 *
+                 * If a destination subnet mask is specified, the DestSubnetMask is ANDed with the destination address
+                 *  before comparing with the DestIPAddress. Otherwise, the full destination address is used as is.
+                 *
+                 * A Forwarding table entry for which DestIPAddress and DestSubnetMask are both an empty string is a
+                 * default route.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string DestSubnetMask {
+                    on action validate call check_maximum_length 15;
+                    default "";
+                }
+                
+                /*
+                 * Identifier of a set of classes or flows that have the corresponding ForwardingPolicy 
+                 * value as defined in the Device.QoS object.
+                 *
+                 * A value of -1 indicates no ForwardingPolicy is specified.
+                 *
+                 * If specified, this forwarding entry is to apply only to traffic associated with the specified 
+                 * classes and flows.
+                 *
+                 * @version 1.0
+                 */
+                %persistent int32 ForwardingPolicy {
+                    on action validate call check_minimum -1;
+                    default -1;
+                }
+                
+                /**
+                 * [IPv4Address] IPv4 address of the gateway.
+                 *
+                 * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
+                 *
+                 * If both are configured, GatewayIPAddress and Interface MUST be consistent with each other.
+                 * 
+                 * @version 1.0
+                 */
+                %persistent string GatewayIPAddress {
+                    on action validate call check_maximum_length 15;
+                    default "";
+                }
+                
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is 
+                 * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
+                 * associated with this entry. Example: Device.IP.Interface.1.
+                 *
+                 * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
+                 *
+                 * If both are configured, GatewayIPAddress and Interface MUST be consistent with each other.
+                 *
+                 * For a route that was configured by setting GatewayIPAddress but not Interface, read access
+                 * to Interface MUST return the full hierarchical parameter name for the routes egress interface.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                    default "";
+                }
+                                
+                /**
+                 * Protocol via which the IPv4 forwarding rule was learned. Enumeration of:
+                 *
+                 *    DHCPv4
+                 *    OSPF
+                 *    IPCP
+                 *    RIP
+                 *    Static (For example, present in the factory default configuration, created by the ACS,
+                 *       or created by some other management entity (e.g. via a GUI)) 
+                 *
+                 * @version 1.0
+                 */
+                string Origin {
+                    on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static"];
+                    default "Static";
+                }
+                
+                /**
+                 * Forwarding metric. A value of -1 indicates this metric is not used.
+                 *
+                 * @version 1.0
+                 */
+                %persistent int32 ForwardingMetric {
+                    on action validate call check_minimum -1;
+                    default -1;
+                }
+            }
+            
+            /**
+             * Layer 3 IPv6 forwarding table.
+             *
+             * In addition to statically configured routes, this table MUST include dynamic routes learned through
+             * layer 3 routing protocols, including RIPng, OSPF, DHCPv6, and RA. The CPE MAY reject attempts to 
+             * delete or modify a dynamic route entry.
+             *
+             * For each incoming packet, the layer 3 forwarding decision is conceptually made as follows:
+             *
+             *    Only enabled table entries with a matching ForwardingPolicy are considered, i.e. those that either
+             *      do not specify a ForwardingPolicy, or else specify a ForwardingPolicy that matches that of the 
+             *      incoming packet.
+             *    Next, table entries that also have a matching destination prefix are considered, and the matching
+             *      entry with the longest prefix length is applied to the packet (i.e. the entry with the most 
+             *      specific network). An unspecified destination address is a wild-card and always matches, but 
+             *      with a prefix length of zero. 
+             *
+             * For enabled table entries, if Interface is not a valid reference to an IPv6-capable interface 
+             * (that is attached to the IPv6 stack), then the table entry is inoperable and the CPE MUST set Status to
+             * Error_Misconfigured.
+             *
+             * This object is based on inetCidrRouteTable from [RFC4292].
+             *
+             * At most one entry in this table can exist with a given value for Alias, or with all the same values for
+             * DestIPPrefix, ForwardingPolicy, NextHop, Interface and ForwardingMetric. On creation of a new table
+             * entry, the Agent MUST choose an initial value for Alias such that the new entry does not conflict with
+             * any existing entries. The non-functional key parameter Alias is immutable and therefore MUST NOT change
+             * once it's been assigned.
+             *
+             * @version 1.0
+             */
+            %persistent object IPv6Forwarding[] {
+                counted with IPv6ForwardingNumberOfEntries;
+                
+                /**
+                 * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool Enable = false;
+                
+                /**
+                 * Indicates the status of the forwarding entry. Enumeration of:
+                 *
+                 *    Disabled
+                 *    Enabled
+                 *    Error_Misconfigured
+                 *    Error (OPTIONAL) 
+                 *
+                 * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+                 *
+                 * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
+                 * invalid.
+                 */
+                string Status {
+                   on action validate call check_enum ["Disabled", "Enabled", "Error_Misconfigured", "Error"];
+                   default "Disabled";
+                }
+                
+                /**
+                 * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism 
+                 * for a Controller to label this instance for future reference.
+                 *
+                 * The following mandatory constraints MUST be enforced:
+                 *  
+                 *    The value MUST NOT be empty.
+                 *    The value MUST start with a letter.
+                 *    If the value is not assigned by the Controller at creation time, the Agent MUST assign a 
+                 *      value with an "cpe-" prefix. 
+                 *
+                 * The value MUST NOT change once it's been assigned.
+                 *
+                 * @version 1.0
+                 */
+                %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
+                
+                /**
+                 * [[IPv6Prefix] Destination IPv6 prefix. An empty string indicates that it matches all destination 
+                 * prefixes (i.e. equivalent to "::/0"). All bits to the right of the prefix MUST be zero, 
+                 * e.g. 2001:edff:fe6a:f76::/64.
+                 *
+                 * Routes with a 128-bit prefix length (/128) are host routes for a specific IPv6 destination, 
+                 * e.g. 2001:db8:28:2:713e:a426:d167:37ab/128.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string DestIPPrefix {
+                    on action validate call check_maximum_length 49;
+                    default "";
+                }
+                
+                /*
+                 * Identifier of a set of classes or flows that have the corresponding ForwardingPolicy 
+                 * value as defined in the Device.QoS object.
+                 *
+                 * A value of -1 indicates no ForwardingPolicy is specified.
+                 *
+                 * If specified, this forwarding entry is to apply only to traffic associated with the specified 
+                 * classes and flows.
+                 *
+                 * @version 1.0
+                 */
+                %persistent int32 ForwardingPolicy {
+                    on action validate call check_minimum -1;
+                    default -1;
+                }
+                
+                /**
+                 * [IPv6Address] IPv6 address of the next hop.
+                 *
+                 * Only one of NextHop and Interface SHOULD be configured for a route. An empty string indicates no 
+                 * NextHop is specified.
+                 *
+                 * If both are configured, NextHop and Interface MUST be consistent with each other.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string NextHop {
+                    on action validate call check_maximum_length 45;
+                    default "";
+                }
+                
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is 
+                 * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
+                 * associated with this entry. Example: Device.IP.Interface.1.
+                 *
+                 * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
+                 *
+                 * If both are configured, GatewayIPAddress and Interface MUST be consistent with each other.
+                 *
+                 * For a route that was configured by setting GatewayIPAddress but not Interface, read access
+                 * to Interface MUST return the full hierarchical parameter name for the routes egress interface.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                    default "";
+                }
+                                
+                /**
+                 * Protocol via which the IPv6 forwarding rule was learned. Enumeration of:
+                 *
+                 *    DHCPv6
+                 *    OSPF
+                 *    RA
+                 *    RIPng
+                 *    Static (For example, present in the factory default configuration, created by the ACS,
+                 *       or created by some other management entity (e.g. via a GUI)) 
+                 *
+                 * @version 1.0
+                 */
+                string Origin {
+                    on action validate call check_enum ["DHCPv4", "OSPF", "RA", "RIPng", "Static"];
+                    default "Static";
+                }
+                
+                /**
+                 * Forwarding metric. A value of -1 indicates this metric is not used.
+                 *
+                 * @version 1.0
+                 */
+                %persistent int32 ForwardingMetric {
+                    on action validate call check_minimum -1;
+                    default -1;
+                }
+                
+                /**
+                 * The time at which the route will expire, or 0001-01-01T00:00:00Z if not known. For an infinite 
+                 * lifetime, the parameter value MUST be 9999-12-31T23:59:59Z.
+                 *
+                 * ExpirationTime is provided by an underlying dynamic routing protocol, e.g. by an [RFC4191] route
+                 * information option.
+                 *
+                 * @version 1.0
+                 */
+                datetime ExpirationTime = "9999-12-31T23:59:59Z";
+            }
+        }
+        
+        /**
+         * Routing Information Protocol (RIP) object.
+         *
+         * @version 1.0
+         */
+        %persistent object RIP {
+            /**
+             * Enables or disables RIP on the device.
+             *
+             * @version 1.0
+             */
+            %persistent bool Enable;
+             
+            /**
+             * The supported RIP protocol modes. Enumeration of:
+             *
+             *    Send
+             *    Receive
+             *    Both 
+             *
+             * @version 1.0
+             */ 
+            %read-only string SupportedModes {
+                on action validate call check_enum["Send", "Receive", "Both"];
+                default "Send"; // TODO Default picked arbitrarely in order to compile the odl file
+            }
+            
+            /**
+             * IP Interface RIP configuration table.
+             *
+             * For enabled table entries, if Interface is not a valid reference then the table entry is inoperable
+             * and the CPE MUST set Status to Error_Misconfigured.
+             *
+             * Note: The InterfaceSetting table includes a unique key parameter that is a strong reference. If a
+             * strongly referenced object is deleted, the CPE will set the referencing parameter to an empty string. 
+             * However, doing so under these circumstances might cause the updated InterfaceSetting row to then
+             * violate the table's unique key constraint; if this occurs, the CPE MUST set Status to
+             * Error_Misconfigured and disable the offending InterfaceSetting row.
+             *
+             * Note: This object only applies to RIP2; i.e. version 2 of the RIP protocol is used to accept or send 
+             * over the specified Interface.
+             *
+             * At most one entry in this table can exist with a given value for Alias, or with a given value for
+             * Interface. On creation of a new table entry, the Agent MUST choose an initial value for Alias such
+             * that the new entry does not conflict with any existing entries. The non-functional key parameter Alias
+             * is immutable and therefore MUST NOT change once it's been assigned.
+             *
+             * @version 1.0
+             */
+            %persistent object InterfaceSetting[] {
+                counted with InterfaceSettingNumberOfEntries;
+                
+                /**
+                 * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool Enable = false;
+                
+                /**
+                 * Indicates the status of the forwarding entry. Enumeration of:
+                 *
+                 *    Disabled
+                 *    Enabled
+                 *    Error_Misconfigured
+                 *    Error (OPTIONAL) 
+                 *
+                 * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+                 *
+                 * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
+                 * invalid.
+                 */
+                string Status {
+                   on action validate call check_enum ["Disabled", "Enabled", "Error_Misconfigured", "Error"];
+                   default "Disabled";
+                }
+                
+                /**
+                 * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism 
+                 * for a Controller to label this instance for future reference.
+                 *
+                 * The following mandatory constraints MUST be enforced:
+                 *  
+                 *    The value MUST NOT be empty.
+                 *    The value MUST start with a letter.
+                 *    If the value is not assigned by the Controller at creation time, the Agent MUST assign a 
+                 *      value with an "cpe-" prefix. 
+                 *
+                 * The value MUST NOT change once it's been assigned.
+                 *
+                 * @version 1.0
+                 */
+                %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
+                
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
+                 * deleted, the parameter value MUST be set to an empty string. This is the IP interface associated
+                 * with this InterfaceSetting entry.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                }
+                
+                /**
+                 * When set to true, RIP route advertisements received over Interface are accepted.
+                 *
+                 * When set to false, RIP route advertisements received over Interface are rejected.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool AcceptRA;
+                
+                /**
+                 * When set to true, RIP route advertisements are to be sent over Interface.
+                 *
+                 * When set to false, no RIP route advertisements will be sent over Interface.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool SendRA;
+            }
+      	} 
+            
+	    /**
+	     * Received Router Advertisement (RA) route information [RFC4191].
+	     *
+	     * @version 1.0
+	     */
+	    %persistent object RouteInformation {
+	        /**
+	         * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
+	         *
+	         * @version 1.0
+	         */
+	        %persistent bool Enable;
+	        
+	        /**
+	         * IP Interface RA route information table. Contains received RA route information [RFC4191]. As such,
+	         * the data in this table cannot be modified.
+	         *
+	         * At most one entry in this table can exist with a given value for Interface.
+	         *
+	         * @version 1.0
+	         */
+	        object InterfaceSetting[] {
+	            counted with InterfaceSettingNumberOfEntries;
+	            
+	            /**
+	             * Indicates the status of the forwarding entry. Enumeration of:
+	             *
+	             *    ForwardingEntryCreated
+	             *    NoForwardingEntry
+	             *    Error (OPTIONAL) 
+	             *
+	             * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+	             *
+	             * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
+	             * invalid.
+	             */
+	            string Status {
+	               on action validate call check_enum ["ForwardingEntryCreated", "NoForwardingEntry", "Error"];
+	               default "ForwardingEntryCreated"; // TODO Default picked arbitrarely in order to compile the odl file
+	            }
+	            
+	            /**
+	             * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
+	             * deleted, the parameter value MUST be set to an empty string. This is the IP interface associated
+	             * with this InterfaceSetting entry.
+	             *
+	             * @version 1.0
+	             */
+	            string Interface {
+	                on action validate call check_maximum_length 256;
+	                default "";
+	            }
+	            
+	            /**
+	             * [IPv6Address] IPv6 Address of the router that sent the RA that included this route info.
+	             *
+	             * @version 1.0
+	             */
+	            string SourceRouter {
+	                on action validate call check_maximum_length 45;
+	            } 
+	            
+	            /**
+	             * Flag included in a specific Route Information Option within an RA message (Prf flag), as defined
+	             * in [Section 2.3/RFC4191]. Enumeration of:
+	             *
+	             *    High
+	             *    Medium
+	             *    Low 
+	             *
+	             * Note that this is not the Prf flag included in the base RA message. Also see 
+	             * [Section 2.1/RFC4191] which discusses how this flag is encoded on the wire.
+	             *
+	             * @version 1.0
+	             */
+	            string PreferredRouteFlag {
+	                on action validate call check_enum ["High", "Medium", "Low"];
+	                default "High"; // TODO Default picked arbitrarely in order to compile the odl file
+	            }
+	            
+	            /**
+	             * [IPv6Prefix] IPv6 address prefix, as received in an instance of the Route Information Option
+	             * of a RA message.
+	             *
+	             * @version 1.0
+	             */
+	            string Prefix {
+	                on action validate call check_maximum_length 49;
+	            }
+	            
+	            /**
+	             * The time at which Prefix will cease to be usable for use as a forwarding entry, or 
+	             * 0001-01-01T00:00:00Z if not known. For an infinite lifetime, the parameter value MUST be 
+	             * 9999-12-31T23:59:59Z.
+	             *
+	             * RouteLifetime is received in an instance of the Route Information Option of a RA message.
+	             *
+	             * @version 1.0
+	             */
+	            datetime RouteLifetime;
+	        }
+	    }    
+    }
+}
