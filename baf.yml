@@ -2,7 +2,7 @@ name: routing-manager
 short_description: "Implementation of Device.Routing of the TR-181 datamodel"
 long_description: ""
 
-type: application
+type: plugin
 category: amx
 
 urls:
