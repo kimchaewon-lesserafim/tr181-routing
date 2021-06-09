@@ -33,6 +33,7 @@ all:
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C doc clean
 
 install: all
 	$(call install_to,$(DEST))
@@ -47,8 +48,11 @@ package: all
 changelog:
 	$(call create_changelog)
 
+doc:
+	$(MAKE) -C doc doc
+
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C test coverage
 
-.PHONY: all clean changelog install package test
+.PHONY: all clean changelog install package doc test
