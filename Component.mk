@@ -30,6 +30,7 @@ all:
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C doc clean
 
 install:
 	$(call install_odl,odl/routing-manager-definition.odl,/etc/amx/$(COMPONENT))
@@ -56,6 +57,7 @@ release:
 	ln -sf $(INITDIR)/$(COMPONENT) $(ROOT_FS_DIR)$(PROCMONDIR)
 
 doc:
+	$(MAKE) -C doc doc
 	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl)
 	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/routing-manager.odl)
 

@@ -1,7 +1,8 @@
 variables:
+  COMPONENT_EXTRA_TOOLS: "amxo-cg amxo-xml-to"
   BUILD_DEPS: libamxb libamxc libamxd libamxo sah-lib-sahtrace-dev mod-dmext
   BUILD_TARGET: routing-manager
-  PC_DOC_GEN: "off"
+  PC_DOC_GEN: "on"
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/master/ambiorix-default-pipeline.yml'
