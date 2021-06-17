@@ -11,7 +11,7 @@
     ];
 }
 
-//import "mod-dmext.so";
+import "mod-dmext.so";
 
 include "../../odl/routing-manager-definition.odl";
 

@@ -58,16 +58,30 @@
 **
 ****************************************************************************/
 
+#include "common.h"
 #include "routing_manager_priv.h"
 
-int _routing_manager_main(int reason, UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+#include <stdio.h>
+#include <assert.h>
+
+static routing_manager_t routing_manager;
+
+int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = 0;
+
+    SAH_TRACEZ_INFO(ME, "Routing manager main entry");
+
     switch(reason) {
     case AMXO_START:
-        SAH_TRACEZ_INFO(ME, "Routing started");
+        SAH_TRACEZ_INFO(ME, "Starting routing-manager ...");
+
+        retval = routing_manager_constructor(&routing_manager, dm, parser);
+        SAH_TRACEZ_INFO(ME, "Routing manager construction ended with return code [%d]", retval);
         break;
     case AMXO_STOP:
-        SAH_TRACEZ_INFO(ME, "Routing stopped");
+        SAH_TRACEZ_INFO(ME, "Stopping routing-manager ...");
+
+        retval = routing_manager_destructor(&routing_manager);
         break;
     }
 
