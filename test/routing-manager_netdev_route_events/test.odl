@@ -1,0 +1,19 @@
+%config {
+    import-dirs = [
+         ".",
+         "/usr/lib/amx/modules"
+    ];
+
+    include-dirs = [
+        ".",
+        "../../odl",
+        "../../server/odl"
+    ];
+}
+
+import "mod-dmext.so";
+
+include "../../odl/routing-manager-definition.odl";
+
+%populate {
+}

@@ -57,6 +57,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
 #ifndef __ROUTING_MANAGER_PRIV_H__
 #define __ROUTING_MANAGER_PRIV_H__
 
@@ -65,17 +66,44 @@ extern "C" {
 #endif
 
 #include <amxc/amxc.h>
+
+#include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
+
 #include <amxd/amxd_types.h>
+
+#include <amxb/amxb.h>
 #include <amxo/amxo.h>
+
 #include <debug/sahtrace.h>
 
-#define UNUSED __attribute__((unused))
-#define PRIVATE __attribute__((visibility("hidden")))
+#include "subscription_manager_priv.h"
+#include "data_model_interface.h"
+#include "router.h"
+#include "ipv4_routes.h"
 
-#define ME "routing"
+typedef struct {
+    data_model_interface_t data_model_interface;
+    amxd_dm_t* data_model;
+    amxo_parser_t* parser;
+    amxb_bus_ctx_t* context;
+    amxc_llist_t subscription_manager;
+    amxc_htable_t router_lut;
+    ipv4_routes_t* ipv4_routes;
+} routing_manager_t;
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+
+// TODO: put callbacks in their own source file
+void callback_netdev_link_ipv4_route_added_event(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 void* const priv);
+void callback_netdev_link_ipv4_route_removed_event(const char* const sig_name,
+                                                   const amxc_var_t* const data,
+                                                   void* const priv);
+
+rmi_return_code_t routing_manager_constructor(routing_manager_t* self, amxd_dm_t* data_model, amxo_parser_t* parser);
+rmi_return_code_t routing_manager_destructor(routing_manager_t* self);
 
 #ifdef __cplusplus
 }
