@@ -62,6 +62,9 @@
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
+#include <assert.h>
+
+#include "../common/mock.h"
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
@@ -72,44 +75,63 @@
 
 #include <amxo/amxo.h>
 
+#include <amxb/amxb_register.h>
+#include <amxb/amxb_be.h>
+#include <amxb/amxb_connect.h>
+
+
 #include "routing_manager_priv.h"
 #include "test_start_stop.h"
+
+#include "../common/test_helper.h"
 
 
 #define UNUSED __attribute__((unused))
 
-
-static amxd_dm_t dm;
-static amxo_parser_t parser;
+static amx_test_environment_t test_environment;
 
 
 int test_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
+    const char* odls[] = {
+        "./mock_netdev.odl",
+        "./test.odl"
+    };
+    const size_t num_odls = sizeof(odls) / sizeof(odls[0]);
 
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
-
-    assert_int_equal(amxo_parser_parse_file(&parser, "./test.odl", root_obj), 0);
-
-    return 0;
+    return setup_environment_with_multiple_odl(odls,
+                                               num_odls,
+                                               &test_environment);
 }
 
 int test_teardown(UNUSED void** state) {
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
+    //amxo_parser_clean(&parser);
+    //amxd_dm_clean(&dm);
 
-    return 0;
+    return clean_environment(&test_environment);
+}
+
+int construct_routing_manager(UNUSED void** state) {
+    return _routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser);
+}
+
+int destruct_routing_manager(UNUSED void** state) {
+    return _routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser);
 }
 
 void test_can_start_plugin(UNUSED void** state) {
-    assert_int_equal(_routing_manager_main(AMXO_START, &dm, &parser), 0);
+    assert_int_equal(_routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser), 0);
 }
 
 void test_can_stop_plugin(UNUSED void** state) {
-    assert_int_equal(_routing_manager_main(AMXO_STOP, &dm, &parser), 0);
+    assert_int_equal(_routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser), 0);
 }
 
+void test_can_start_stop_plugin_multiple_times(UNUSED void** state) {
+    const size_t nr_of_start_stop_runs = 5;
+
+    for(size_t idx = 0; idx < nr_of_start_stop_runs; ++idx) {
+        assert_int_equal(_routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser), 0);
+        assert_int_equal(_routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser), 0);
+    }
+}
 
