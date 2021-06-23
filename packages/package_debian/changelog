@@ -1,0 +1,12 @@
+tr181-routing (0.0.2) unstable; urgency=medium
+
+  * IPv4 Forwarding data model instance creation upon NetDev events
+  
+ -- Kevin Bertrand <kevin.bertrand_ext@softathome.com>  Thu May 27 10:48:53 2021 +0000
+ 
+tr181-routing (0.0.1) unstable; urgency=medium
+
+  * First delivery of Routing, datamodel and start-up script
+  
+ -- jonathan eeckhout <jonathan.eeckhout@softathome.com>  Wed May 26 09:35:57 2021 +0000
+ 
