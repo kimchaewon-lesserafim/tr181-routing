@@ -1,0 +1,10 @@
+Source: routing-manager
+Section: devel
+Priority: optional
+Maintainer: jonathan.eeckhout@softathome.com
+
+Package: routing-manager
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: TR-181 compatible routing plugin
+ 
