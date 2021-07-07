@@ -73,8 +73,10 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_ipv4_forwarding_add_data_matches_input, netdev_event_test_setup, netdev_event_test_teardown),
         cmocka_unit_test_setup_teardown(test_if_ipv4_forwarding_gets_deleted_after_netdev_remove_event, netdev_event_test_setup, netdev_event_test_teardown),
         cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_remove_first, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_can_start_plugin, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_can_stop_plugin, netdev_event_test_setup, netdev_event_test_teardown),
+        cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_with_same_index_and_object, netdev_event_test_setup, netdev_event_test_teardown),
+        cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_with_same_index_and_different_object, netdev_event_test_setup, netdev_event_test_teardown),
+        cmocka_unit_test_setup_teardown(test_if_ipv6_forwarding_gets_added_after_netdev_added_event, netdev_event_test_setup, netdev_event_test_teardown),
+        cmocka_unit_test_setup_teardown(test_if_ipv6_forwarding_gets_deleted_after_netdev_remove_event, netdev_event_test_setup, netdev_event_test_teardown),
     };
 
     return cmocka_run_group_tests(tests, test_group_setup, test_group_teardown);

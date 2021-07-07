@@ -90,6 +90,14 @@ rmi_return_code_t data_model_interface_add_router(data_model_interface_t* self,
                                                   uint32_t* router_index);
 rmi_return_code_t data_model_interface_remove_router(data_model_interface_t* self,
                                                      uint32_t index);
+rmi_return_code_t data_model_interface_list(data_model_interface_t* self);
+rmi_return_code_t data_model_interface_get_instance_data(data_model_interface_t* self,
+                                                         const char* object,
+                                                         amxc_var_t* data);
+int data_model_interface_get_object_instance_indexes(data_model_interface_t* self,
+                                                     const char* object,
+                                                     uint32_t** indexes);
+
 
 rmi_return_code_t data_model_interface_constructor(data_model_interface_t* self, amxo_parser_t* parser);
 rmi_return_code_t data_model_interface_destructor(data_model_interface_t* self);

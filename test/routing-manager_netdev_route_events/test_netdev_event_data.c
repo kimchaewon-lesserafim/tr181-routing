@@ -68,13 +68,125 @@
 
 int create_netdev_link_ipv4_route_added_data(amxc_var_t** data,
                                              uint32_t index,
-                                             char* object,
-                                             char* destination,
-                                             char* gateway,
+                                             const char* object,
+                                             const char* destination,
+                                             const char* gateway,
                                              uint8_t bitlength,
                                              uint32_t priority,
-                                             char* table,
-                                             char* protocol) {
+                                             const char* table,
+                                             const char* protocol) {
+    int result = amxc_var_new(data);
+    when_failed(result, error_exit);
+    result = amxc_var_set_type(*data, AMXC_VAR_ID_HTABLE);
+    when_failed(result, error_exit);
+
+    // index
+    amxc_var_t* index_var = amxc_var_add_new_key(*data,
+                                                 "index");
+    when_null(index_var, clean_up_on_error_1);
+    result = amxc_var_set(uint32_t, index_var, index);
+    when_failed(result, clean_up_on_error_1);
+
+    // name
+    amxc_var_t* name_var = amxc_var_add_new_key(*data,
+                                                "name");
+    when_null(name_var, clean_up_on_error_1);
+    char name[32];
+    result = snprintf(name, sizeof(name), "%u", index);
+    if((result < 0) || ((size_t) result > sizeof(name))) {
+        goto clean_up_on_error_1;
+    }
+    result = amxc_var_set(cstring_t, name_var, name);
+    when_failed(result, clean_up_on_error_1);
+
+    // notification
+    amxc_var_t* notification_var = amxc_var_add_new_key(*data,
+                                                        "notification");
+    when_null(notification_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, notification_var, "dm:instance-added");
+    when_failed(result, clean_up_on_error_1);
+
+
+    // object
+    amxc_var_t* object_var = amxc_var_add_new_key(*data,
+                                                  "object");
+    when_null(object_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, object_var, object);
+    when_failed(result, clean_up_on_error_1);
+
+    // path -> TODO: always the same as object?
+    amxc_var_t* path_var = amxc_var_add_new_key(*data,
+                                                "path");
+    when_null(path_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, path_var, object);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters (htable)
+    amxc_var_t* parameters_var = amxc_var_add_new_key(*data,
+                                                      "parameters");
+    when_null(parameters_var, clean_up_on_error_1);
+    result = amxc_var_set_type(parameters_var, AMXC_VAR_ID_HTABLE);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.Dst
+    amxc_var_t* dst_var = amxc_var_add_new_key(parameters_var,
+                                               "Dst");
+    when_null(dst_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, dst_var, destination);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.DstLen
+    amxc_var_t* dst_len_var = amxc_var_add_new_key(parameters_var,
+                                                   "DstLen");
+    when_null(dst_len_var, clean_up_on_error_1);
+    result = amxc_var_set(uint8_t, dst_len_var, bitlength);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.Gateway
+    amxc_var_t* gateway_var = amxc_var_add_new_key(parameters_var,
+                                                   "Gateway");
+    when_null(gateway_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, gateway_var, gateway);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.Priority
+    amxc_var_t* priority_var = amxc_var_add_new_key(parameters_var,
+                                                    "Priority");
+    when_null(dst_len_var, clean_up_on_error_1);
+    result = amxc_var_set(int32_t, priority_var, priority);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.Protocol
+    amxc_var_t* protocol_var = amxc_var_add_new_key(parameters_var,
+                                                    "Protocol");
+    when_null(protocol_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, protocol_var, protocol);
+    when_failed(result, clean_up_on_error_1);
+
+    // parameters.Table
+    amxc_var_t* table_var = amxc_var_add_new_key(parameters_var,
+                                                 "Table");
+    when_null(table_var, clean_up_on_error_1);
+    result = amxc_var_set(cstring_t, table_var, table);
+    when_failed(result, clean_up_on_error_1);
+
+    return 0;
+
+clean_up_on_error_1:
+    amxc_var_delete(data);
+error_exit:
+    return -1;
+}
+
+int create_netdev_link_ipv6_route_added_data(amxc_var_t** data,
+                                             uint32_t index,
+                                             const char* object,
+                                             const char* destination,
+                                             const char* gateway,
+                                             uint8_t bitlength,
+                                             uint32_t priority,
+                                             const char* table,
+                                             const char* protocol) {
     int result = amxc_var_new(data);
     when_failed(result, error_exit);
     result = amxc_var_set_type(*data, AMXC_VAR_ID_HTABLE);

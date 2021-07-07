@@ -1,10 +1,16 @@
-tr181-routing (0.0.2) unstable; urgency=medium
+tr181-routing (1.0.2) unstable; urgency=medium
+
+  * Added changelog and debian package build configuration
+  
+  -- Kevin Bertrand <kevin.bertrand_ext@softathome.com>  Wed Jun 23 15:24:57 2021 +0000
+
+tr181-routing (1.0.1) unstable; urgency=medium
 
   * IPv4 Forwarding data model instance creation upon NetDev events
   
  -- Kevin Bertrand <kevin.bertrand_ext@softathome.com>  Thu May 27 10:48:53 2021 +0000
  
-tr181-routing (0.0.1) unstable; urgency=medium
+tr181-routing (1.0.0) unstable; urgency=medium
 
   * First delivery of Routing, datamodel and start-up script
   

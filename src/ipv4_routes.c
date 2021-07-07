@@ -70,15 +70,20 @@
 #include <stdio.h>
 #include <string.h>
 
+#define MAX_UINT32_STRING_LENGTH 10
+
 static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint8_t bit_length) {
     const uint8_t num_zeroes = 32 - bit_length;
     const uint32_t mask = 0xFFFFFFFF << num_zeroes;
+    const char* mask_substr = NULL;
+    uint8_t mask_byte = 0;
+    int return_value = 0;
 
     const size_t num_bytes = 4;
     for(int idx = num_bytes - 1; idx >= 0; --idx) {
-        uint8_t mask_byte = (mask >> (idx * 8)) & 0xFF;
-        const char* mask_substr = (idx == 0) ? "%u" : "%u.";
-        int return_value = snprintf(buffer, size, mask_substr, mask_byte);
+        mask_byte = (mask >> (idx * 8)) & 0xFF;
+        mask_substr = (idx == 0) ? "%u" : "%u.";
+        return_value = snprintf(buffer, size, mask_substr, mask_byte);
         if((return_value < 0) || ((size_t) return_value > size)) {
             return rmi_error;
         }
@@ -93,86 +98,55 @@ static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint
     return rmi_ok;
 }
 
-rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
-                                        data_model_interface_t* data_model_interface,
-                                        const amxc_var_t* const data) {
-    /* dumped data from netdev:
-       {
-        index = 2,
-        keys = {
-        },
-        name = "2",
-        notification = "dm:instance-added",
-        object = "NetDev.Link.3.IPv4Route.",
-        parameters = {
-            AdvMSS = 0,
-            Dst = "",
-            DstLen = 0,
-            Gateway = "",
-            HopLimit = 0,
-            MTU = 0,
-            PrefSrc = "",
-            Priority = 0,
-            Protocol = "boot",
-            Scope = "global",
-            Table = "main",
-            Type = "unicast"
-        },
-        path = "NetDev.Link.3.IPv4Route."
-       }
-     */
+static rmi_return_code_t netdev_parameters_to_forwarding_data(const amxc_var_t* const netdev_parameters,
 
-    // TODO: first phase implementation discards table information (i.e. assumption is that all routes
-    //       come from the main routing table). This must be correctly implemented later.
-    const char base_object[] = "Routing.Router.main.IPv4Forwarding";
-    amxc_var_t* destination_ip;
-    amxc_var_t* default_gateway;
-    amxc_var_t* destination_bit_length;
-    uint8_t bit_length;
-    char subnetmask[15];
-    amxc_var_t* forwarding_metric;
-    amxc_var_t* protocol_var;
-    char* protocol;
-    bool is_static_route;
-    int return_value;
-    rmi_return_code_t rmi_result;
+                                                              amxc_var_t* forwarding_data) {
+    amxc_var_t* destination_ip = NULL;
+    amxc_var_t* default_gateway = NULL;
+    amxc_var_t* destination_bit_length = NULL;
+    uint8_t bit_length = 0;
+    char subnetmask[16] = { 0 };
+    amxc_var_t* forwarding_metric = NULL;
+    amxc_var_t* protocol_var = NULL;
+    char* protocol = NULL;
+    bool is_static_route = false;
+    rmi_return_code_t result_code = rmi_error;
 
     // Fill in IPv4 Forwarding specific data in variant
-    amxc_var_t ipv4_forwarding_data;
-    int result = amxc_var_init(&ipv4_forwarding_data);
+    int result = amxc_var_init(forwarding_data);
     assert(result == 0);
-    result = amxc_var_set_type(&ipv4_forwarding_data, AMXC_VAR_ID_HTABLE);
+    result = amxc_var_set_type(forwarding_data, AMXC_VAR_ID_HTABLE);
     assert(result == 0);
 
     // Destination IP Address
-    destination_ip = amxc_var_get_path(data,
-                                       "parameters.Dst",
+    destination_ip = amxc_var_get_path(netdev_parameters,
+                                       "Dst",
                                        AMXC_VAR_FLAG_DEFAULT);
     REL_FRIENDLY_ASSERT((destination_ip != NULL),
                         "Destination IP address not available in NetDev data",
                         error_exit);
-    result = amxc_var_set_key(&ipv4_forwarding_data,
+    result = amxc_var_set_key(forwarding_data,
                               "DestIPAddress",
                               destination_ip,
-                              AMXC_VAR_FLAG_DEFAULT);
+                              AMXC_VAR_FLAG_COPY);
     assert(result == 0);
 
     // Default Gateway
-    default_gateway = amxc_var_get_path(data,
-                                        "parameters.Gateway",
+    default_gateway = amxc_var_get_path(netdev_parameters,
+                                        "Gateway",
                                         AMXC_VAR_FLAG_DEFAULT);
     REL_FRIENDLY_ASSERT((default_gateway != NULL),
                         "Default gateway not available in NetDev data",
                         error_exit);
-    result = amxc_var_set_key(&ipv4_forwarding_data,
+    result = amxc_var_set_key(forwarding_data,
                               "GatewayIPAddress",
                               default_gateway,
-                              AMXC_VAR_FLAG_DEFAULT);
+                              AMXC_VAR_FLAG_COPY);
     assert(result == 0);
 
     // Subnetmask
-    destination_bit_length = amxc_var_get_path(data,
-                                               "parameters.DstLen",
+    destination_bit_length = amxc_var_get_path(netdev_parameters,
+                                               "DstLen",
                                                AMXC_VAR_FLAG_DEFAULT);
     REL_FRIENDLY_ASSERT((default_gateway != NULL),
                         "Destination length not available in NetDev data",
@@ -182,31 +156,30 @@ rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
                         error_exit);
 
     bit_length = amxc_var_constcast(uint8_t, destination_bit_length);
-    rmi_result = bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), bit_length);
-    assert(rmi_result == rmi_ok);
+    result_code = bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), bit_length);
+    assert(result_code == rmi_ok);
 
     amxc_var_add_key(cstring_t,
-                     &ipv4_forwarding_data,
+                     forwarding_data,
                      "DestSubnetMask",
                      subnetmask);
 
     // Forwarding metric (Supposedly 'Priority' in NetDev data)
-    // TODO: Isn't forwarding metric something OSPF specific? I.e. if protocol != OSPF -> value = -1?
-    forwarding_metric = amxc_var_get_path(data,
-                                          "parameters.Priority",
+    forwarding_metric = amxc_var_get_path(netdev_parameters,
+                                          "Priority",
                                           AMXC_VAR_FLAG_DEFAULT);
     REL_FRIENDLY_ASSERT((forwarding_metric != NULL),
                         "Priority not available in NetDev data",
                         error_exit);
-    result = amxc_var_set_key(&ipv4_forwarding_data,
+    result = amxc_var_set_key(forwarding_data,
                               "ForwardingMetric",
                               forwarding_metric,
-                              AMXC_VAR_FLAG_DEFAULT);
+                              AMXC_VAR_FLAG_COPY);
     assert(result == 0);
 
     // StaticRoute
-    protocol_var = amxc_var_get_path(data,
-                                     "parameters.Protocol",
+    protocol_var = amxc_var_get_path(netdev_parameters,
+                                     "Protocol",
                                      AMXC_VAR_FLAG_DEFAULT);
     REL_FRIENDLY_ASSERT((protocol_var != NULL),
                         "Protocol not available in NetDev data",
@@ -221,10 +194,37 @@ rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
     is_static_route = (strcmp(protocol, "static") == 0);
     free(protocol);
     amxc_var_add_key(bool,
-                     &ipv4_forwarding_data,
+                     forwarding_data,
                      "StaticRoute",
                      is_static_route);
 
+    return rmi_ok;
+
+error_exit:
+    amxc_var_clean(forwarding_data);
+    return rmi_error;
+}
+
+rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
+                                        data_model_interface_t* data_model_interface,
+                                        const amxc_var_t* const data) {
+    const char base_object[] = "Routing.Router.main.IPv4Forwarding";
+    int return_value = 0;
+
+    // Fill in IPv4 Forwarding specific data in variant
+    amxc_var_t ipv4_forwarding_data;
+    amxc_var_t* netdev_parameters = amxc_var_get_path(data,
+                                                      "parameters",
+                                                      AMXC_VAR_FLAG_DEFAULT);
+    REL_FRIENDLY_ASSERT((netdev_parameters != NULL),
+                        "parameters not available in NetDev data",
+                        error_exit);
+
+    return_value = netdev_parameters_to_forwarding_data(netdev_parameters,
+                                                        &ipv4_forwarding_data);
+    REL_FRIENDLY_ASSERT((return_value == (int) rmi_ok),
+                        "Failed to construct forwarding data",
+                        error_exit);
 
     return_value = route_event_manager_netdev_route_event_add(&(self->route_event_manager),
                                                               data_model_interface,
@@ -243,7 +243,6 @@ rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
     return rmi_ok;
 
 error_exit:
-    amxc_var_clean(&ipv4_forwarding_data);
 
     return rmi_error;
 }
@@ -262,11 +261,126 @@ rmi_return_code_t ipv4_routes_remove_route(ipv4_routes_t* self,
     return rmi_ok;
 }
 
+static rmi_return_code_t initial_popululation_add_from_netdev_instance(route_event_manager_t* route_event_manager, uint32_t link_index, uint32_t route_index, data_model_interface_t* data_model_interface) {
+    const char ipv4_route_instance_template[] = "NetDev.Link.%u.IPv4Route.%u.";
+    int return_value = 0;
+    rmi_return_code_t return_code = rmi_ok;
+    char route_object[sizeof(ipv4_route_instance_template) + 2 * MAX_UINT32_STRING_LENGTH] = { 0 };
+    amxc_var_t forwarding_instance_data;
+    amxc_var_init(&forwarding_instance_data);
+    amxc_var_t netdev_parameters;
+    amxc_var_init(&netdev_parameters);
+
+    return_value = snprintf(route_object,
+                            sizeof(route_object),
+                            ipv4_route_instance_template,
+                            link_index,
+                            route_index);
+    assert((return_value >= 0) && ((size_t) return_value < sizeof(route_object)));
+    SAH_TRACEZ_INFO(ME, "Investigating route instance: %s", route_object);
+
+    return_code = data_model_interface_get_instance_data(data_model_interface,
+                                                         route_object,
+                                                         &netdev_parameters);
+    if(return_code != rmi_ok) {
+        // exit
+        SAH_TRACEZ_ERROR(ME, "Failed to retrieve instance data from route instance");
+        return rmi_error;
+    }
+
+    return_value = netdev_parameters_to_forwarding_data(&netdev_parameters,
+                                                        &forwarding_instance_data);
+    amxc_var_clean(&netdev_parameters);
+
+    return_value = route_event_manager_add_forwarding_instance(route_event_manager,
+                                                               data_model_interface,
+                                                               "Routing.Router.main.IPv4Forwarding",
+                                                               route_object,
+                                                               &forwarding_instance_data);
+    if(return_value != (int) rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add forwarding instance");
+    }
+
+    amxc_var_clean(&forwarding_instance_data);
+    return rmi_ok;
+}
+
+static rmi_return_code_t initial_popululation_add_instances_from_netdev_link(route_event_manager_t* route_event_manager, uint32_t link_index, data_model_interface_t* data_model_interface) {
+    const char ipv4_route_object_template[] = "NetDev.Link.%u.IPv4Route.";
+    char link_object[sizeof(ipv4_route_object_template) + MAX_UINT32_STRING_LENGTH] = { 0 };
+    uint32_t* ipv4_route_indexes = NULL;
+    int route_indexes_count = 0;
+    int return_value = 0;
+
+    return_value = snprintf(link_object, sizeof(link_object), ipv4_route_object_template, link_index);
+    assert((return_value > 0) && ((size_t) return_value < sizeof(link_object)));
+    SAH_TRACEZ_INFO(ME, "Investigating link instance: %s", link_object);
+
+    route_indexes_count = data_model_interface_get_object_instance_indexes(data_model_interface,
+                                                                           link_object,
+                                                                           &ipv4_route_indexes);
+    if(route_indexes_count < 0) {
+        return rmi_error; // This link failed to produce routes, try next one
+    }
+
+    for(size_t route_idx = 0; route_idx < (size_t) route_indexes_count; ++route_idx) {
+        initial_popululation_add_from_netdev_instance(route_event_manager,
+                                                      link_index,
+                                                      ipv4_route_indexes[route_idx],
+                                                      data_model_interface);
+    }
+
+    free(ipv4_route_indexes);
+    return rmi_ok;
+}
+
+rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self,
+                                                       data_model_interface_t* data_model_interface) {
+    int return_value = 0;
+    uint32_t* link_indexes = NULL;
+    const int nr_link_indexes = data_model_interface_get_object_instance_indexes(data_model_interface,
+                                                                                 "NetDev.Link.",
+                                                                                 &link_indexes);
+    uint32_t* ipv4_route_indexes = NULL;
+    const char netdev_ipv4_route_object_path_template[] = "NetDev.Link.%u.IPv4Route.";
+    char link_object[sizeof(netdev_ipv4_route_object_path_template) + MAX_UINT32_STRING_LENGTH] = { 0 };
+
+    if(nr_link_indexes < 0) {
+        return rmi_error;
+    }
+
+    for(size_t link_idx = 0; link_idx < (size_t) nr_link_indexes; ++link_idx) {
+        return_value = snprintf(link_object, sizeof(link_object),
+                                netdev_ipv4_route_object_path_template,
+                                link_indexes[link_idx]);
+        assert((return_value > 0) && ((size_t) return_value < sizeof(link_object)));
+        SAH_TRACEZ_INFO(ME, "Investigating link instance: %s", link_object);
+
+        const int route_indexes_count = data_model_interface_get_object_instance_indexes(data_model_interface,
+                                                                                         link_object,
+                                                                                         &ipv4_route_indexes);
+        if(route_indexes_count < 0) {
+            continue; // This link failed to produce routes, try next one
+        }
+
+        initial_popululation_add_instances_from_netdev_link(&(self->route_event_manager), link_indexes[link_idx],
+                                                            data_model_interface);
+    }
+
+    free(link_indexes);
+
+    return rmi_ok;
+}
+
 rmi_return_code_t ipv4_routes_constructor(ipv4_routes_t* self, amxb_bus_ctx_t* context) {
+    int return_code;
+
     SAH_TRACEZ_INFO(ME, "Constructing ipv4_routes object");
 
-    int return_code = route_event_manager_constructor(&(self->route_event_manager),
-                                                      context);
+    self->context = context;
+
+    return_code = route_event_manager_constructor(&(self->route_event_manager),
+                                                  context);
 
     if(return_code != rmi_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to construct ipv4_routes object");

@@ -84,6 +84,12 @@ typedef struct {
     amxc_htable_t* route_lut;
 } route_event_manager_t;
 
+rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
+                                                              data_model_interface_t* data_model_interface,
+                                                              const char* base_object,
+                                                              const char* originator_netdev_object,
+                                                              amxc_var_t* forwarding_instance_data);
+
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
                                                              data_model_interface_t* data_model_interface,
                                                              const char* base_object,
@@ -101,4 +107,4 @@ rmi_return_code_t route_event_manager_destructor(route_event_manager_t* self);
 }
 #endif
 
-#endif // __IPV4_ROUTES_PRIV_H__
+#endif // __ROUTES_MANAGER_H__

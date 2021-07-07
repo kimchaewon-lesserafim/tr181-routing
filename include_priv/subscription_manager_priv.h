@@ -77,7 +77,7 @@
 extern "C" {
 #endif
 
-rmi_return_code_t subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription);
+int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription);
 void subscription_manager_clean(amxc_llist_t* subscription_manager);
 
 #ifdef __cplusplus
