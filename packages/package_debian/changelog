@@ -1,3 +1,10 @@
+tr181-routing (1.0.3) unstable; urgency=medium
+
+  * Added IPv6 Forwarding data model instance creation upon NetDev events
+  * Added Initial IPv4/6 Forwarding population (default routes)
+
+  -- Kevin Bertrand <kevin.bertrand_ext@softathome.com>  Wed Jul 7 13:51:21 2021 +0000
+
 tr181-routing (1.0.2) unstable; urgency=medium
 
   * Added changelog and debian package build configuration
