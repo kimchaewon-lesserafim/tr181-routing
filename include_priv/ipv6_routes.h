@@ -82,12 +82,14 @@ typedef struct {
     route_event_manager_t route_event_manager;
 } ipv6_routes_t;
 
-rmi_return_code_t ipv6_routes_add_route(ipv6_routes_t* routes,
-                                        data_model_interface_t* data_model_interface,
-                                        const amxc_var_t* const data);
-rmi_return_code_t ipv6_routes_remove_route(ipv6_routes_t* routes,
-                                           data_model_interface_t* data_model_interface,
-                                           const amxc_var_t* const data);
+int ipv6_routes_add_route(ipv6_routes_t* routes,
+                          data_model_interface_t* data_model_interface,
+                          const amxc_var_t* const data);
+int ipv6_routes_remove_route(ipv6_routes_t* routes,
+                             data_model_interface_t* data_model_interface,
+                             const amxc_var_t* const data);
+int ipv6_routes_initial_route_population(ipv6_routes_t* self,
+                                         data_model_interface_t* data_model_interface);
 
 rmi_return_code_t ipv6_routes_constructor(ipv6_routes_t* routes, amxb_bus_ctx_t* context);
 rmi_return_code_t ipv6_routes_constructor_new(ipv6_routes_t** routes, amxb_bus_ctx_t* context);

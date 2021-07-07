@@ -66,14 +66,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-rmi_return_code_t subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription) {
-    int retval = rmi_error;
+int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription) {
+    int retval = (int) rmi_error;
     when_null(subscription_manager, leave);
     when_null(subscription, leave);
     retval = amxc_llist_append(subscription_manager, &subscription->it);
 
 leave:
-    return (rmi_return_code_t) retval;
+    return retval;
 }
 
 void subscription_manager_clean(amxc_llist_t* subscription_manager) {

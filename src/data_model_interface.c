@@ -63,22 +63,27 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #define ROUTER_OBJECT_PATH "Routing.Router."
 
 #define DEFAULT_TIME_OUT 5
+#define MAX_LEVELS 10
 
 static uint32_t get_index_from_add_return_data(const amxc_var_t* const return_data) {
-    // TODO: Why do we get a linked list as return data? Is there a chance multiple objects are returned?
-    // Let us, for now, assume that there is always only one item in the list
-    const amxc_llist_t* llist_return_data = amxc_var_constcast(amxc_llist_t, return_data);
+    const amxc_llist_t* llist_return_data = NULL;
+    amxc_llist_it_t* llist_it_first_entry = NULL;
+    const amxc_var_t* added_entry = NULL;
+    const amxc_var_t* index = NULL;
+
+    llist_return_data = amxc_var_constcast(amxc_llist_t, return_data);
     assert(llist_return_data != NULL);
     assert(amxc_llist_size(llist_return_data) == 1 && "Assumption is that return_data only contains information about one object");
-    amxc_llist_it_t* llist_it_first_entry = amxc_llist_get_at(llist_return_data,
-                                                              0);
-    const amxc_var_t* added_entry = amxc_var_from_llist_it(llist_it_first_entry);
+    llist_it_first_entry = amxc_llist_get_at(llist_return_data,
+                                             0);
+    added_entry = amxc_var_from_llist_it(llist_it_first_entry);
 
-    const amxc_var_t* index = amxc_var_get_path(added_entry, "index", AMXC_VAR_FLAG_DEFAULT);
+    index = amxc_var_get_path(added_entry, "index", AMXC_VAR_FLAG_DEFAULT);
     assert(index != NULL && "Expected 'index' field to be available");
     assert(amxc_var_type_of(index) == AMXC_VAR_ID_UINT32 && "Expected 'index' to be uint32_t type");
 
@@ -89,20 +94,20 @@ rmi_return_code_t data_model_interface_add_ip_forwarding_instance(data_model_int
                                                                   const char* base_object,
                                                                   amxc_var_t* forwarding_instance_data,
                                                                   uint32_t* created_route_index) {
+    int return_value = 0;
+    amxc_var_t return_data;
+    amxc_var_init(&return_data);
+
     *created_route_index = 0;
 
-    amxc_var_t return_data;
-    int result = amxc_var_init(&return_data);
-    assert(result == 0);
-
     assert(self->context != NULL);
-    int return_value = amxb_add(self->context,
-                                base_object,
-                                0,
-                                NULL,
-                                forwarding_instance_data,
-                                &return_data,
-                                DEFAULT_TIME_OUT);
+    return_value = amxb_add(self->context,
+                            base_object,
+                            0,
+                            NULL,
+                            forwarding_instance_data,
+                            &return_data,
+                            DEFAULT_TIME_OUT);
     if(return_value != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Failed to add new IP Forwarding instance to data model");
         return rmi_error;
@@ -125,7 +130,7 @@ rmi_return_code_t data_model_interface_remove_ip_forwarding_instance(data_model_
                                 base_object,
                                 forwarding_index,
                                 NULL,
-                                NULL, // TODO: can we pass a nullpointer instead of providing a variant for all deleted objects?
+                                NULL,
                                 DEFAULT_TIME_OUT);
     if(return_value != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Failed to remove IP Forwarding instance from data model");
@@ -139,20 +144,23 @@ rmi_return_code_t data_model_interface_add_router(data_model_interface_t* self,
                                                   const char* name,
                                                   amxc_var_t* values,
                                                   uint32_t* router_index) {
+    int result = 0;
+    int return_value = 0;
+
     *router_index = 0;
 
     amxc_var_t return_data;
-    int result = amxc_var_init(&return_data);
+    result = amxc_var_init(&return_data);
     assert(result == 0);
 
     assert(self->context != NULL);
-    int return_value = amxb_add(self->context,      // amxb_bus_ctx_t* const bus_ctx,
-                                ROUTER_OBJECT_PATH, // const char* object,
-                                0,                  //uint32_t index,
-                                name,               //const char* name,
-                                values,             //amxc_var_t* values,
-                                &return_data,       //amxc_var_t* ret,
-                                DEFAULT_TIME_OUT);  //int timeout
+    return_value = amxb_add(self->context,      // amxb_bus_ctx_t* const bus_ctx,
+                            ROUTER_OBJECT_PATH, // const char* object,
+                            0,                  //uint32_t index,
+                            name,               //const char* name,
+                            values,             //amxc_var_t* values,
+                            &return_data,       //amxc_var_t* ret,
+                            DEFAULT_TIME_OUT);  //int timeout
 
     if(return_value != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Could not add Router [%s] to Routing, error code: %d", name, return_value);
@@ -172,7 +180,7 @@ rmi_return_code_t data_model_interface_remove_router(data_model_interface_t* sel
                                 ROUTER_OBJECT_PATH,
                                 index,
                                 NULL,
-                                NULL, // TODO: can we pass a nullpointer instead of providing a variant for all deleted objects?
+                                NULL,
                                 DEFAULT_TIME_OUT);
     if(return_value != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Failed to remove Router [index: %u] instance from data model", index);
@@ -182,6 +190,100 @@ rmi_return_code_t data_model_interface_remove_router(data_model_interface_t* sel
     SAH_TRACEZ_INFO(ME, "Removed Router instance from datamodel with index %d", index);
 
     return rmi_ok;
+}
+
+rmi_return_code_t data_model_interface_get_instance_data(data_model_interface_t* self,
+                                                         const char* object,
+                                                         amxc_var_t* data) {
+    int result = 0;
+    amxc_var_t return_data;
+    amxc_var_init(&return_data);
+    const amxc_llist_t* llist_return_data = NULL;
+    amxc_llist_it_t* llist_it_first_entry = NULL;
+    const amxc_var_t* keyed_instance_data_var = NULL;
+    const amxc_var_t* instance_data = NULL;
+
+    result = amxb_get(self->context,
+                      object,
+                      MAX_LEVELS,
+                      &return_data,
+                      DEFAULT_TIME_OUT);
+
+    if(result != 0) {
+        return rmi_error;
+    }
+
+    llist_return_data = amxc_var_constcast(amxc_llist_t, &return_data);
+    assert(llist_return_data != NULL);
+    assert(amxc_llist_size(llist_return_data) == 1);
+    llist_it_first_entry = amxc_llist_get_at(llist_return_data,
+                                             0);
+    keyed_instance_data_var = amxc_var_from_llist_it(llist_it_first_entry);
+    instance_data = amxc_var_get_key(keyed_instance_data_var,
+                                     object,
+                                     AMXC_VAR_FLAG_DEFAULT);
+    assert(instance_data != NULL);
+
+    result = amxc_var_copy(data, instance_data);
+    if(result != 0) {
+        return rmi_error;
+    }
+
+    return rmi_ok;
+}
+
+int data_model_interface_get_object_instance_indexes(data_model_interface_t* self,
+                                                     const char* object,
+                                                     uint32_t** indexes) {
+    int return_value = 0;
+    size_t count = 0;
+    amxc_var_t return_var;
+    amxc_var_init(&return_var);
+    const amxc_llist_t* llist_return_var = NULL;
+    amxc_llist_it_t* llist_it_first_entry = NULL;
+    const amxc_var_t* data = NULL;
+    const amxc_var_t* instances_var = NULL;
+    const amxc_llist_t* llist_instances = NULL;
+    uint32_t* index_array = NULL;
+    const amxc_var_t* index_var = NULL;
+
+    assert(amxc_var_init(&return_var) == 0);
+    return_value = amxb_describe(self->context,
+                                 object,
+                                 AMXB_FLAG_INSTANCES,
+                                 &return_var,
+                                 DEFAULT_TIME_OUT);
+    if(return_value != AMXB_STATUS_OK) {
+        return rmi_error;
+    }
+
+    llist_return_var = amxc_var_constcast(amxc_llist_t, &return_var);
+    assert(llist_return_var != NULL);
+    assert(amxc_llist_size(llist_return_var) == 1);
+    llist_it_first_entry = amxc_llist_get_at(llist_return_var,
+                                             0);
+    data = amxc_var_from_llist_it(llist_it_first_entry);
+
+    instances_var = amxc_var_get_path(data,
+                                      "instances",
+                                      AMXC_VAR_FLAG_DEFAULT);
+    llist_instances = amxc_var_constcast(amxc_llist_t, instances_var);
+    assert(llist_instances != NULL);
+
+    const size_t number_of_indexes = amxc_llist_size(llist_instances);
+    index_array = (uint32_t*) malloc(sizeof(uint32_t) * number_of_indexes);
+
+    amxc_llist_for_each(it, llist_instances) {
+        index_var = amxc_var_from_llist_it(it);
+        assert(amxc_var_type_of(index_var) == AMXC_VAR_ID_CSTRING);
+        index_array[count] = amxc_var_dyncast(uint32_t, index_var);
+        count++;
+    }
+    *indexes = index_array;
+
+    amxc_var_clean(&return_var);
+
+    return number_of_indexes;
 }
 
 static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser) {

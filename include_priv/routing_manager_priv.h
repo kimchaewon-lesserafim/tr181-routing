@@ -81,6 +81,7 @@ extern "C" {
 #include "data_model_interface.h"
 #include "router.h"
 #include "ipv4_routes.h"
+#include "ipv6_routes.h"
 
 typedef struct {
     data_model_interface_t data_model_interface;
@@ -90,6 +91,7 @@ typedef struct {
     amxc_llist_t subscription_manager;
     amxc_htable_t router_lut;
     ipv4_routes_t* ipv4_routes;
+    ipv6_routes_t* ipv6_routes;
 } routing_manager_t;
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
@@ -99,6 +101,12 @@ void callback_netdev_link_ipv4_route_added_event(const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv);
 void callback_netdev_link_ipv4_route_removed_event(const char* const sig_name,
+                                                   const amxc_var_t* const data,
+                                                   void* const priv);
+void callback_netdev_link_ipv6_route_added_event(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 void* const priv);
+void callback_netdev_link_ipv6_route_removed_event(const char* const sig_name,
                                                    const amxc_var_t* const data,
                                                    void* const priv);
 
