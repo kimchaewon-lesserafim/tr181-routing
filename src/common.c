@@ -68,10 +68,12 @@
 
 
 void assert_snprintf(char* buffer, size_t buffer_size, const char* format, ...) {
+    int return_value;
+
     va_list args;
     va_start(args, format);
 
-    int return_value = vsnprintf(buffer, buffer_size, format, args);
+    return_value = vsnprintf(buffer, buffer_size, format, args);
     assert((return_value > 0) && ((size_t) return_value < buffer_size)); // Ensure that both no error occored and that the buffer was sufficiently large
 
     va_end(args);

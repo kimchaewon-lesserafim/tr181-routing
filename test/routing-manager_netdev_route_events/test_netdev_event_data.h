@@ -67,12 +67,22 @@
 
 int create_netdev_link_ipv4_route_added_data(amxc_var_t** data,
                                              uint32_t index,
-                                             char* object,
-                                             char* destination,
-                                             char* gateway,
+                                             const char* object,
+                                             const char* destination,
+                                             const char* gateway,
                                              uint8_t bitlength,
                                              uint32_t priority,
-                                             char* table,
-                                             char* protocol);
+                                             const char* table,
+                                             const char* protocol);
+
+int create_netdev_link_ipv6_route_added_data(amxc_var_t** data,
+                                             uint32_t index,
+                                             const char* object,
+                                             const char* destination,
+                                             const char* gateway,
+                                             uint8_t bitlength,
+                                             uint32_t priority,
+                                             const char* table,
+                                             const char* protocol);
 
 #endif // __ROUTING_MANAGER_NETDEV_ROUTE_EVENTS_NETDEV_EVENT_DATA_H__

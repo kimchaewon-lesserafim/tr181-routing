@@ -81,6 +81,8 @@
 #include "test_amxb_add_interceptor.h"
 #include "test_amxb_del_interceptor.h"
 
+#include <string.h>
+
 
 #define UNUSED __attribute__((unused))
 
@@ -212,13 +214,13 @@ static void* get_priv_data_from_ipv4_route_added_subscription() {
 }
 
 static int trigger_netdev_link_ipv4_route_callback(uint32_t index,
-                                                   char* object,
-                                                   char* destination,
-                                                   char* gateway,
+                                                   const char* object,
+                                                   const char* destination,
+                                                   const char* gateway,
                                                    uint8_t bitlength,
                                                    uint32_t priority,
-                                                   char* table,
-                                                   char* protocol) {
+                                                   const char* table,
+                                                   const char* protocol) {
     void* event_priv = get_priv_data_from_ipv4_route_added_subscription();
     assert_non_null(event_priv);
 
@@ -350,29 +352,39 @@ static uint32_t get_index_from_add_return_data(const amxc_var_t* const return_da
     return amxc_var_constcast(uint32_t, index);
 }
 
-static void create_removed_ipv4_route_data(amxc_var_t** var,
-                                           uint32_t index) {
+static void create_removed_event_data(amxc_var_t** var,
+                                      uint32_t index,
+                                      const char* object) {
     assert_return_code(amxc_var_new(var), 0);
     assert_return_code(amxc_var_set_type(*var, AMXC_VAR_ID_HTABLE), 0);
-    amxc_var_t* index_var = amxc_var_add_new_key(*var,
-                                                 "index");
+    amxc_var_t* index_var = amxc_var_add_key(uint32_t,
+                                             *var,
+                                             "index",
+                                             index);
     assert_non_null(index_var);
-    assert_return_code(amxc_var_set(uint32_t, index_var, index), 0);
 
-    amxc_var_t* notification_var = amxc_var_add_new_key(*var,
-                                                        "notification");
+    amxc_var_t* object_var = amxc_var_add_key(cstring_t,
+                                              *var,
+                                              "object",
+                                              object);
+    assert_non_null(object_var);
+
+    amxc_var_t* notification_var = amxc_var_add_key(cstring_t,
+                                                    *var,
+                                                    "notification",
+                                                    "dm:instance-removed");
     assert_non_null(notification_var);
-    assert_return_code(amxc_var_set(cstring_t, notification_var, "dm:instance-removed"), 0);
 }
 
 void test_if_ipv4_forwarding_gets_deleted_after_netdev_remove_event(UNUSED void** state) {
     amxb_add_interceptor_clear();
     amxb_del_interceptor_clear();
 
+    const char netdev_object[] = "NetDev.Link.1.IPv4Route.";
     const uint32_t netdev_index = 555;
     assert_return_code(trigger_netdev_link_ipv4_route_callback(
                            netdev_index,
-                           "NetDev.Link.1.IPv4Route.",
+                           netdev_object,
                            "80.80.80.81",
                            "111.222.111.222",
                            24,
@@ -396,7 +408,9 @@ void test_if_ipv4_forwarding_gets_deleted_after_netdev_remove_event(UNUSED void*
     assert_non_null(event_removed_priv);
 
     amxc_var_t* event_removed_data;
-    create_removed_ipv4_route_data(&event_removed_data, netdev_index);
+    create_removed_event_data(&event_removed_data,
+                              netdev_index,
+                              netdev_object);
 
     callback_netdev_link_ipv4_route_removed_event(NULL,
                                                   event_removed_data,
@@ -435,12 +449,15 @@ static uint32_t get_added_instance_index() {
     return index;
 }
 
-static uint32_t trigger_ipv4_route_removed_cb_and_get_destroyed_instance_index(uint32_t index) {
+static uint32_t trigger_ipv4_route_removed_cb_and_get_destroyed_instance_index(uint32_t index,
+                                                                               const char* netdev_object) {
     void* event_removed_priv = get_priv_data_from_ipv4_route_added_subscription();
     assert_non_null(event_removed_priv);
 
     amxc_var_t* event_removed_data;
-    create_removed_ipv4_route_data(&event_removed_data, index);
+    create_removed_event_data(&event_removed_data,
+                              index,
+                              netdev_object);
 
     callback_netdev_link_ipv4_route_removed_event(NULL,
                                                   event_removed_data,
@@ -468,10 +485,11 @@ void test_netdev_route_event_mapping_add_two_remove_first(UNUSED void** state) {
     amxb_add_interceptor_clear();
     amxb_del_interceptor_clear();
 
+    const char netdev_object[] = "NetDev.Link.1.IPv4Route.";
     const uint32_t netdev_first_event_index = 555;
     assert_return_code(trigger_netdev_link_ipv4_route_callback(
                            netdev_first_event_index,
-                           "NetDev.Link.1.IPv4Route.",
+                           netdev_object,
                            "80.80.80.81",
                            "111.222.111.222",
                            24,
@@ -484,7 +502,7 @@ void test_netdev_route_event_mapping_add_two_remove_first(UNUSED void** state) {
     const uint32_t netdev_second_event_index = 789;
     assert_return_code(trigger_netdev_link_ipv4_route_callback(
                            netdev_second_event_index,
-                           "NetDev.Link.1.IPv4Route.",
+                           netdev_object,
                            "80.80.80.82",
                            "111.222.111.223",
                            24,
@@ -494,22 +512,258 @@ void test_netdev_route_event_mapping_add_two_remove_first(UNUSED void** state) {
 
     const uint32_t second_ipv4_forwarding_index = get_added_instance_index();
 
-    const uint32_t destroyed_index = trigger_ipv4_route_removed_cb_and_get_destroyed_instance_index(netdev_first_event_index);
+    const uint32_t destroyed_index = trigger_ipv4_route_removed_cb_and_get_destroyed_instance_index(netdev_first_event_index,
+                                                                                                    netdev_object);
 
     assert_int_equal(destroyed_index, first_ipv4_forwarding_index);
     assert_int_not_equal(destroyed_index, second_ipv4_forwarding_index);
 }
 
-void test_can_start_plugin(UNUSED void** state) {
-    //assert_int_equal(_routing_manager_main(AMXO_START, &dm, &parser), 0);
+static void get_index_and_object_from_add_return_data(const amxc_var_t* const return_data, uint32_t* index, char** object) {
+    const amxc_llist_t* llist_return_data = amxc_var_constcast(amxc_llist_t, return_data);
+    assert_non_null(llist_return_data);
+    assert_return_code(amxc_llist_size(llist_return_data), 1);
+    amxc_llist_it_t* llist_it_first_entry = amxc_llist_get_at(llist_return_data,
+                                                              0);
+    const amxc_var_t* added_entry = amxc_var_from_llist_it(llist_it_first_entry);
+
+    if(index != NULL) {
+        const amxc_var_t* index_var = amxc_var_get_path(added_entry, "index", AMXC_VAR_FLAG_DEFAULT);
+        assert_non_null(index_var);
+        assert_return_code(amxc_var_type_of(index_var), AMXC_VAR_ID_UINT32);
+        *index = amxc_var_constcast(uint32_t, index_var);
+    }
+
+    if(object != NULL) {
+        const amxc_var_t* object_var = amxc_var_get_path(added_entry, "object", AMXC_VAR_FLAG_DEFAULT);
+        assert_non_null(object_var);
+        assert_return_code(amxc_var_type_of(object_var), AMXC_VAR_ID_UINT32);
+        *object = amxc_var_dyncast(cstring_t, object_var);
+    }
 }
 
-void test_can_stop_plugin(UNUSED void** state) {
-    //assert_int_equal(_routing_manager_main(AMXO_STOP, &dm, &parser), 0);
+static void get_expected_added_instance_index_and_objects(size_t expected_nr, uint32_t* index, char** object) {
+    amxc_llist_t* add_intercepted_calls;
+    amxb_add_interceptor_get_intercepted_calls(&add_intercepted_calls);
+    assert_non_null(add_intercepted_calls);
+
+    const size_t nr_intercepted_calls = amxc_llist_size(add_intercepted_calls);
+    assert_int_equal(nr_intercepted_calls, expected_nr);
+
+    if(expected_nr == 0) {
+        goto exit;
+    }
+
+    amxc_llist_it_t* add_call_it = amxc_llist_get_first(add_intercepted_calls);
+    for(size_t idx = 0; idx < nr_intercepted_calls; ++idx) {
+        amxb_add_call_params_t* add_params = amxc_container_of(add_call_it, amxb_add_call_params_t, it);
+        get_index_and_object_from_add_return_data(add_params->ret,
+                                                  &index[idx],
+                                                  &object[idx]);
+    }
+
+exit:
+    amxc_llist_delete(&add_intercepted_calls, llist_it_amxb_add_call_params_delete);
 }
 
-/*void test_trigger_netdev_link_ipv4route_added(UNUSED void** state) {
 
-   }*/
+void test_netdev_route_event_mapping_add_two_with_same_index_and_object(UNUSED void** state) {
+    amxb_add_interceptor_clear();
+    amxb_del_interceptor_clear();
 
+    const char netdev_event_object[] = "NetDev.Link.1.IPv4Route.";
+    const uint32_t netdev_event_index = 555;
+    assert_return_code(trigger_netdev_link_ipv4_route_callback(
+                           netdev_event_index,
+                           netdev_event_object,
+                           "80.80.80.81",
+                           "111.222.111.222",
+                           24,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    // Ensure one object has been added
+    get_expected_added_instance_index_and_objects(1, NULL, NULL);
+
+    assert_return_code(trigger_netdev_link_ipv4_route_callback(
+                           netdev_event_index,
+                           netdev_event_object,
+                           "80.80.80.82",
+                           "111.222.111.223",
+                           24,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    // Since the originator object already was mapped, triggering it again shouldn't have triggered adding an instance
+    get_expected_added_instance_index_and_objects(0, NULL, NULL);
+}
+
+void test_netdev_route_event_mapping_add_two_with_same_index_and_different_object(UNUSED void** state) {
+    amxb_add_interceptor_clear();
+    amxb_del_interceptor_clear();
+
+    const char netdev_first_event_object[] = "NetDev.Link.1.IPv4Route.";
+    const uint32_t netdev_first_event_index = 555;
+    assert_return_code(trigger_netdev_link_ipv4_route_callback(
+                           netdev_first_event_index,
+                           netdev_first_event_object,
+                           "80.80.80.81",
+                           "111.222.111.222",
+                           24,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    // Ensure one object has been added
+    uint32_t first_added_instance_index;
+    get_expected_added_instance_index_and_objects(1, &first_added_instance_index, NULL);
+
+    const char netdev_second_event_object[] = "NetDev.Link.2.IPv4Route.";
+    const uint32_t netdev_second_event_index = netdev_first_event_index;
+    assert_return_code(trigger_netdev_link_ipv4_route_callback(
+                           netdev_second_event_index,
+                           netdev_second_event_object,
+                           "80.80.80.82",
+                           "111.222.111.223",
+                           24,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    // Since the object is different, a second instance should've been added after triggering
+    // the event.
+    uint32_t second_added_instance_index;
+    get_expected_added_instance_index_and_objects(1, &second_added_instance_index, NULL);
+
+    assert_int_not_equal(first_added_instance_index, second_added_instance_index);
+}
+
+static void* get_priv_data_from_ipv6_route_added_subscription() {
+    amxc_llist_t* subscriptions_made = mock_subscriptions_get_subscription_entries();
+
+    amxc_llist_for_each(it, subscriptions_made) {
+        amxp_slot_fn_t cb = mock_subscriptions_entry_it_get_slot_cb(it);
+
+        if(cb != &callback_netdev_link_ipv6_route_added_event) {
+            continue;
+        }
+
+        return mock_subscription_entry_it_get_priv(it);
+    }
+
+    return NULL;
+}
+
+static int trigger_netdev_link_ipv6_route_callback(uint32_t index,
+                                                   const char* object,
+                                                   const char* destination,
+                                                   const char* gateway,
+                                                   uint8_t bitlength,
+                                                   uint32_t priority,
+                                                   const char* table,
+                                                   const char* protocol) {
+    void* event_priv = get_priv_data_from_ipv6_route_added_subscription();
+    assert_non_null(event_priv);
+
+    amxc_var_t* event_data;
+    int return_code = create_netdev_link_ipv6_route_added_data(
+        &event_data,
+        index,
+        object,
+        destination,
+        gateway,
+        bitlength,
+        priority,
+        table,
+        protocol);
+
+    callback_netdev_link_ipv6_route_added_event(NULL,
+                                                event_data,
+                                                event_priv);
+
+    amxc_var_delete(&event_data);
+
+    return return_code;
+}
+
+void test_if_ipv6_forwarding_gets_added_after_netdev_added_event(UNUSED void** state) {
+    // It is important to clear all interceptors before executing the event cb
+    amxb_add_interceptor_clear();
+
+    assert_return_code(trigger_netdev_link_ipv6_route_callback(
+                           1,
+                           "NetDev.Link.1.IPv6Route.",
+                           "192.168.0.1",
+                           "192.168.1.100",
+                           24,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    char* added_instance_object;
+    // Ensures only one call was intercepted
+    get_expected_added_instance_index_and_objects(1, NULL, &added_instance_object);
+
+    assert_true(strcmp(added_instance_object, "Routing.Router.main.IPv6Forwarding.cpe-IPv6Forwarding-1.") == 0);
+    free(added_instance_object);
+}
+
+void test_if_ipv6_forwarding_gets_deleted_after_netdev_remove_event(UNUSED void** state) {
+    amxb_add_interceptor_clear();
+    amxb_del_interceptor_clear();
+
+    const char netdev_object[] = "NetDev.Link.1.IPv6Route.";
+    const uint32_t netdev_index = 555;
+    assert_return_code(trigger_netdev_link_ipv6_route_callback(
+                           netdev_index,
+                           netdev_object,
+                           "feee::::",
+                           "",
+                           0,
+                           -1,
+                           "main",
+                           "boot"), 0);
+
+    amxc_llist_t* add_intercepted_calls;
+    amxb_add_interceptor_get_intercepted_calls(&add_intercepted_calls);
+    assert_non_null(add_intercepted_calls);
+    assert_int_equal(amxc_llist_size(add_intercepted_calls), 1);
+
+    amxc_llist_it_t* add_call_it = amxc_llist_get_first(add_intercepted_calls);
+    amxb_add_call_params_t* add_params = amxc_container_of(add_call_it, amxb_add_call_params_t, it);
+    const uint32_t created_route_index = get_index_from_add_return_data(add_params->ret);
+
+    amxc_llist_delete(&add_intercepted_calls, llist_it_amxb_add_call_params_delete);
+
+    // event: removed
+    void* event_removed_priv = get_priv_data_from_ipv6_route_added_subscription();
+    assert_non_null(event_removed_priv);
+
+    amxc_var_t* event_removed_data;
+    create_removed_event_data(&event_removed_data,
+                              netdev_index,
+                              netdev_object);
+
+    callback_netdev_link_ipv6_route_removed_event(NULL,
+                                                  event_removed_data,
+                                                  event_removed_priv);
+    amxc_var_delete(&event_removed_data);
+
+    amxc_llist_t* del_intercepted_calls;
+    amxb_del_interceptor_get_intercepted_calls(&del_intercepted_calls);
+    assert_non_null(del_intercepted_calls);
+    assert_int_equal(amxc_llist_size(del_intercepted_calls), 1);
+
+    amxc_llist_it_t* del_call_it = amxc_llist_get_first(del_intercepted_calls);
+    amxb_del_call_params_t* del_params = amxc_container_of(del_call_it, amxb_del_call_params_t, it);
+    assert_string_equal(del_params->object, "Routing.Router.main.IPv6Forwarding");
+    assert_return_code(del_params->return_value, 0);
+
+    const uint32_t deleted_route_index = del_params->index;
+    assert_true(created_route_index == deleted_route_index);
+
+    amxc_llist_delete(&del_intercepted_calls, llist_it_amxb_del_call_params_delete);
+}
 

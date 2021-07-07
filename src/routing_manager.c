@@ -83,12 +83,15 @@ typedef struct _router_lut_entry {
 } router_lut_entry_t;
 
 static void remove_router_lut_entry(UNUSED const char* key, amxc_htable_it_t* hit) {
-    router_lut_entry_t* entry = amxc_container_of(hit, router_lut_entry_t, it);
+    router_lut_entry_t* entry = NULL;
+    rmi_return_code_t result;
+
+    entry = amxc_container_of(hit, router_lut_entry_t, it);
 
     amxc_htable_it_take(hit);
 
-    int result = router_destructor(&entry->router);
-    assert(result == 0);
+    result = router_destructor(&entry->router);
+    assert(result == rmi_ok);
     free(entry);
 }
 
@@ -115,38 +118,14 @@ static void assert_notification_field(const amxc_var_t* const data,
 void callback_netdev_link_ipv4_route_added_event(UNUSED const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv) {
+    routing_manager_t* manager = NULL;
+
     // Defensive programming: check our assumptions before doing anything
     assert_notification_field(data, INSTANCE_ADDED_NOTIFICATION_PAYLOAD);
 
-    // TODO: data management
     SAH_TRACEZ_INFO(ME, "NetDev IPv4 Route added");
-    /* dumped data from netdev:
-       {
-        index = 2,
-        keys = {
-        },
-        name = "2",
-        notification = "dm:instance-added",
-        object = "NetDev.Link.3.IPv4Route.",
-        parameters = {
-            AdvMSS = 0,
-            Dst = "",
-            DstLen = 0,
-            Gateway = "",
-            HopLimit = 0,
-            MTU = 0,
-            PrefSrc = "",
-            Priority = 0,
-            Protocol = "boot",
-            Scope = "global",
-            Table = "main",
-            Type = "unicast"
-        },
-        path = "NetDev.Link.3.IPv4Route."
-       }
-     */
 
-    routing_manager_t* manager = (routing_manager_t*) priv;
+    manager = (routing_manager_t*) priv;
     assert(manager != NULL);
 
     assert(manager->ipv4_routes != NULL);
@@ -161,13 +140,14 @@ void callback_netdev_link_ipv4_route_added_event(UNUSED const char* const sig_na
 void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* const sig_name,
                                                    const amxc_var_t* const data,
                                                    void* const priv) {
+    routing_manager_t* manager = NULL;
+
     // Defensive programming: check our assumptions before doing anything
     assert_notification_field(data, INSTANCE_REMOVED_NOTIFICATION_PAYLOAD);
 
-    // TODO: data management
     SAH_TRACEZ_INFO(ME, "NetDev IPv4 Route removed");
 
-    routing_manager_t* manager = (routing_manager_t*) priv;
+    manager = (routing_manager_t*) priv;
     assert(manager != NULL);
 
     assert(manager->ipv4_routes != NULL);
@@ -175,6 +155,50 @@ void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* const sig_
                                 &(manager->data_model_interface),
                                 data) != 0) {
         SAH_TRACEZ_ERROR(ME, "NetDev IPv4 Route removed event callback failed");
+        return;
+    }
+}
+
+void callback_netdev_link_ipv6_route_added_event(UNUSED const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 void* const priv) {
+    routing_manager_t* manager = NULL;
+
+    // Defensive programming: check our assumptions before doing anything
+    assert_notification_field(data, INSTANCE_ADDED_NOTIFICATION_PAYLOAD);
+
+    SAH_TRACEZ_INFO(ME, "NetDev IPv6 Route added");
+
+    manager = (routing_manager_t*) priv;
+    assert(manager != NULL);
+
+    assert(manager->ipv6_routes != NULL);
+    if(ipv6_routes_add_route(manager->ipv6_routes,
+                             &(manager->data_model_interface),
+                             data) != (int) rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "NetDev IPv6 Route added event callback failed");
+        return;
+    }
+}
+
+void callback_netdev_link_ipv6_route_removed_event(UNUSED const char* const sig_name,
+                                                   const amxc_var_t* const data,
+                                                   void* const priv) {
+    routing_manager_t* manager = NULL;
+
+    // Defensive programming: check our assumptions before doing anything
+    assert_notification_field(data, INSTANCE_REMOVED_NOTIFICATION_PAYLOAD);
+
+    SAH_TRACEZ_INFO(ME, "NetDev IPv6 Route removed");
+
+    manager = (routing_manager_t*) priv;
+    assert(manager != NULL);
+
+    assert(manager->ipv6_routes != NULL);
+    if(ipv6_routes_remove_route(manager->ipv6_routes,
+                                &(manager->data_model_interface),
+                                data) != (int) rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "NetDev IPv6 Route removed event callback failed");
         return;
     }
 }
@@ -196,9 +220,12 @@ static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser) {
 static rmi_return_code_t add_routing_instance(routing_manager_t* self,
                                               const char* router_name,
                                               amxc_var_t* variables) {
-    router_lut_entry_t* entry = (router_lut_entry_t*) malloc(sizeof(router_lut_entry_t));
+    router_lut_entry_t* entry = NULL;
+    int result = 0;
+
+    entry = (router_lut_entry_t*) malloc(sizeof(router_lut_entry_t));
     assert(entry != NULL);
-    int result = amxc_htable_it_init(&(entry->it));
+    result = amxc_htable_it_init(&(entry->it));
     assert(result == 0);
 
     if(router_constructor(&entry->router,
@@ -228,12 +255,12 @@ static rmi_return_code_t init_routing_manager_data_model(routing_manager_t* self
         return rmi_error;
     }
 
-    // TODO: extend self to retrieve all rt_tables and create an entry for each and every table
     return rmi_ok;
 }
 
 static rmi_return_code_t netdev_subscriptions_for_routing_manager(routing_manager_t* routing_manager) {
-    int retval = 0;
+    rmi_return_code_t retcode = rmi_error;
+    int retval = -1;
     amxb_subscription_t* subscription = NULL;
     subscription_data_t subs[] = {
         {
@@ -247,22 +274,39 @@ static rmi_return_code_t netdev_subscriptions_for_routing_manager(routing_manage
             "notification == 'dm:instance-removed' &&"
             "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv4Route\\.'",
             callback_netdev_link_ipv4_route_removed_event
+        },
+        {
+            "NetDev.Link.",
+            "notification == 'dm:instance-added' &&"
+            "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv6Route\\.'",
+            callback_netdev_link_ipv6_route_added_event
+        },
+        {
+            "NetDev.Link.",
+            "notification == 'dm:instance-removed' &&"
+            "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv6Route\\.'",
+            callback_netdev_link_ipv6_route_removed_event
         }
     };
 
+    retcode = rmi_error;
     for(uint32_t i = 0; i < sizeof(subs) / sizeof(subs[0]); i++) {
         retval = amxb_subscription_new(&subscription, routing_manager->context,
                                        subs[i].object_path, subs[i].expression,
                                        subs[i].cb_fn, routing_manager);
         when_failed(retval, leave);
-        subscription_manager_add(&routing_manager->subscription_manager, subscription);
+        retval = subscription_manager_add(&routing_manager->subscription_manager, subscription);
+        if(retval != 0) {
+            goto leave;
+        }
     }
+    retcode = rmi_ok;
 
 leave:
-    if(retval != 0) {
+    if(retcode != rmi_ok) {
         subscription_manager_clean(&routing_manager->subscription_manager);
     }
-    return (rmi_return_code_t) retval;
+    return retcode;
 }
 
 rmi_return_code_t routing_manager_constructor(routing_manager_t* routing_manager, amxd_dm_t* data_model, amxo_parser_t* parser) {
@@ -272,7 +316,6 @@ rmi_return_code_t routing_manager_constructor(routing_manager_t* routing_manager
     amxc_llist_init(&routing_manager->subscription_manager);
     amxc_htable_init(&routing_manager->router_lut, 8);
 
-    // TODO: is about to be replaced by data_model_interface
     routing_manager->data_model = data_model;
     routing_manager->parser = parser;
     routing_manager->context = resolve_context(parser);
@@ -294,20 +337,41 @@ rmi_return_code_t routing_manager_constructor(routing_manager_t* routing_manager
         goto clean_up_on_error_1; // If constructor new failed, all side effects should've been cleaned up
     }
 
-    if(init_routing_manager_data_model(routing_manager) != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Routing manager constructor data model initialization failed");
-        goto clean_up_on_error_2;
+    if(ipv6_routes_constructor_new(&(routing_manager->ipv6_routes),
+                                   routing_manager->context) != rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "Routing manager constructor failed to construct ipv6_routes object");
+        goto clean_up_on_error_2; // If constructor new failed, all side effects should've been cleaned up
     }
 
-    if(netdev_subscriptions_for_routing_manager(routing_manager) != rmi_ok) {
+    if(init_routing_manager_data_model(routing_manager) != rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "Routing manager constructor data model initialization failed");
+        goto clean_up_on_error_3;
+    }
+
+    if(netdev_subscriptions_for_routing_manager(routing_manager) != (int) rmi_ok) {
         SAH_TRACEZ_ERROR(ME, "Routing manager constructor failed to subscribe to all netdev topics");
-        goto clean_up_on_error_2;
+        goto clean_up_on_error_3;
+    }
+
+    if(ipv4_routes_initial_route_population(routing_manager->ipv4_routes,
+                                            &routing_manager->data_model_interface) != (int) rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "Routing manager constructor failed to populate initial ipv4 forwarding");
+        goto clean_up_on_error_3;
+    }
+
+    if(ipv6_routes_initial_route_population(routing_manager->ipv6_routes,
+                                            &routing_manager->data_model_interface) != (int) rmi_ok) {
+        SAH_TRACEZ_ERROR(ME, "Routing manager constructor failed to populate initial ipv6 forwarding");
+        goto clean_up_on_error_3;
     }
 
     SAH_TRACEZ_INFO(ME, "Constructed routing_manager object");
 
     return rmi_ok;
 
+clean_up_on_error_3:
+    result = ipv6_routes_destructor_delete(&(routing_manager->ipv6_routes));
+    assert(result == rmi_ok);
 clean_up_on_error_2:
     result = ipv4_routes_destructor_delete(&(routing_manager->ipv4_routes));
     assert(result == rmi_ok);
@@ -339,6 +403,12 @@ rmi_return_code_t routing_manager_destructor(routing_manager_t* routing_manager)
     if(return_value != rmi_ok) {
         function_result = rmi_error;
     }
+
+    return_value = ipv6_routes_destructor_delete(&(routing_manager->ipv6_routes));
+    if(return_value != rmi_ok) {
+        function_result = rmi_error;
+    }
+
 
     if(function_result != rmi_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to properly deconstruct routing_manager object");

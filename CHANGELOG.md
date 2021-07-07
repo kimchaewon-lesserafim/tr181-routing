@@ -8,11 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 - Implement retrieve IPv6 Forwarding 
 
-## Release v0.0.2 - 2021-06-17(06:34:21 +0000)
+## Release v1.0.2 - 2021-06-23(15:24:57 +0000)
+### New
+- Add changelog and debian packages folder
+
+## Release v1.0.1 - 2021-06-17(06:34:21 +0000)
 ### New
 - IPv4 Forwarding data model instance creation upon NetDev events
 
-## Release v0.0.1 - 2021-05-27(10:48:53 +0000)
+## Release v1.0.0 - 2021-05-27(10:48:53 +0000)
 ### New
 - First delivery of Routing, datamodel and start-up script
 
