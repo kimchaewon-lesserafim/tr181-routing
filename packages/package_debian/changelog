@@ -1,3 +1,11 @@
+routing-manager (1.0.3) unstable; urgency=medium
+
+  * Issue: PCF-176 Add child object instances directly too root without use of `libamxb`. Cleanup IPv4 and IPv6 routes handling.
+  * Update changelog style
+  * Issue: PCF-113 Create IPv6 Forwarding event based data population
+
+ -- SAH bot <support.opensource@softathome.com>  Tue, 17 Aug 2021 11:20:46 +0000
+
 tr181-routing (1.0.2) unstable; urgency=medium
 
   * Added changelog and debian package build configuration
