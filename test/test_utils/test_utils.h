@@ -58,24 +58,27 @@
 **
 ****************************************************************************/
 
-#include "common.h"
+#ifndef __TR181_ROUTING_TEST_UTILS_H__
+#define __TR181_ROUTING_TEST_UTILS_H__
 
-#include <assert.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+#include <amxo/amxo.h>
 
 
-void assert_snprintf(char* buffer, size_t buffer_size, const char* format, ...) {
-    int return_value;
+int test_routing_manager_setup(void** state);
+int test_routing_manager_teardown(void** state);
 
-    va_list args;
-    va_start(args, format);
+amxd_dm_t* test_get_dm(void);
+amxo_parser_t* test_get_parser(void);
+const char* test_get_prefix(void);
 
-    return_value = vsnprintf(buffer, buffer_size, format, args);
-    assert((return_value > 0) && ((size_t) return_value < buffer_size)); // Ensure that both no error occored and that the buffer was sufficiently large
+void test_handle_events(void);
 
-    va_end(args);
-}
 
+#endif //__TR181_ROUTING_TEST_UTILS_H__

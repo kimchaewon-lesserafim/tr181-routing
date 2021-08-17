@@ -60,46 +60,14 @@
 
 #include "router.h"
 
-const char* router_get_name(const router_t* self) {
-    return self->router_name;
-}
+rmi_return_code_t router_init(const char* router_name) {
 
-rmi_return_code_t router_constructor(router_t* self, data_model_interface_t* data_model_interface, const char* router_name, amxc_var_t* variables) {
-    self->data_model_interface = data_model_interface;
-    self->router_name = router_name;
-
-    if(data_model_interface_add_router(self->data_model_interface,
-                                       self->router_name,
-                                       variables,
-                                       &(self->router_data_model_index)) != rmi_ok) {
+    if(dm_interface_add_router(router_name) != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Router constructor failed to add router %s to data model", router_name);
-        goto error_exit;
+        return rmi_error;
     }
 
     return rmi_ok;
-
-error_exit:
-
-    self->data_model_interface = NULL;
-    self->router_name = NULL;
-    self->router_data_model_index = 0;
-
-    return rmi_error;
 }
 
-rmi_return_code_t router_destructor(router_t* self) {
-    rmi_return_code_t return_value = rmi_ok;
-
-    if(data_model_interface_remove_router(self->data_model_interface,
-                                          self->router_data_model_index) != 0) {
-        SAH_TRACEZ_ERROR(ME, "Router destructor failed to remove router %s from data model", self->router_name);
-        return_value = rmi_error;
-    }
-
-    self->data_model_interface = NULL;
-    self->router_name = NULL;
-    self->router_data_model_index = 0;
-
-    return return_value;
-}
 

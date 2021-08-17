@@ -79,16 +79,24 @@ extern "C" {
 
 #define ME "route"
 
+#ifndef when_null_l
+#define when_null_l(cond, label, ...) if(NULL == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
+#endif
+
+#ifndef when_false_l
+#define when_false_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
+#endif
+
+#ifndef when_failed_l
+#define when_failed_l(cond, label, ...) if(0 != (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
+#endif
+
+
 typedef enum {
     rmi_ok = 0,
     rmi_error = -1,
     rmi_e_duplicate = -20
 } rmi_return_code_t;
-
-//#define ROUTING_MANAGER_OK 0
-//#define ROUTING_MANAGER_FAILURE -1
-
-void assert_snprintf(char* buffer, size_t buffer_size, const char* format, ...);
 
 #ifdef __cplusplus
 }

@@ -65,7 +65,7 @@
 extern "C" {
 #endif
 
-#include "data_model_interface.h"
+#include "dm_interface.h"
 #include "route_event_manager.h"
 
 #include <amxc/amxc.h>
@@ -80,23 +80,17 @@ extern "C" {
 
 typedef struct {
     route_event_manager_t route_event_manager;
-    amxb_bus_ctx_t* context;
 } ipv4_routes_t;
 
 rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
-                                        data_model_interface_t* data_model_interface,
                                         const amxc_var_t* const data);
 rmi_return_code_t ipv4_routes_remove_route(ipv4_routes_t* self,
-                                           data_model_interface_t* data_model_interface,
                                            const amxc_var_t* const data);
-rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self,
-                                                       data_model_interface_t* data_model_interface);
+rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self);
 
-rmi_return_code_t ipv4_routes_constructor(ipv4_routes_t* self, amxb_bus_ctx_t* context);
-rmi_return_code_t ipv4_routes_constructor_new(ipv4_routes_t** self, amxb_bus_ctx_t* context);
+rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self);
+void ipv4_routes_cleanup(ipv4_routes_t* self);
 
-rmi_return_code_t ipv4_routes_destructor(ipv4_routes_t* self);
-rmi_return_code_t ipv4_routes_destructor_delete(ipv4_routes_t** self);
 
 
 #ifdef __cplusplus

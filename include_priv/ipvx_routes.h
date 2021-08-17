@@ -58,10 +58,15 @@
 **
 ****************************************************************************/
 
-#ifndef __SUBSCRIPTION_MANAGER_PRIV_H__
-#define __SUBSCRIPTION_MANAGER_PRIV_H__
+#ifndef __IPVX_ROUTES_PRIV_H__
+#define __IPVX_ROUTES_PRIV_H__
 
-#include "common.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "dm_interface.h"
+#include "route_event_manager.h"
 
 #include <amxc/amxc.h>
 
@@ -73,15 +78,37 @@
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+struct ipvx_routes_config;
+typedef const char*(* param_to_str)(int);
+typedef amxd_status_t (* transform_fn_t)(int, const amxc_var_t* const, amxc_var_t*, const struct ipvx_routes_config*);
 
-int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription);
-void subscription_manager_clean(amxc_llist_t* subscription_manager);
+typedef struct {
+    const char* netdev_param;
+    transform_fn_t transform;
+} netdev_transform_t;
+
+typedef struct ipvx_routes_config {
+    const char* netdev_qurey;
+    const char* object_template;
+    const param_to_str to_str;
+    const netdev_transform_t* const mapping;
+    const uint32_t size;
+} ipvx_routes_config_t;
+
+rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* route_event_manager,
+                                                       const ipvx_routes_config_t* config);
+
+rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manager,
+                                        const amxc_var_t* const event_data,
+                                        const ipvx_routes_config_t* config);
+amxd_status_t copy_parameter(int param,
+                             const amxc_var_t* const netdev_params,
+                             amxc_var_t* forwarding_params,
+                             const ipvx_routes_config_t* config);
+
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif
+#endif // __IPV4_ROUTES_PRIV_H__

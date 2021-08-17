@@ -57,81 +57,32 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdlib.h>
-#include <stdio.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
-#include <assert.h>
 
-#include "../common/mock.h"
+#ifndef __SUBSCRIPTION_MANAGER_H__
+#define __SUBSCRIPTION_MANAGER_H__
+
+#include "common.h"
 
 #include <amxc/amxc.h>
+
 #include <amxp/amxp.h>
+#include <amxp/amxp_signal.h>
 
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_types.h>
 
+#include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-#include <amxb/amxb_register.h>
-#include <amxb/amxb_be.h>
-#include <amxb/amxb_connect.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 
+int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription);
+void subscription_manager_init(amxc_llist_t* subscription_manager);
+void subscription_manager_cleanup(amxc_llist_t* subscription_manager);
 
-#include "routing_manager_priv.h"
-#include "test_start_stop.h"
-
-#include "../common/test_helper.h"
-
-
-#define UNUSED __attribute__((unused))
-
-static amx_test_environment_t test_environment;
-
-
-int test_setup(UNUSED void** state) {
-    const char* odls[] = {
-        "./mock_netdev.odl",
-        "./test.odl"
-    };
-    const size_t num_odls = sizeof(odls) / sizeof(odls[0]);
-
-    return setup_environment_with_multiple_odl(odls,
-                                               num_odls,
-                                               &test_environment);
+#ifdef __cplusplus
 }
+#endif
 
-int test_teardown(UNUSED void** state) {
-    //amxo_parser_clean(&parser);
-    //amxd_dm_clean(&dm);
-
-    return clean_environment(&test_environment);
-}
-
-int construct_routing_manager(UNUSED void** state) {
-    return _routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser);
-}
-
-int destruct_routing_manager(UNUSED void** state) {
-    return _routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser);
-}
-
-void test_can_start_plugin(UNUSED void** state) {
-    assert_int_equal(_routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser), 0);
-}
-
-void test_can_stop_plugin(UNUSED void** state) {
-    assert_int_equal(_routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser), 0);
-}
-
-void test_can_start_stop_plugin_multiple_times(UNUSED void** state) {
-    const size_t nr_of_start_stop_runs = 5;
-
-    for(size_t idx = 0; idx < nr_of_start_stop_runs; ++idx) {
-        assert_int_equal(_routing_manager_main(AMXO_START, &test_environment.dm, &test_environment.parser), 0);
-        assert_int_equal(_routing_manager_main(AMXO_STOP, &test_environment.dm, &test_environment.parser), 0);
-    }
-}
-
+#endif //__SUBSCRIPTION_MANAGER_H__
