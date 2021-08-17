@@ -62,16 +62,8 @@
 #define __ROUTER_H__
 
 #include "common.h"
-#include "data_model_interface.h"
+#include "dm_interface.h"
 
-typedef struct _router {
-    data_model_interface_t* data_model_interface;
-    const char* router_name;
-    uint32_t router_data_model_index;
-} router_t;
-
-const char* router_get_name(const router_t* self);
-rmi_return_code_t router_constructor(router_t* self, data_model_interface_t* data_model_interface, const char* router_name, amxc_var_t* variables);
-rmi_return_code_t router_destructor(router_t* self);
+rmi_return_code_t router_init(const char* router_name);
 
 #endif // __ROUTER_H__

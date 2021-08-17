@@ -63,22 +63,12 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "test_netdev_route_events.h"
+#include "test_startup.h"
+#include "test_utils.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_startup_subscribes_on_route_events, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup(test_stop_unsubscribes_from_route_events, netdev_event_test_setup),
-        cmocka_unit_test_setup_teardown(test_if_ipv4_forwarding_gets_added_after_netdev_added_event, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_ipv4_forwarding_add_data_matches_input, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_if_ipv4_forwarding_gets_deleted_after_netdev_remove_event, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_remove_first, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_with_same_index_and_object, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_netdev_route_event_mapping_add_two_with_same_index_and_different_object, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_if_ipv6_forwarding_gets_added_after_netdev_added_event, netdev_event_test_setup, netdev_event_test_teardown),
-        cmocka_unit_test_setup_teardown(test_if_ipv6_forwarding_gets_deleted_after_netdev_remove_event, netdev_event_test_setup, netdev_event_test_teardown),
+        cmocka_unit_test(test_startup),
     };
-
-    return cmocka_run_group_tests(tests, test_group_setup, test_group_teardown);
+    return cmocka_run_group_tests(tests, test_routing_manager_setup, test_routing_manager_teardown);
 }
-

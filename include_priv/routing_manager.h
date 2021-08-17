@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#ifndef __ROUTING_MANAGER_PRIV_H__
-#define __ROUTING_MANAGER_PRIV_H__
+#ifndef __ROUTING_MANAGER_H__
+#define __ROUTING_MANAGER_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -77,45 +77,36 @@ extern "C" {
 
 #include <debug/sahtrace.h>
 
-#include "subscription_manager_priv.h"
-#include "data_model_interface.h"
+#include "subscription_manager.h"
+#include "dm_interface.h"
 #include "router.h"
 #include "ipv4_routes.h"
 #include "ipv6_routes.h"
 
 typedef struct {
-    data_model_interface_t data_model_interface;
-    amxd_dm_t* data_model;
+    amxc_llist_t subscription_manager;
+    ipv4_routes_t ipv4_routes;
+    ipv6_routes_t ipv6_routes;
+} routing_manager_t;
+
+typedef struct {
+    amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxb_bus_ctx_t* context;
-    amxc_llist_t subscription_manager;
-    amxc_htable_t router_lut;
-    ipv4_routes_t* ipv4_routes;
-    ipv6_routes_t* ipv6_routes;
-} routing_manager_t;
+} routing_manager_app_t;
+
+amxd_dm_t* PRIVATE routing_manager_get_dm(void);
+amxo_parser_t* PRIVATE routing_manager_get_parser(void);
+amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void);
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
-// TODO: put callbacks in their own source file
-void callback_netdev_link_ipv4_route_added_event(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 void* const priv);
-void callback_netdev_link_ipv4_route_removed_event(const char* const sig_name,
-                                                   const amxc_var_t* const data,
-                                                   void* const priv);
-void callback_netdev_link_ipv6_route_added_event(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 void* const priv);
-void callback_netdev_link_ipv6_route_removed_event(const char* const sig_name,
-                                                   const amxc_var_t* const data,
-                                                   void* const priv);
-
-rmi_return_code_t routing_manager_constructor(routing_manager_t* self, amxd_dm_t* data_model, amxo_parser_t* parser);
-rmi_return_code_t routing_manager_destructor(routing_manager_t* self);
+rmi_return_code_t routing_manager_init(void);
+void routing_manager_cleanup(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __ROUTING_MANAGER_PRIV_H__
+#endif // __ROUTING_MANAGER_H__
 

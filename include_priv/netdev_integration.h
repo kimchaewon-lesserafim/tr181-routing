@@ -58,47 +58,21 @@
 **
 ****************************************************************************/
 
+#ifndef __NETDEV_INTEGRATION_H__
+#define __NETDEV_INTEGRATION_H__
+
 #include "common.h"
+#include "routing_manager.h"
 
-#include <amxc/amxc.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#include <amxp/amxp.h>
-#include <amxp/amxp_signal.h>
+rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm);
 
-#include <amxd/amxd_types.h>
+#ifdef __cplusplus
+}
+#endif
 
-#include <amxb/amxb.h>
+#endif // __NETDEV_INTEGRATION_H__
 
-#include <stdint.h>
-
-#if !defined(__COMMON_AMXB_ADD_INTERCEPTOR_H__)
-#define __COMMON_AMXB_ADD_INTERCEPTOR_H__
-
-typedef struct _amxb_add_call_params {
-    amxb_bus_ctx_t* bus_ctx;
-    char* object;
-    uint32_t index;
-    char* name;
-    amxc_var_t* values;
-    amxc_var_t* ret;
-    int timeout;
-    int return_value;
-    amxc_llist_it_t it;
-} amxb_add_call_params_t;
-
-int __wrap_amxb_add(amxb_bus_ctx_t* const bus_ctx,
-                    const char* object,
-                    uint32_t index,
-                    const char* name,
-                    amxc_var_t* values,
-                    amxc_var_t* ret,
-                    int timeout);
-
-void llist_it_amxb_add_call_params_delete(amxc_llist_it_t* it);
-
-int amxb_add_interceptor_init();
-int amxb_add_interceptor_clear();
-
-int amxb_add_interceptor_get_intercepted_calls(amxc_llist_t** intercepted_calls);
-
-#endif // __COMMON_AMXB_ADD_INTERCEPTOR_H__

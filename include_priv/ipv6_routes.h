@@ -65,7 +65,7 @@
 extern "C" {
 #endif
 
-#include "data_model_interface.h"
+#include "dm_interface.h"
 #include "route_event_manager.h"
 
 #include <amxc/amxc.h>
@@ -83,20 +83,13 @@ typedef struct {
 } ipv6_routes_t;
 
 int ipv6_routes_add_route(ipv6_routes_t* routes,
-                          data_model_interface_t* data_model_interface,
                           const amxc_var_t* const data);
 int ipv6_routes_remove_route(ipv6_routes_t* routes,
-                             data_model_interface_t* data_model_interface,
                              const amxc_var_t* const data);
-int ipv6_routes_initial_route_population(ipv6_routes_t* self,
-                                         data_model_interface_t* data_model_interface);
+rmi_return_code_t ipv6_routes_initial_route_population(ipv6_routes_t* self);
 
-rmi_return_code_t ipv6_routes_constructor(ipv6_routes_t* routes, amxb_bus_ctx_t* context);
-rmi_return_code_t ipv6_routes_constructor_new(ipv6_routes_t** routes, amxb_bus_ctx_t* context);
-
-rmi_return_code_t ipv6_routes_destructor(ipv6_routes_t* routes);
-rmi_return_code_t ipv6_routes_destructor_delete(ipv6_routes_t** routes);
-
+rmi_return_code_t ipv6_routes_init(ipv6_routes_t* routes);
+void ipv6_routes_cleanup(ipv6_routes_t* routes);
 
 #ifdef __cplusplus
 }

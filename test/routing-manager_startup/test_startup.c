@@ -57,20 +57,30 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
 #include <stdlib.h>
+#include <stdio.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "test_start_stop.h"
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test_teardown(test_can_start_plugin, destruct_routing_manager),
-        cmocka_unit_test_setup(test_can_stop_plugin, construct_routing_manager),
-        cmocka_unit_test(test_can_start_stop_plugin_multiple_times)
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+
+#include <amxo/amxo.h>
+
+
+#include "routing_manager.h"
+#include "test_startup.h"
+#include "test_utils.h"
+
+void test_startup(UNUSED void** state) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* main_router = amxd_dm_findf(dm, "Routing.Router.1");
+    assert_non_null(main_router);
+    assert_string_equal(main_router->name, "main");
 }
 

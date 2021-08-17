@@ -61,15 +61,8 @@
 #ifndef __TEST_START_STOP_H__
 #define __TEST_START_STOP_H__
 
-int test_setup(void** state);
-int test_teardown(void** state);
-int construct_routing_manager(void** state);
-int destruct_routing_manager(void** state);
 
-void test_can_start_plugin(void** state);
-void test_can_stop_plugin(void** state);
-void test_can_not_start_multiple_times(void** state);
-void test_can_start_stop_plugin_multiple_times(void** state);
+void test_startup(void** state);
 
 #endif // __TEST_START_STOP_H__
 

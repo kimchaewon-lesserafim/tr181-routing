@@ -59,48 +59,57 @@
 ****************************************************************************/
 
 #include "common.h"
-
-#ifndef __DATA_MODEL_INTERFACE_H__
-#define __DATA_MODEL_INTERFACE_H__
+#include "dm_interface.h"
+#include "routing_manager.h"
 
 #include <amxc/amxc.h>
-
-#include <amxp/amxp.h>
-#include <amxp/amxp_signal.h>
-
-#include <amxd/amxd_types.h>
-
-#include <amxb/amxb.h>
-#include <amxo/amxo.h>
-
-typedef struct _data_model_interface {
-    amxb_bus_ctx_t* context;
-} data_model_interface_t;
-
-rmi_return_code_t data_model_interface_add_ip_forwarding_instance(data_model_interface_t* self,
-                                                                  const char* base_object,
-                                                                  amxc_var_t* forwarding_instance_data,
-                                                                  uint32_t* created_route_index);
-rmi_return_code_t data_model_interface_remove_ip_forwarding_instance(data_model_interface_t* self,
-                                                                     uint32_t forwarding_index,
-                                                                     const char* base_object);
-rmi_return_code_t data_model_interface_add_router(data_model_interface_t* self,
-                                                  const char* name,
-                                                  amxc_var_t* values,
-                                                  uint32_t* router_index);
-rmi_return_code_t data_model_interface_remove_router(data_model_interface_t* self,
-                                                     uint32_t index);
-rmi_return_code_t data_model_interface_list(data_model_interface_t* self);
-rmi_return_code_t data_model_interface_get_instance_data(data_model_interface_t* self,
-                                                         const char* object,
-                                                         amxc_var_t* data);
-int data_model_interface_get_object_instance_indexes(data_model_interface_t* self,
-                                                     const char* object,
-                                                     uint32_t** indexes);
+#include <amxc/amxc_macros.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
 
 
-rmi_return_code_t data_model_interface_constructor(data_model_interface_t* self, amxo_parser_t* parser);
-rmi_return_code_t data_model_interface_destructor(data_model_interface_t* self);
+amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
+                                                      amxc_var_t* ivp4_route_data,
+                                                      amxd_object_t** instance) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxd_object_t* root = NULL;
 
+    when_null(base_object, exit);
 
-#endif // __DATA_MODEL_INTERFACE_H__
+    root = amxd_dm_findf(routing_manager_get_dm(), "%s", base_object);
+    when_null(root, exit);
+
+    rc = amxd_object_add_instance(instance, root, NULL, 0, ivp4_route_data);
+    when_false(amxd_status_ok == rc, exit)
+
+    amxd_object_emit_add_inst(*instance);
+
+exit:
+    return rc;
+}
+
+void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance) {
+    when_null(instance, exit);
+    when_null(*instance, exit);
+
+    amxd_object_delete(instance);
+exit:
+    return;
+}
+
+amxd_status_t dm_interface_add_router(const char* name) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxd_object_t* root = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
+    amxd_object_t* instance = NULL;
+
+    when_null(root, exit);
+
+    rc = amxd_object_add_instance(&instance, root, name, 0, NULL);
+    when_false(amxd_status_ok == rc, exit)
+
+    amxd_object_emit_add_inst(instance);
+
+exit:
+    return rc;
+}
