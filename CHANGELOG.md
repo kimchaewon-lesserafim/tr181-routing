@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.3 - 2021-08-17(11:20:44 +0000)
+
+### Changes
+
+- Add child object instances directly too root without use of `libamxb`. Cleanup IPv4 and IPv6 routes handling.
+
+### Other
+
+- Update changelog style
+- Create IPv6 Forwarding event based data population
+
 ## Release v1.0.2 - 2021-06-23(15:24:57 +0000)
 
 ### New
