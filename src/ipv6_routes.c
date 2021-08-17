@@ -64,10 +64,11 @@
 
 #include "common.h"
 #include "ipv6_routes.h"
+#include "ipvx_routes.h"
+#include "routing_manager.h"
 
 #include <debug/sahtrace.h>
 
-#include <assert.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -75,273 +76,112 @@
 #include <stdio.h>
 #include <string.h>
 
-static int amxc_var_link_key_to_key(const amxc_var_t* const input_var,
-                                    const char* input_key,
-                                    amxc_var_t* output_var,
-                                    const char* output_key) {
-    int result;
-    amxc_var_t* input_key_link = amxc_var_get_path(input_var,
-                                                   input_key,
-                                                   AMXC_VAR_FLAG_DEFAULT);
-    if(input_key_link == NULL) {
-        assert(input_key_link != NULL);
-        return (int) rmi_error;
-    }
+typedef enum {
+    Forwarding_DestIPPrefix,
+    Forwarding_ForwardingMetric,
+    Forwarding_Origin,
+    Forwarding_Nr_
+} forwarding_param_t;
 
-    result = amxc_var_set_key(output_var,
-                              output_key,
-                              input_key_link,
-                              AMXC_VAR_FLAG_COPY);
-    assert(result == 0);
-    return (int) rmi_ok;
-}
+static const char* forwarding_param_str[Forwarding_Nr_] = {
+    "DestIPPrefix",
+    "ForwardingMetric",
+    "Origin"
+};
 
-static int netdev_parameters_to_forwarding_data(const amxc_var_t* const netdev_parameters,
-                                                amxc_var_t* forwarding_data) {
-    const char static_enum[] = "static";
-    const char* origin;
-    amxc_var_t* protocol_var;
-    const char* protocol;
+static const char* forwarding_param_to_str(int param);
+static amxd_status_t protocol_to_origin(int param,
+                                        const amxc_var_t* const netdev_params,
+                                        amxc_var_t* forwarding_params,
+                                        const ipvx_routes_config_t* config);
 
-    int return_value = amxc_var_init(forwarding_data);
-    assert(return_value == 0);
-    return_value = amxc_var_set_type(forwarding_data, AMXC_VAR_ID_HTABLE);
-    assert(return_value == 0);
+static netdev_transform_t mapping[Forwarding_Nr_] = {
+    [Forwarding_DestIPPrefix] = {"Dst", copy_parameter},
+    [Forwarding_ForwardingMetric] = {"Priority", copy_parameter},
+    [Forwarding_Origin] = {"Protocol", protocol_to_origin},
+};
 
-    // DestIPPrefix
-    int result = amxc_var_link_key_to_key(netdev_parameters,
-                                          "Dst",
-                                          forwarding_data,
-                                          "DestIPPrefix");
-    when_failed(result, error_exit);
 
-    // Next Hop
-    // A next-hop IP is the IPv6 address of an adjacent router or device with layer-2 connectivity to the managed device.
-
-    // Origin
-    protocol_var = amxc_var_get_path(netdev_parameters,
-                                     "Protocol",
-                                     AMXC_VAR_FLAG_DEFAULT);
-    assert(protocol_var != NULL);
-    assert(amxc_var_type_of(protocol_var) == AMXC_VAR_ID_CSTRING);
-    protocol = amxc_var_constcast(cstring_t, protocol_var);
-    assert(protocol != NULL);
-
-    // ForwardingMetric
-    result = amxc_var_link_key_to_key(netdev_parameters,
-                                      "Priority",
-                                      forwarding_data,
-                                      "ForwardingMetric");
-    when_failed(result, error_exit);
-
-    // From NetDev IPv6Route:
-    // string Protocol; // redirect kernel boot static | user defined from NetDev.ConversionTable.Protocol
-    if(strncmp(protocol, static_enum, sizeof(static_enum)) == 0) {
-        origin = "Static";
-    } else {
-        origin = "Static";
-    }
-
-    amxc_var_add_key(cstring_t,
-                     forwarding_data,
-                     "Origin",
-                     origin);
-
-    return (int) rmi_ok;
-
-error_exit:
-    amxc_var_clean(forwarding_data);
-    return (int) rmi_error;
-}
+static const ipvx_routes_config_t ipv6_config = {
+    .netdev_qurey = "NetDev.Link.*.IPv6Route.",
+    .object_template = "Routing.Router.main.IPv6Forwarding",
+    .to_str = forwarding_param_to_str,
+    .mapping = mapping,
+    .size = Forwarding_Nr_
+};
 
 
 int ipv6_routes_add_route(ipv6_routes_t* self,
-                          data_model_interface_t* data_model_interface,
                           const amxc_var_t* const data) {
-    const char base_object[] = "Routing.Router.main.IPv6Forwarding";
-    int return_value;
-
-    amxc_var_t ipv6_forwarding_data;
-
-    amxc_var_t* netdev_parameters = amxc_var_get_path(data,
-                                                      "parameters",
-                                                      AMXC_VAR_FLAG_DEFAULT);
-    REL_FRIENDLY_ASSERT((netdev_parameters != NULL),
-                        "parameters not available in NetDev data",
-                        error_exit);
-
-    return_value = netdev_parameters_to_forwarding_data(netdev_parameters,
-                                                        &ipv6_forwarding_data);
-    REL_FRIENDLY_ASSERT((return_value == (int) rmi_ok),
-                        "Failed to construct forwarding data",
-                        error_exit);
-
-    return_value = route_event_manager_netdev_route_event_add(&(self->route_event_manager),
-                                                              data_model_interface,
-                                                              base_object,
-                                                              data,
-                                                              &ipv6_forwarding_data);
-
-    amxc_var_clean(&ipv6_forwarding_data);
-
-    if(return_value != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add IPv6Forwarding instance to Router");
-        return (int) rmi_error;
-    }
-
-    SAH_TRACEZ_INFO(ME, "Added route to ipv6_routes object");
-    return (int) rmi_ok;
-
-error_exit:
-
-    return (int) rmi_error;
+    return ipvx_routes_add_route(&self->route_event_manager, data, &ipv6_config);
 }
 
 int ipv6_routes_remove_route(ipv6_routes_t* self,
-                             data_model_interface_t* data_model_interface,
                              const amxc_var_t* const data) {
-    int return_value = route_event_manager_netdev_route_event_remove(&(self->route_event_manager),
-                                                                     data_model_interface,
-                                                                     data);
-    if(return_value != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to remove IPv6Forwarding instance");
-        return (int) rmi_error;
-    }
-
-    return (int) rmi_ok;
+    return route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
 }
 
-int ipv6_routes_initial_route_population(ipv6_routes_t* self,
-                                         data_model_interface_t* data_model_interface) {
-    int return_value;
-    uint32_t* link_indexes;
-    const int nr_link_indexes = data_model_interface_get_object_instance_indexes(data_model_interface,
-                                                                                 "NetDev.Link.",
-                                                                                 &link_indexes);
-    if(nr_link_indexes < 0) {
-        return (int) rmi_error;
-    }
+rmi_return_code_t ipv6_routes_initial_route_population(ipv6_routes_t* self) {
+    return NULL == self ? rmi_error : ipvx_routes_initial_route_population(&self->route_event_manager,
+                                                                           &ipv6_config);
 
-    for(size_t link_idx = 0; link_idx < (size_t) nr_link_indexes; ++link_idx) {
-        char link_object[2048];
-        return_value = snprintf(link_object, sizeof(link_object), "NetDev.Link.%u.IPv6Route.",
-                                link_indexes[link_idx]);
-        assert((return_value > 0) && ((size_t) return_value < sizeof(link_object)));
-        SAH_TRACEZ_INFO(ME, "Investigating link instance: %s", link_object);
-
-        uint32_t* ipv6_route_indexes;
-        const int route_indexes_count = data_model_interface_get_object_instance_indexes(data_model_interface,
-                                                                                         link_object,
-                                                                                         &ipv6_route_indexes);
-        if(route_indexes_count < 0) {
-            continue; // This link failed to produce routes, try next one
-        }
-
-        for(size_t route_idx = 0; route_idx < (size_t) route_indexes_count; ++route_idx) {
-            char route_object[2048];
-            return_value = snprintf(route_object,
-                                    sizeof(route_object),
-                                    "NetDev.Link.%u.IPv6Route.%u.",
-                                    link_indexes[link_idx],
-                                    ipv6_route_indexes[route_idx]);
-            assert((return_value >= 0) && ((size_t) return_value < sizeof(route_object)));
-            SAH_TRACEZ_INFO(ME, "Investigating route instance: %s", route_object);
-
-            amxc_var_t forwarding_instance_data;
-            amxc_var_t netdev_parameters;
-            return_value = data_model_interface_get_instance_data(data_model_interface,
-                                                                  route_object,
-                                                                  &netdev_parameters);
-            if(return_value != (int) rmi_ok) {
-                // exit
-                SAH_TRACEZ_ERROR(ME, "Failed to retrieve instance data from route instance");
-                continue;
-            }
-
-            return_value = netdev_parameters_to_forwarding_data(&netdev_parameters,
-                                                                &forwarding_instance_data);
-            amxc_var_clean(&netdev_parameters);
-
-
-            return_value = route_event_manager_add_forwarding_instance(&(self->route_event_manager),
-                                                                       data_model_interface,
-                                                                       "Routing.Router.main.IPv6Forwarding",
-                                                                       route_object,
-                                                                       &forwarding_instance_data);
-            if(return_value != (int) rmi_ok) {
-                SAH_TRACEZ_ERROR(ME, "Failed to add forwarding instance");
-            }
-
-            amxc_var_clean(&forwarding_instance_data);
-        }
-
-        free(ipv6_route_indexes);
-    }
-
-    free(link_indexes);
-
-    return (int) rmi_ok;
 }
 
-rmi_return_code_t ipv6_routes_constructor(ipv6_routes_t* self, amxb_bus_ctx_t* context) {
-    rmi_return_code_t return_code = rmi_error;
+rmi_return_code_t ipv6_routes_init(ipv6_routes_t* self) {
+    rmi_return_code_t rc = rmi_error;
 
-    SAH_TRACEZ_INFO(ME, "Constructing ipv6_routes object");
+    when_null(self, exit);
+    when_false_l((rc = route_event_manager_init(&self->route_event_manager)) == rmi_ok,
+                 exit,
+                 "Failed to init ipv4_routes object");
 
-    return_code = route_event_manager_constructor(&(self->route_event_manager),
-                                                  context);
-
-    if(return_code != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to construct ipv6_routes object");
-        return rmi_error;
-    }
-
-    SAH_TRACEZ_INFO(ME, "Constructed ipv6_routes object");
-    return rmi_ok;
+exit:
+    return rc;
 }
 
-rmi_return_code_t ipv6_routes_constructor_new(ipv6_routes_t** self, amxb_bus_ctx_t* context) {
-    rmi_return_code_t return_value;
-    *self = NULL;
-
-    ipv6_routes_t* allocated_routes_object = (ipv6_routes_t*) malloc(sizeof(ipv6_routes_t));
-    if(allocated_routes_object == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to allocate IPv6 Routes object");
-        goto error_exit;
+void ipv6_routes_cleanup(ipv6_routes_t* self) {
+    if(NULL != self) {
+        route_event_manager_cleanup(&self->route_event_manager);
     }
-
-    return_value = ipv6_routes_constructor(allocated_routes_object, context);
-    if(return_value != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to construct IPv6 Routes object");
-        goto clean_up_on_error_1;
-    }
-
-    *self = allocated_routes_object;
-    return rmi_ok;
-
-clean_up_on_error_1:
-    free(allocated_routes_object);
-error_exit:
-    return rmi_error;
 }
 
-rmi_return_code_t ipv6_routes_destructor(ipv6_routes_t* self) {
-    rmi_return_code_t return_code = route_event_manager_destructor(&(self->route_event_manager));
-    if(return_code != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to properly destruct route_event_manager part of ipv6_routes object");
+static amxd_status_t protocol_to_origin(int param,
+                                        const amxc_var_t* const netdev_params,
+                                        amxc_var_t* forwarding_params,
+                                        UNUSED const ipvx_routes_config_t* config) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxc_var_t* item = NULL;
+    const char* protocol = NULL;
+
+
+    when_null(netdev_params, exit);
+    when_null(forwarding_params, exit);
+
+
+    item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
+    when_null(item, exit);
+
+    protocol = amxc_var_constcast(cstring_t, item);
+    when_null(protocol, exit);
+
+    /**
+     * For the moment redirect all to Static.
+     * From NetDev IPv6Route:
+     * string Protocol; //redirect kernel boot static | user defined from NetDev.ConversionTable.Protocol
+     **/
+    if(NULL != amxc_var_add_key(cstring_t,
+                                forwarding_params,
+                                forwarding_param_to_str(param),
+                                "Static")) {
+        rc = amxd_status_ok;
     }
 
-    return rmi_ok;
+exit:
+    return rc;
+
 }
 
-rmi_return_code_t ipv6_routes_destructor_delete(ipv6_routes_t** self) {
-    if(ipv6_routes_destructor(*self) != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to destruct IPv6 Routes object");
-        return rmi_error;
-    }
-
-    free(*self);
-    *self = NULL;
-    return rmi_ok;
+static const char* forwarding_param_to_str(int param) {
+    return ((Forwarding_DestIPPrefix <= param) && (Forwarding_Nr_ > param))
+           ? forwarding_param_str[param] : NULL;
 }
-

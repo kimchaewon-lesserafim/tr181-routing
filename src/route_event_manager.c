@@ -63,174 +63,140 @@
 
 #include <debug/sahtrace.h>
 
-#include <assert.h>
 #include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
 
-#define DEFAULT_TIME_OUT 5
-
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-
-
-static uint32_t get_index_from_add_return_data(const amxc_var_t* const return_data) {
-    const amxc_var_t* index = amxc_var_get_path(return_data, "index", AMXC_VAR_FLAG_DEFAULT);
-    assert(index != NULL && "Expected 'index' field to be available");
-    assert(amxc_var_type_of(index) == AMXC_VAR_ID_UINT32 && "Expected 'index' to be uint32_t type");
-
-    return amxc_var_constcast(uint32_t, index);
-}
-
-static const char* get_originator_object_from_add_return_data(const amxc_var_t* const return_data) {
-    const amxc_var_t* object = amxc_var_get_path(return_data, "object", AMXC_VAR_FLAG_DEFAULT);
-    assert(object != NULL && "Expected 'object' field to be available");
-    assert(amxc_var_type_of(object) == AMXC_VAR_ID_CSTRING && "Expected 'object' to be cstring type");
-
-    return amxc_var_constcast(cstring_t, object);
-}
-
-static const char* get_originator_instance_from_add_return_data(const amxc_var_t* const return_data) {
-    const size_t index = get_index_from_add_return_data(return_data);
-    const char* object = get_originator_object_from_add_return_data(return_data);
-
-    const char format[] = "%s%lu.";
-    const int new_strbuff_size = snprintf(NULL, 0, format, object, index) + 1;
-    assert(new_strbuff_size >= 0);
-    char* result = (char*) malloc(new_strbuff_size);
-    assert(snprintf(result, new_strbuff_size, format, object, index));
-    return result;
-}
-
-typedef struct _table_entry {
-    uint32_t forwarding_instance_index;
-    const char* base_object;
+typedef struct {
+    amxd_object_t* instance;
     amxc_htable_it_t it;
 } table_entry_t;
 
-static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit) {
-    table_entry_t* entry = amxc_container_of(hit, table_entry_t, it);
-
-    amxc_htable_it_take(hit);
-    free((void*) entry->base_object);
-    free(entry);
-}
+static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit);
+static rmi_return_code_t route_lut_add_item(amxc_htable_t* lut, const char* key, amxd_object_t* object);
+static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data);
 
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
-                                                              data_model_interface_t* data_model_interface,
                                                               const char* base_object,
-                                                              const char* originator_netdev_object,
+                                                              const char* netdev_path,
                                                               amxc_var_t* forwarding_instance_data) {
-    uint32_t added_object_index = 0;
-    int result = 0;
-    table_entry_t* table_entry = NULL;
-
-    if(amxc_htable_get(self->route_lut, originator_netdev_object)) {
-        SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", originator_netdev_object);
+    amxd_object_t* ipv4_route = NULL;
+    if(amxc_htable_get(self->route_lut, netdev_path)) {
+        SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", netdev_path);
         return rmi_e_duplicate;
     }
 
-    if(data_model_interface_add_ip_forwarding_instance(data_model_interface,
-                                                       base_object,
-                                                       forwarding_instance_data,
-                                                       &added_object_index) != rmi_ok) {
+    if(dm_interface_add_ip_forwarding_instance(base_object,
+                                               forwarding_instance_data,
+                                               &ipv4_route) != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to add Forwarding instance to Router");
         return rmi_error;
     }
 
-    SAH_TRACEZ_INFO(ME, "Mapping originator [%s] to Routing Router IP Forwarding index [%u]", originator_netdev_object, added_object_index);
+    route_lut_add_item(self->route_lut, netdev_path, ipv4_route);
 
-    table_entry = (table_entry_t*) malloc(sizeof(table_entry_t));
-    assert(table_entry != NULL);
-    result = amxc_htable_it_init(&(table_entry->it));
-    assert(result == 0);
-    table_entry->forwarding_instance_index = added_object_index;
-    table_entry->base_object = strdup(base_object);
-
-    result = amxc_htable_insert(self->route_lut, originator_netdev_object, &table_entry->it);
-    assert(result == 0);
-    SAH_TRACEZ_INFO(ME, "Route event added to route_event_manager");
     return rmi_ok;
 }
 
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
-                                                             data_model_interface_t* data_model_interface,
                                                              const char* base_object,
                                                              const amxc_var_t* const event_data,
                                                              amxc_var_t* forwarding_instance_data) {
-    const char* netdev_originator = NULL;
+    amxc_string_t* netdev_path = NULL;
     rmi_return_code_t return_value = rmi_error;
 
-    netdev_originator = get_originator_instance_from_add_return_data(event_data);
+    netdev_path = get_netdev_object_path(event_data);
+    when_null(netdev_path, exit);
 
     return_value = route_event_manager_add_forwarding_instance(self,
-                                                               data_model_interface,
                                                                base_object,
-                                                               netdev_originator,
+                                                               amxc_string_get(netdev_path, 0),
                                                                forwarding_instance_data);
-    free((void*) netdev_originator);
 
+exit:
+    amxc_string_delete(&netdev_path);
     return return_value;
 }
 
 rmi_return_code_t route_event_manager_netdev_route_event_remove(route_event_manager_t* self,
-                                                                data_model_interface_t* data_model_interface,
                                                                 const amxc_var_t* const data) {
-    const char* netdev_originator = NULL;
-    amxc_htable_it_t* entry = NULL;
-    table_entry_t* table_entry = NULL;
-    rmi_return_code_t return_code = rmi_error;
+    amxc_string_t* netdev_path = NULL;
+    rmi_return_code_t rc = rmi_error;
+    amxc_htable_it_t* it = NULL;
+    const char* netdev_path_str = NULL;
+    table_entry_t* entry = NULL;
+    netdev_path = get_netdev_object_path(data);
 
-    netdev_originator = get_originator_instance_from_add_return_data(data);
-    entry = amxc_htable_get(self->route_lut, netdev_originator);
-    free((void*) netdev_originator);
+    when_null(netdev_path, exit);
+    netdev_path_str = amxc_string_get(netdev_path, 0);
+    when_null(netdev_path_str, exit);
 
-    if(entry == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Could not find IP Forwarding for NetDev originator [%s]", netdev_originator);
-        return rmi_error;
-    }
+    it = amxc_htable_take(self->route_lut, netdev_path_str);
+    when_null_l(it, exit, "Could not find IP Forwarding for NetDev object [%s]", netdev_path_str);
 
-    assert(amxc_htable_it_get_next_key(entry) == NULL && "Index numbers should be unique");
-
-    table_entry = amxc_container_of(entry, table_entry_t, it);
-    return_code = data_model_interface_remove_ip_forwarding_instance(data_model_interface,
-                                                                     table_entry->forwarding_instance_index,
-                                                                     table_entry->base_object);
-    if(return_code != rmi_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to remove IP Forwarding instance from Router");
-        return rmi_error;
-    }
-
-    // Remove/de-allocate only when all actions have succeeded
-    amxc_htable_it_clean(&(table_entry->it), delete_table_entry);
-
-    return rmi_ok;
+    entry = amxc_container_of(it, table_entry_t, it);
+    when_null(entry, exit);
+    dm_interface_remove_ip_forwarding_instance(&entry->instance);
+    rc = (NULL == entry->instance) ? rmi_ok : rmi_error;
+exit:
+    delete_table_entry(NULL, it);
+    amxc_string_delete(&netdev_path);
+    return rc;
 }
 
-rmi_return_code_t route_event_manager_constructor(route_event_manager_t* self, amxb_bus_ctx_t* context) {
+rmi_return_code_t route_event_manager_init(route_event_manager_t* self) {
     amxc_htable_t* route_lut = NULL;
+    rmi_return_code_t rc = rmi_error;
 
-    SAH_TRACEZ_INFO(ME, "Constructing route_event_manager object");
+    when_null(self, exit);
+    when_failed(amxc_htable_new(&route_lut, 32), exit);
 
-    self->context = NULL;
-    self->route_lut = NULL;
-
-    if(amxc_htable_new(&route_lut, 32) != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to allocate & initialize route lut");
-        return rmi_error;
-    }
-    assert(route_lut != NULL);
-
-    self->context = context;
     self->route_lut = route_lut;
-    SAH_TRACEZ_INFO(ME, "Constructed route_event_manager_t object");
-    return rmi_ok;
+    rc = rmi_ok;
+
+exit:
+    return rc;
 }
 
-rmi_return_code_t route_event_manager_destructor(route_event_manager_t* self) {
-    self->context = NULL;
-    amxc_htable_delete(&(self->route_lut), delete_table_entry);
+void route_event_manager_cleanup(route_event_manager_t* self) {
+    if(NULL != self) {
+        amxc_htable_delete(&(self->route_lut), delete_table_entry);
+    }
+}
+
+static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit) {
+    if(NULL != hit) {
+        table_entry_t* entry = amxc_container_of(hit, table_entry_t, it);
+        free(entry);
+    }
+}
+
+static rmi_return_code_t route_lut_add_item(amxc_htable_t* lut, const char* key, amxd_object_t* object) {
+    table_entry_t* entry = (table_entry_t*) calloc(1, sizeof(table_entry_t));
+
+    when_null(lut, error);
+    when_null(key, error);
+    when_null(entry, error);
+    entry->instance = object;
+
+    when_failed(amxc_htable_insert(lut, key, &entry->it), error);
 
     return rmi_ok;
+
+error:
+    free(entry);
+    return rmi_error;
+}
+
+static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data) {
+    amxc_string_t* path = NULL;
+    uint32_t index = GETP_UINT32(netdev_data, "index");
+    const char* netdev_path = GETP_CHAR(netdev_data, "path");
+
+    when_null(netdev_data, exit);
+    when_str_empty(netdev_path, exit);
+
+    amxc_string_new(&path, 0);
+    amxc_string_setf(path, "%s%u", netdev_path, index);
+
+exit:
+    return path;
 }

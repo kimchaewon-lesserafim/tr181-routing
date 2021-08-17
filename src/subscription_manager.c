@@ -59,12 +59,8 @@
 ****************************************************************************/
 
 #include "common.h"
-#include "subscription_manager_priv.h"
-#include "routing_manager_priv.h"
+#include "subscription_manager.h"
 
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription) {
     int retval = (int) rmi_error;
@@ -76,7 +72,14 @@ leave:
     return retval;
 }
 
-void subscription_manager_clean(amxc_llist_t* subscription_manager) {
+void subscription_manager_init(amxc_llist_t* subscription_manager) {
+    when_null(subscription_manager, leave);
+    amxc_llist_init(subscription_manager);
+leave:
+    return;
+}
+
+void subscription_manager_cleanup(amxc_llist_t* subscription_manager) {
     when_null(subscription_manager, leave);
     amxc_llist_clean(subscription_manager, amxb_subscription_remove_it);
 

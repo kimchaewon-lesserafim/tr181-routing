@@ -60,29 +60,29 @@
 
 #include "common.h"
 
+#ifndef __DATA_MODEL_INTERFACE_H__
+#define __DATA_MODEL_INTERFACE_H__
+
 #include <amxc/amxc.h>
 
-#if !defined(__ROUTING_MANAGER_NETDEV_ROUTE_EVENTS_NETDEV_EVENT_DATA_H__)
-#define __ROUTING_MANAGER_NETDEV_ROUTE_EVENTS_NETDEV_EVENT_DATA_H__
+#include <amxp/amxp.h>
+#include <amxp/amxp_signal.h>
 
-int create_netdev_link_ipv4_route_added_data(amxc_var_t** data,
-                                             uint32_t index,
-                                             const char* object,
-                                             const char* destination,
-                                             const char* gateway,
-                                             uint8_t bitlength,
-                                             uint32_t priority,
-                                             const char* table,
-                                             const char* protocol);
+#include <amxd/amxd_types.h>
 
-int create_netdev_link_ipv6_route_added_data(amxc_var_t** data,
-                                             uint32_t index,
-                                             const char* object,
-                                             const char* destination,
-                                             const char* gateway,
-                                             uint8_t bitlength,
-                                             uint32_t priority,
-                                             const char* table,
-                                             const char* protocol);
+#include <amxb/amxb.h>
+#include <amxo/amxo.h>
 
-#endif // __ROUTING_MANAGER_NETDEV_ROUTE_EVENTS_NETDEV_EVENT_DATA_H__
+amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
+                                                      amxc_var_t* ivp4_route_data,
+                                                      amxd_object_t** instance);
+
+void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance);
+
+amxd_status_t dm_interface_add_router(const char* name);
+
+
+
+
+
+#endif // __DATA_MODEL_INTERFACE_H__

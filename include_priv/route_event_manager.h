@@ -65,7 +65,7 @@
 extern "C" {
 #endif
 
-#include "data_model_interface.h"
+#include "dm_interface.h"
 
 #include <amxc/amxc.h>
 
@@ -77,30 +77,24 @@ extern "C" {
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-#define REM_E_DUP_INDEX -20
 
 typedef struct {
-    amxb_bus_ctx_t* context;
     amxc_htable_t* route_lut;
 } route_event_manager_t;
 
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
-                                                              data_model_interface_t* data_model_interface,
                                                               const char* base_object,
                                                               const char* originator_netdev_object,
                                                               amxc_var_t* forwarding_instance_data);
 
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
-                                                             data_model_interface_t* data_model_interface,
                                                              const char* base_object,
                                                              const amxc_var_t* const event_data,
                                                              amxc_var_t* forwarding_instance_data);
 rmi_return_code_t route_event_manager_netdev_route_event_remove(route_event_manager_t* self,
-                                                                data_model_interface_t* data_model_interface,
                                                                 const amxc_var_t* const data);
-rmi_return_code_t route_event_manager_constructor(route_event_manager_t* self,
-                                                  amxb_bus_ctx_t* context);
-rmi_return_code_t route_event_manager_destructor(route_event_manager_t* self);
+rmi_return_code_t route_event_manager_init(route_event_manager_t* self);
+void route_event_manager_cleanup(route_event_manager_t* self);
 
 
 #ifdef __cplusplus

@@ -57,46 +57,88 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#include "common.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
 #include <amxc/amxc.h>
-
+#include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
-#include <amxp/amxp_signal.h>
-
-#include <amxd/amxd_types.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
 
 #include <amxb/amxb.h>
 
-#include <stdint.h>
+#include <amxo/amxo.h>
+#include <amxo/amxo_save.h>
 
-#if !defined(__COMMON_AMXB_DEL_INTERCEPTOR_H__)
-#define __COMMON_AMXB_DEL_INTERCEPTOR_H__
+#include "routing_manager.h"
+#include "test_utils.h"
 
-typedef struct _amxb_del_call_params {
-    amxb_bus_ctx_t* bus_ctx;
-    char* object;
-    uint32_t index;
-    char* name;
-    amxc_var_t* ret;
-    int timeout;
-    int return_value;
-    amxc_llist_it_t it;
-} amxb_del_call_params_t;
+static amxd_dm_t dm;
+static amxo_parser_t parser;
 
-int __wrap_amxb_del(amxb_bus_ctx_t* const bus_ctx,
-                    const char* object,
-                    uint32_t index,
-                    const char* name,
-                    amxc_var_t* ret,
-                    int timeout);
+static const char* odl_defs = "../test_utils/routing-manager_test.odl";
 
-void llist_it_amxb_del_call_params_delete(amxc_llist_it_t* it);
 
-int amxb_del_interceptor_init();
-int amxb_del_interceptor_clear();
+int test_routing_manager_setup(UNUSED void** state) {
+    amxd_object_t* root_obj = NULL;
+    amxp_signal_t* signal = NULL;
+    amxd_status_t rc = amxd_status_unknown_error;
 
-int amxb_del_interceptor_get_intercepted_calls(amxc_llist_t** intercepted_calls);
+    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
+    assert_int_equal(amxo_parser_init(&parser), 0);
 
-#endif // __COMMON_AMXB_ADD_INTERCEPTOR_H__
+    assert_int_equal(amxp_signal_new(NULL, &signal, strsignal(SIGCHLD)), 0);
+
+    root_obj = amxd_dm_get_root(&dm);
+    assert_non_null(root_obj);
+
+
+    rc = amxo_parser_parse_file(&parser, odl_defs, root_obj);
+
+    if(amxd_status_ok != rc) {
+        printf("Parsing Error: %s\n", amxo_parser_get_message(&parser));
+    }
+
+    _routing_manager_main(0, &dm, &parser);
+
+    test_handle_events();
+
+    return 0;
+}
+
+int test_routing_manager_teardown(UNUSED void** state) {
+    _routing_manager_main(1, &dm, &parser);
+    amxo_parser_clean(&parser);
+    amxd_dm_clean(&dm);
+    return 0;
+}
+
+amxd_dm_t* test_get_dm(void) {
+    return &dm;
+}
+
+amxo_parser_t* test_get_parser(void) {
+    return &parser;
+}
+
+const char* test_get_prefix(void) {
+    amxc_var_t* setting = amxo_parser_get_config(&parser, "prefix_");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
+void test_handle_events(void) {
+    printf("Handling events ");
+    while(amxp_signal_read() == 0) {
+        printf(".");
+    }
+    printf("\n");
+}
+
