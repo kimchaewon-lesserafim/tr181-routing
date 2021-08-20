@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.4 - 2021-08-20(07:27:34 +0000)
+
+### Fixes
+
+- Update ubus when route object is removed from DM
+
 ## Release v1.0.3 - 2021-08-17(11:20:44 +0000)
 
 ### Changes

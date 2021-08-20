@@ -1,3 +1,9 @@
+routing-manager (1.0.4) unstable; urgency=medium
+
+  * Update ubus when route object is removed from DM
+
+ -- SAH bot <support.opensource@softathome.com>  Fri, 20 Aug 2021 07:27:34 +0000
+
 routing-manager (1.0.3) unstable; urgency=medium
 
   * Add child object instances directly too root without use of `libamxb`. Cleanup IPv4 and IPv6 routes handling.
