@@ -1,3 +1,9 @@
+routing-manager (1.0.5) unstable; urgency=medium
+
+  * Issue: PCF-220 Redefine startup order
+
+ -- SAH bot <support.opensource@softathome.com>  Thu, 26 Aug 2021 08:18:35 +0000
+
 routing-manager (1.0.4) unstable; urgency=medium
 
   * Issue: #2 Update ubus when route object is removed from DM

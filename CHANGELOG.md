@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.5 - 2021-08-26(08:18:34 +0000)
+
+### Changes
+
+- Issue: PCF-220 Redefine startup order
+
 ## Release v1.0.4 - 2021-08-20(07:27:34 +0000)
 
 ### Fixes
