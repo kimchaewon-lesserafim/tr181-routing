@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.6 - 2021-09-27(15:06:28 +0000)
+
+### Fixes
+
+- Fixes missing linker option and missing closing brace
+
 ## Release v1.0.5 - 2021-08-26(08:18:34 +0000)
 
 ### Changes
