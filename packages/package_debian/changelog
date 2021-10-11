@@ -1,3 +1,17 @@
+routing-manager (1.1.0) unstable; urgency=medium
+
+  * Implement `mod-routing-uci` logic
+  * Create `mod-routing-lin` and define controller interface
+  * Implement `mod-routing-lin` logic
+  * Enable parameter not in sync with status
+  * Remove forwarding instance the netlink says the route is gone
+  * reset dynamic information when forwarding is set static
+  * Enable not in the right state for automatic detected routes
+  * ODL save file issue
+  * Routing manager does not remove initial IPv\*Forwarding instances
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 11 Oct 2021 08:20:36 +0000
+
 routing-manager (1.0.6) unstable; urgency=medium
 
   * Fixes missing linker option and missing closing brace

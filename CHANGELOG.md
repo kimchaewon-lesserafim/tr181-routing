@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.0 - 2021-10-11(08:20:36 +0000)
+
+### New
+
+- Implement `mod-routing-uci` logic
+- Create `mod-routing-lin` and define controller interface
+- Implement `mod-routing-lin` logic
+
+### Fixes
+
+- Enable parameter not in sync with status
+- Remove forwarding instance the netlink says the route is gone
+- reset dynamic information when forwarding is set static
+- Enable not in the right state for automatic detected routes
+- ODL save file issue
+- Routing manager does not remove initial IPv\*Forwarding instances
+
 ## Release v1.0.6 - 2021-09-27(15:06:28 +0000)
 
 ### Fixes
