@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.1 - 2021-10-11(08:56:48 +0000)
+
+### Fixes
+
+- Add missing deps in .gitlab-ci.yml
+
 ## Release v1.1.0 - 2021-10-11(08:20:36 +0000)
 
 ### New
