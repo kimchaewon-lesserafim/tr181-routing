@@ -7,12 +7,13 @@
         type = "syslog",
         level = 200
     };
-    trace-zones =  [ "routing", "routing-manager" ];
+    trace-zones =  [ "routing", "routing-manager", "routing_lin","routing_uci","uci-ctrl" ];
 
 
     rw_data_path = "${prefix}/etc/config";
 
     definition_file = "${name}-definition.odl";
+    defaults_file = "${name}-defaults.odl";
     save_file = "${rw_data_path}/${name}/${name}/${name}.odl";
 
     include_dirs = [
@@ -35,6 +36,7 @@ import "mod-dmext.so";
 include "mod_sahtrace.odl";
 
 include "${definition_file}";
+include "${defaults_file}";
 
 %define {
     entry-point routing-manager.routing_manager_main;

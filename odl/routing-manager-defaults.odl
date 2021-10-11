@@ -1,0 +1,7 @@
+%populate {
+    object 'Routing.Router' {
+        instance add ("main"){
+                   parameter Alias = "main";
+        }
+    }
+}

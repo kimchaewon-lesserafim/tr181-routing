@@ -67,8 +67,12 @@
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 #include <amxo/amxo_types.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 
-#define NETDEV_SUBSCRIPTION_COUNT 4
+#define NETDEV_SUBSCRIPTION_COUNT (4)
+#define NETDEV_LINK_INDEX_OFFSET (2)
 
 typedef struct _subscription_data {
     const char* object_path;
@@ -76,6 +80,12 @@ typedef struct _subscription_data {
     amxp_slot_fn_t cb_fn;
 } subscription_data_t;
 
+typedef struct {
+    char* interface;
+    amxc_htable_it_t it;
+} interface_t;
+
+static amxc_htable_t interfaces;
 
 static void callback_netdev_link_ipv4_route_added_event(const char* const sig_name,
                                                         const amxc_var_t* const data,
@@ -89,7 +99,8 @@ static void callback_netdev_link_ipv6_route_added_event(const char* const sig_na
 static void callback_netdev_link_ipv6_route_removed_event(const char* const sig_name,
                                                           const amxc_var_t* const data,
                                                           void* const priv);
-
+static void interface_item_deleter(const char* key, amxc_htable_it_t* iter);
+static const char* interface_item_add(const char* path, char* interface);
 
 static const subscription_data_t netdev_subscription[NETDEV_SUBSCRIPTION_COUNT] = {
     {
@@ -120,12 +131,20 @@ static const subscription_data_t netdev_subscription[NETDEV_SUBSCRIPTION_COUNT] 
 
 
 
+void netdev_integration_init(void) {
+    amxc_htable_init(&interfaces, 0);
+}
+
+void netdev_integration_cleanup(void) {
+    amxc_htable_clean(&interfaces, interface_item_deleter);
+}
+
+
 rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
     rmi_return_code_t rc = rmi_error;
     amxb_subscription_t* subscription = NULL;
 
     when_null(rm, exit);
-
 
     for(int i = 0; i < NETDEV_SUBSCRIPTION_COUNT; ++i) {
         when_failed_l(amxb_subscription_new(&subscription,
@@ -143,6 +162,71 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
     rc = rmi_ok;
 exit:
     return rc;
+}
+
+int netdev_link_from_path(const char* path) {
+    int index = 0;
+    amxc_string_t str;
+    amxc_llist_t words;
+
+    amxc_string_init(&str, 0);
+    amxc_llist_init(&words);
+
+    when_null(path, exit);
+    amxc_string_set(&str, path);
+    if(AMXC_STRING_SPLIT_OK == amxc_string_split_to_llist(&str, &words, '.')) {
+        const char* netdev_index_word = amxc_string_get_text_from_llist(&words, NETDEV_LINK_INDEX_OFFSET);
+        if(NULL != netdev_index_word) {
+            index = atoi(netdev_index_word);
+        }
+    }
+
+exit:
+    amxc_llist_clean(&words, amxc_string_list_it_free);
+    amxc_string_clean(&str);
+    return index;
+}
+
+char* netdev_get_interface(int link) {
+    amxc_var_t query;
+    amxc_string_t path;
+    char* interface = NULL;
+    amxc_var_init(&query);
+    amxc_string_init(&path, 0);
+
+    amxc_string_setf(&path, "NetDev.Link.%d.", link);
+    if(AMXB_STATUS_OK == amxb_get(routing_manager_get_context(), amxc_string_get(&path, 0), 0, &query, 10)) {
+        const amxc_llist_t* query_items = amxc_var_constcast(amxc_llist_t, &query);
+        amxc_llist_it_t* items = amxc_llist_get_first(query_items);
+        if(NULL != items) {
+            amxc_var_t* netdev_item = amxc_container_of(items, amxc_var_t, lit);
+            amxc_var_t* object = amxc_var_get_first(netdev_item);
+            amxc_var_t* name = amxc_var_get_path(object, "Name", AMXC_VAR_FLAG_DEFAULT);
+            interface = amxc_var_get_cstring_t(name);
+        }
+    }
+
+    amxc_string_clean(&path);
+    amxc_var_clean(&query);
+    return interface;
+}
+
+const char* netdev_get_interface_from_path(const char* path) {
+    const char* interface = NULL;
+    amxc_htable_it_t* iter = NULL;
+    when_null(path, exit);
+
+    iter = amxc_htable_get(&interfaces, path);
+
+    if(NULL == iter) {
+        int index = netdev_link_from_path(path);
+        interface = interface_item_add(path, netdev_get_interface(index));
+    } else {
+        interface_t* intf = amxc_container_of(iter, interface_t, it);
+        interface = intf->interface;
+    }
+exit:
+    return interface;
 }
 
 
@@ -209,4 +293,28 @@ static void callback_netdev_link_ipv6_route_removed_event(UNUSED const char* con
 
 exit:
     return;
+}
+
+static void interface_item_deleter(UNUSED const char* key, amxc_htable_it_t* iter) {
+    interface_t* intf = amxc_container_of(iter, interface_t, it);
+    if(NULL != intf) {
+        free(intf->interface);
+        free(intf);
+    }
+}
+
+static const char* interface_item_add(const char* path, char* interface) {
+    interface_t* item = (interface_t*) calloc(1, sizeof(interface_t));
+    when_null(path, error);
+    when_null(interface, error);
+    when_null(item, error);
+
+    item->interface = interface;
+    amxc_htable_insert(&interfaces, path, &item->it);
+    return item->interface;
+
+error:
+    free(interface);
+    free(item);
+    return NULL;
 }

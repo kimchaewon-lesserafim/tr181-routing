@@ -10,7 +10,9 @@ TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 # source directories
 SRCDIR = .
 INCDIR_PRIV = ../include_priv
-INCDIRS = $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include) /include
+INCDIR_PUB = ../include
+
+INCDIRS = $(INCDIR_PRIV) $(INCDIR_PUB) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include) /include
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 # files
@@ -33,7 +35,7 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lsahtrace
+LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxm -lsahtrace
 
 # targets
 all: $(TARGET_SO)

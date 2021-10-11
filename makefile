@@ -8,9 +8,12 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 # helper functions - used in multiple targets
 define install_to
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(1)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(1)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(1)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
 endef
 
@@ -30,9 +33,13 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C mod-routing-lin/src all
+	$(MAKE) -C mod-routing-uci/src all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C mod-routing-lin/src clean
+	$(MAKE) -C mod-routing-uci/src clean
 	$(MAKE) -C doc clean
 
 install: all
@@ -53,6 +60,8 @@ doc:
 
 test:
 	$(MAKE) -C test run
+	$(MAKE) -C mod-routing-lin/test run
+	$(MAKE) -C mod-routing-uci/test run
 	$(MAKE) -C test coverage
 
 .PHONY: all clean changelog install package doc test

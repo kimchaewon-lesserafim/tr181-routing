@@ -64,6 +64,7 @@
 #include <debug/sahtrace.h>
 
 #include <stdlib.h>
+#include <routing_manager.h>
 
 typedef struct {
     amxd_object_t* instance;
@@ -74,6 +75,7 @@ static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit);
 static rmi_return_code_t route_lut_add_item(amxc_htable_t* lut, const char* key, amxd_object_t* object);
 static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data);
 
+
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
                                                               const char* base_object,
                                                               const char* netdev_path,
@@ -83,14 +85,18 @@ rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manage
         SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", netdev_path);
         return rmi_e_duplicate;
     }
+    ipv4_route = self->finder(forwarding_instance_data);
 
-    if(dm_interface_add_ip_forwarding_instance(base_object,
-                                               forwarding_instance_data,
-                                               &ipv4_route) != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add Forwarding instance to Router");
-        return rmi_error;
+    if(NULL != ipv4_route) {
+        SAH_TRACEZ_INFO(ME, "Route instance found. Link with netdev path %s", netdev_path);
+    } else {
+        if(dm_interface_add_ip_forwarding_instance(base_object,
+                                                   forwarding_instance_data,
+                                                   &ipv4_route) != amxd_status_ok) {
+            SAH_TRACEZ_ERROR(ME, "Failed to add Forwarding instance to Router");
+            return rmi_error;
+        }
     }
-
     route_lut_add_item(self->route_lut, netdev_path, ipv4_route);
 
     return rmi_ok;
@@ -104,6 +110,7 @@ rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager
     rmi_return_code_t return_value = rmi_error;
 
     netdev_path = get_netdev_object_path(event_data);
+    routing_manager_enable_cb(false);
     when_null(netdev_path, exit);
 
     return_value = route_event_manager_add_forwarding_instance(self,
@@ -112,6 +119,7 @@ rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager
                                                                forwarding_instance_data);
 
 exit:
+    routing_manager_enable_cb(true);
     amxc_string_delete(&netdev_path);
     return return_value;
 }
@@ -134,7 +142,9 @@ rmi_return_code_t route_event_manager_netdev_route_event_remove(route_event_mana
 
     entry = amxc_container_of(it, table_entry_t, it);
     when_null(entry, exit);
+    routing_manager_enable_cb(false);
     dm_interface_remove_ip_forwarding_instance(&entry->instance);
+    routing_manager_enable_cb(true);
     rc = (NULL == entry->instance) ? rmi_ok : rmi_error;
 exit:
     delete_table_entry(NULL, it);
@@ -195,7 +205,7 @@ static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data
     when_str_empty(netdev_path, exit);
 
     amxc_string_new(&path, 0);
-    amxc_string_setf(path, "%s%u", netdev_path, index);
+    amxc_string_setf(path, "%s%u.", netdev_path, index);
 
 exit:
     return path;

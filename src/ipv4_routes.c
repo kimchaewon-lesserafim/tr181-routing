@@ -64,6 +64,12 @@
 #include "ipvx_routes.h"
 
 #include <debug/sahtrace.h>
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc_variant.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_expression.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -98,6 +104,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
                                             const ipvx_routes_config_t* config);
 static const char* forwarding_param_to_str(int param);
 static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint8_t bit_length);
+static amxd_object_t* find_ipv4_route(amxc_var_t* params);
 
 static netdev_transform_t mapping[Forwarding_Nr_] = {
     [Forwarding_StaticRoute] = {"Protocol", static_route_param},
@@ -138,6 +145,7 @@ rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self) {
     when_false_l((rc = route_event_manager_init(&self->route_event_manager)) == rmi_ok,
                  exit,
                  "Failed to init ipv4_routes object");
+    self->route_event_manager.finder = find_ipv4_route;
 exit:
     return rc;
 }
@@ -238,3 +246,27 @@ static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint
     return rmi_ok;
 }
 
+static amxd_object_t* find_ipv4_route(amxc_var_t* params) {
+    amxd_object_t* route = NULL;
+    amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv4Forwarding.");
+    amxp_expr_t expression;
+    amxc_string_t filter;
+
+    amxc_string_init(&filter, 0);
+
+    when_null(params, exit);
+    when_null(instances, exit);
+    amxc_string_setf(&filter,
+                     "Interface==\"%s\" && DestIPAddress==\"%s\" && DestSubnetMask==\"%s\" && GatewayIPAddress==\"%s\"",
+                     GETP_CHAR(params, "Interface"),
+                     GETP_CHAR(params, "DestIPAddress"),
+                     GETP_CHAR(params, "DestSubnetMask"),
+                     GETP_CHAR(params, "GatewayIPAddress"));
+    amxp_expr_init(&expression, amxc_string_get(&filter, 0));
+    route = amxd_object_find_instance(instances, &expression);
+    amxp_expr_clean(&expression);
+
+exit:
+    amxc_string_clean(&filter);
+    return route;
+}

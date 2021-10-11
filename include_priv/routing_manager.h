@@ -101,6 +101,50 @@ amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void);
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
+amxd_status_t _routing_manager_add_ipv4_route(amxd_object_t* object,
+                                              amxd_param_t* param,
+                                              amxd_action_t reason,
+                                              const amxc_var_t* const args,
+                                              amxc_var_t* const retval,
+                                              void* priv);
+
+
+amxd_status_t _routing_manager_add_ipv6_route(amxd_object_t* object,
+                                              amxd_param_t* param,
+                                              amxd_action_t reason,
+                                              const amxc_var_t* const args,
+                                              amxc_var_t* const retval,
+                                              void* priv);
+
+amxd_status_t _routing_manager_remove_ipv4_route(amxd_object_t* object,
+                                                 amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 amxc_var_t* const retval,
+                                                 void* priv);
+
+
+amxd_status_t _routing_manager_remove_ipv6_route(amxd_object_t* object,
+                                                 amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 amxc_var_t* const retval,
+                                                 void* priv);
+
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv);
+
+void routing_manager_enable_cb(bool enable);
+
+
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  void* const priv);
+
 rmi_return_code_t routing_manager_init(void);
 void routing_manager_cleanup(void);
 

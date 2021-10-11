@@ -67,6 +67,13 @@
      * @version 1.0
      */
     %persistent object Routing {
+
+        %protected %read-only csv_string SupportedControllers = "mod-routing-lin,mod-routing-uci";
+
+        %protected string Controller = "mod-routing-lin" {
+            on action validate call check_is_empty_or_in "Routing.SupportedControllers";
+        }
+
         /**
          * This object allows the handling of the routing and forwarding configuration of the device.
 
@@ -157,6 +164,8 @@
              */
             %persistent object IPv4Forwarding[] {
                 counted with IPv4ForwardingNumberOfEntries;
+                on action add-inst call routing_manager_add_ipv4_route;
+                on action del-inst call routing_manager_remove_ipv4_route;
                 
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
@@ -302,7 +311,7 @@
                  * @version 1.0
                  */
                 string Origin {
-                    on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static"];
+                    on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static","Automatic"];
                     default "Static";
                 }
                 
@@ -350,7 +359,9 @@
              */
             %persistent object IPv6Forwarding[] {
                 counted with IPv6ForwardingNumberOfEntries;
-                
+                on action add-inst call routing_manager_add_ipv6_route;
+                on action del-inst call routing_manager_remove_ipv6_route;
+
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
                  *
@@ -473,7 +484,7 @@
                  * @version 1.0
                  */
                 string Origin {
-                    on action validate call check_enum ["DHCPv4", "OSPF", "RA", "RIPng", "Static"];
+                    on action validate call check_enum ["DHCPv4", "OSPF", "RA", "RIPng", "Static", "Automatic"];
                     default "Static";
                 }
                 
@@ -730,4 +741,8 @@
 	        }
 	    }    
     }
+}
+
+%populate {
+    on event "*" call print_event;
 }
