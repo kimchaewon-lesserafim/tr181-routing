@@ -106,7 +106,7 @@ static netdev_transform_t mapping[Forwarding_Nr_] = {
 
 
 static const ipvx_routes_config_t ipv6_config = {
-    .netdev_qurey = "NetDev.Link.*.IPv6Route.",
+    .netdev_qurey = "NetDev.Link.*.IPv6Route.*",
     .object_template = "Routing.Router.main.IPv6Forwarding",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,

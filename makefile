@@ -58,6 +58,15 @@ changelog:
 doc:
 	$(MAKE) -C doc doc
 
+	$(eval ODLFILES += odl/routing-manager-definition.odl)
+	$(eval ODLFILES += odl/routing-manager-defaults.odl)
+	$(eval ODLFILES += odl/routing-manager.odl)
+
+	mkdir -p output/xml
+	mkdir -p output/html
+	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
+	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C mod-routing-lin/test run

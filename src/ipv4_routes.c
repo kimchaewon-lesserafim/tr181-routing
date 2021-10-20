@@ -115,7 +115,7 @@ static netdev_transform_t mapping[Forwarding_Nr_] = {
 };
 
 static const ipvx_routes_config_t ipv4_config = {
-    .netdev_qurey = "NetDev.Link.*.IPv4Route.",
+    .netdev_qurey = "NetDev.Link.*.IPv4Route.*",
     .object_template = "Routing.Router.main.IPv4Forwarding",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,
