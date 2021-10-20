@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2021-10-20(09:50:34 +0000)
+
+### Fixes
+
+- Fetch only objects, skip templates provided by latest libamxb
+
 ## Release v1.1.1 - 2021-10-11(08:56:48 +0000)
 
 ### Fixes
