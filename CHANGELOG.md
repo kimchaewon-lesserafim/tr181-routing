@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.3 - 2021-11-15(09:14:35 +0000)
+
+### Fixes
+
+- Missing mod-sahtrace dependecy in some components
+
 ## Release v1.1.2 - 2021-10-20(09:50:34 +0000)
 
 ### Fixes
