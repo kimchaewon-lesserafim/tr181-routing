@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.4 - 2021-11-19(12:05:27 +0000)
+
+### Fixes
+
+- , PCF-405 Disable static routes + enable writing functionality
+
 ## Release v1.1.3 - 2021-11-15(09:14:35 +0000)
 
 ### Fixes
