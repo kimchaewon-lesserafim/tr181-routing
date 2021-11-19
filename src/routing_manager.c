@@ -105,7 +105,17 @@ static amxd_status_t _routing_manager_remove_ipvx_route(amxd_object_t* object,
                                                         amxc_var_t* const retval,
                                                         void* priv,
                                                         ipvx_t ipvx);
-static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object,
+
+static amxd_status_t _routing_manager_update_ipvx_route(amxd_object_t* object,
+                                                        amxd_param_t* param,
+                                                        amxd_action_t reason,
+                                                        const amxc_var_t* const args,
+                                                        amxc_var_t* const retval,
+                                                        void* priv,
+                                                        ipvx_t ipvx);
+
+static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object_tmpl,
+                                               amxd_object_t* route,
                                                const char* action,
                                                int index,
                                                ipvx_t ipvx,
@@ -246,6 +256,25 @@ amxd_status_t _routing_manager_remove_ipv6_route(amxd_object_t* object,
 }
 
 
+amxd_status_t _routing_manager_update_ipv4_route(amxd_object_t* object,
+                                                 amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 amxc_var_t* const retval,
+                                                 void* priv) {
+    return _routing_manager_update_ipvx_route(object, param, reason, args, retval, priv, IPV4);
+}
+
+
+amxd_status_t _routing_manager_update_ipv6_route(amxd_object_t* object,
+                                                 amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 amxc_var_t* const retval,
+                                                 void* priv) {
+    return _routing_manager_update_ipvx_route(object, param, reason, args, retval, priv, IPV6);
+}
+
 void routing_manager_enable_cb(bool enable) {
     amxd_object_t* ipv4 = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.IPv4Forwarding");
     amxd_object_t* ipv6 = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.IPv6Forwarding");
@@ -253,11 +282,13 @@ void routing_manager_enable_cb(bool enable) {
     if(NULL != ipv4) {
         amxd_object_enable_action_cb(ipv4, action_object_add_inst, _routing_manager_add_ipv4_route, enable);
         amxd_object_enable_action_cb(ipv4, action_object_del_inst, _routing_manager_remove_ipv4_route, enable);
+        amxd_object_enable_action_cb(ipv4, action_object_write, _routing_manager_update_ipv4_route, enable);
     }
 
     if(NULL != ipv6) {
         amxd_object_enable_action_cb(ipv6, action_object_add_inst, _routing_manager_add_ipv6_route, enable);
         amxd_object_enable_action_cb(ipv6, action_object_del_inst, _routing_manager_remove_ipv6_route, enable);
+        amxd_object_enable_action_cb(ipv4, action_object_write, _routing_manager_update_ipv6_route, enable);
     }
 }
 
@@ -300,15 +331,17 @@ static amxd_status_t _routing_manager_add_ipvx_route(amxd_object_t* object,
                                                      void* priv,
                                                      ipvx_t ipvx) {
     amxd_status_t status = amxd_status_unknown_error;
-    int index = GET_UINT32(retval, "index");
+    int index = -1;
     bool enabled = false;
 
     status = amxd_action_object_add_inst(object, param, reason, args, retval, priv);
+    index = GET_UINT32(retval, "index");
+
     when_failed_l(status, exit, "Failed to add obj instance %d", status);
 
     enabled = amxd_object_get_value(bool, object, "Enable", NULL);
     if(enabled) {
-        status = routing_manager_call_ctrl(object, "add-route", index, ipvx, false);
+        status = routing_manager_call_ctrl(object, NULL, "add-route", index, ipvx, false);
     }
 
 exit:
@@ -323,17 +356,53 @@ static amxd_status_t _routing_manager_remove_ipvx_route(amxd_object_t* object,
                                                         void* priv,
                                                         ipvx_t ipvx) {
     amxd_status_t status = amxd_status_unknown_error;
-    int index = GET_UINT32(args, "index");
+    int index = -1;
     bool enabled = false;
 
     status = amxd_action_object_del_inst(object, param, reason, args, retval, priv);
+    index = GET_UINT32(args, "index");
     when_failed_l(status, exit, "Failed to remove obj instance %d", status);
 
     enabled = amxd_object_get_value(bool, object, "Enable", NULL);
     if(enabled) {
-        status = routing_manager_call_ctrl(object, "remove-route", index, ipvx, true);
+        route_event_manager_remove_object((IPV4 == ipvx ?
+                                           &routing_manager.ipv4_routes.route_event_manager :
+                                           &routing_manager.ipv6_routes.route_event_manager), object);
+        status = routing_manager_call_ctrl(object, NULL, "remove-route", index, ipvx, true);
     }
 
+exit:
+    return status;
+}
+
+static amxd_status_t _routing_manager_update_ipvx_route(amxd_object_t* object,
+                                                        amxd_param_t* param,
+                                                        amxd_action_t reason,
+                                                        const amxc_var_t* const args,
+                                                        amxc_var_t* const retval,
+                                                        void* priv,
+                                                        ipvx_t ipvx) {
+    amxd_status_t status = amxd_status_unknown_error;
+    int index = -1;
+    bool enabled = false;
+    bool propagate = false;
+    amxc_var_t* parameters = NULL;
+    when_null(object, exit);
+    status = amxd_action_object_write(object, param, reason, args, retval, priv);
+    when_failed(status, exit);
+    index = amxd_object_get_index(object);
+    parameters = amxc_var_get_path(args, "parameters.Enable", AMXC_VAR_FLAG_DEFAULT);
+    propagate = NULL != parameters;
+    SAH_TRACEZ_INFO(ME, "Update object with index %d [propagate =  %d]", index, propagate);
+
+    if(propagate) {
+        enabled = amxd_object_get_value(bool, object, "Enable", NULL);
+        if(enabled) {
+            status = routing_manager_call_ctrl(NULL, object, "add-route", index, ipvx, true);
+        } else {
+            status = routing_manager_call_ctrl(NULL, object, "remove-route", index, ipvx, true);
+        }
+    }
 exit:
     return status;
 }
@@ -358,7 +427,8 @@ exit:
     amxc_var_clean(&parameters);
 }
 
-static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object,
+static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object_tmpl,
+                                               amxd_object_t* route,
                                                const char* action,
                                                int index,
                                                ipvx_t ipvx,
@@ -366,7 +436,6 @@ static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
     amxd_object_t* instance = amxd_dm_findf(routing_manager_get_dm(), "Routing.");
     const char* routing_ctrl = NULL;
-    amxd_object_t* route = NULL;
     amxc_var_t data;
     amxc_var_t ret;
 
@@ -374,13 +443,17 @@ static amxd_status_t routing_manager_call_ctrl(amxd_object_t* object,
     amxc_var_init(&ret);
     when_null(instance, exit);
 
-    route = amxd_object_get_instance(object, NULL, index);
+    if(NULL == route) {
+        when_null(object_tmpl, exit);
+        route = amxd_object_get_instance(object_tmpl, NULL, index);
+    }
 
     routing_build_route_data_struct(route, &data, ipvx);
     routing_ctrl = routing_get_route_ctrl(instance);
 
     if(clean) {
-
+        route_event_manager_remove_object((IPV4 == ipvx ? &routing_manager.ipv4_routes.route_event_manager :
+                                           &routing_manager.ipv6_routes.route_event_manager), route);
     }
 
     if(amxm_execute_function(routing_ctrl, MOD_BRIDGE_CTRL, action, &data, &ret) != 0) {

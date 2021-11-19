@@ -102,6 +102,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
                                             const amxc_var_t* const netdev_params,
                                             amxc_var_t* forwarding_params,
                                             const ipvx_routes_config_t* config);
+static amxd_status_t tr181_mapper(amxc_var_t* forwarding_params);
 static const char* forwarding_param_to_str(int param);
 static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint8_t bit_length);
 static amxd_object_t* find_ipv4_route(amxc_var_t* params);
@@ -119,9 +120,24 @@ static const ipvx_routes_config_t ipv4_config = {
     .object_template = "Routing.Router.main.IPv4Forwarding",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,
+    .tr181_compl_transform = tr181_mapper,
     .size = Forwarding_Nr_
 };
 
+static inline void tr181_map(const char* item, amxc_var_t* const forwarding_params) {
+    const char* parameter = GETP_CHAR(forwarding_params, item);
+
+    SAH_TRACEZ_INFO(ME, "Parameter %s Key %s", parameter, item);
+    if((NULL != parameter) && (0 == strcmp(parameter, "0.0.0.0"))) {
+        amxc_var_t param;
+        amxc_var_init(&param);
+        amxc_var_set_cstring_t(&param, "");
+        SAH_TRACEZ_INFO(ME, "Replace parameter %s with %s for Key %s",
+                        parameter, amxc_var_constcast(cstring_t, &param), item);
+        amxc_var_set_key(forwarding_params, item, &param, AMXC_VAR_FLAG_COPY);
+        amxc_var_clean(&param);
+    }
+}
 rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
                                         const amxc_var_t* const data) {
     return ipvx_routes_add_route(&self->route_event_manager, data, &ipv4_config);
@@ -269,4 +285,19 @@ static amxd_object_t* find_ipv4_route(amxc_var_t* params) {
 exit:
     amxc_string_clean(&filter);
     return route;
+}
+
+
+static amxd_status_t tr181_mapper(amxc_var_t* forwarding_params) {
+    amxd_status_t rc = amxd_status_unknown_error;
+
+    when_null(forwarding_params, exit);
+
+    tr181_map("DestIPAddress", forwarding_params);
+    tr181_map("GatewayIPAddress", forwarding_params);
+
+    rc = amxd_status_ok;
+
+exit:
+    return rc;
 }

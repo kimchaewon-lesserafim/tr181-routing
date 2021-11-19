@@ -71,7 +71,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define NETDEV_SUBSCRIPTION_COUNT (4)
+#define NETDEV_SUBSCRIPTION_COUNT (6)
 #define NETDEV_LINK_INDEX_OFFSET (2)
 
 typedef struct _subscription_data {
@@ -99,6 +99,13 @@ static void callback_netdev_link_ipv6_route_added_event(const char* const sig_na
 static void callback_netdev_link_ipv6_route_removed_event(const char* const sig_name,
                                                           const amxc_var_t* const data,
                                                           void* const priv);
+static void callback_netdev_link_ipv4_addr_removed_event(UNUSED const char* const sig_name,
+                                                         const amxc_var_t* const data,
+                                                         void* const priv);
+static void callback_netdev_link_ipv4_addr_added_event(UNUSED const char* const sig_name,
+                                                       const amxc_var_t* const data,
+                                                       void* const priv);
+
 static void interface_item_deleter(const char* key, amxc_htable_it_t* iter);
 static const char* interface_item_add(const char* path, char* interface);
 
@@ -126,7 +133,19 @@ static const subscription_data_t netdev_subscription[NETDEV_SUBSCRIPTION_COUNT] 
         "notification == 'dm:instance-removed' &&"
         "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv6Route\\.'",
         callback_netdev_link_ipv6_route_removed_event
-    }
+    },
+    {
+        "NetDev.Link.",
+        "notification == 'dm:instance-removed' &&"
+        "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv4Addr\\.'",
+        callback_netdev_link_ipv4_addr_removed_event
+    },
+    {
+        "NetDev.Link.",
+        "notification == 'dm:instance-added' &&"
+        "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv4Addr\\.'",
+        callback_netdev_link_ipv4_addr_added_event
+    },
 };
 
 
@@ -259,6 +278,36 @@ static void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* con
         SAH_TRACEZ_ERROR(ME, "NetDev IPv4 Route removed event callback failed");
     }
 
+exit:
+    return;
+}
+
+static void callback_netdev_link_ipv4_addr_removed_event(UNUSED const char* const sig_name,
+                                                         const amxc_var_t* const data,
+                                                         void* const priv) {
+    routing_manager_t* manager = (routing_manager_t*) priv;
+    const char* netdev_path = GETP_CHAR(data, "path");
+
+    when_null(manager, exit);
+    SAH_TRACEZ_INFO(ME, "IPv4Address item removed %s", netdev_path);
+    routing_manager_enable_cb(false);
+    route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, false);
+    routing_manager_enable_cb(true);
+exit:
+    return;
+}
+
+static void callback_netdev_link_ipv4_addr_added_event(UNUSED const char* const sig_name,
+                                                       const amxc_var_t* const data,
+                                                       void* const priv) {
+    routing_manager_t* manager = (routing_manager_t*) priv;
+    const char* netdev_path = GETP_CHAR(data, "path");
+
+    when_null(manager, exit);
+    SAH_TRACEZ_INFO(ME, "IPv4Address item added %s", netdev_path);
+    routing_manager_enable_cb(false);
+    route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, true);
+    routing_manager_enable_cb(true);
 exit:
     return;
 }

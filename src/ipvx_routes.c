@@ -232,6 +232,10 @@ static amxd_status_t netdev_parameters_transform(const amxc_var_t* const netdev_
         }
     }
 
+    if(NULL != config->tr181_compl_transform) {
+        rc = config->tr181_compl_transform(*forwarding_parameters);
+    }
+
 exit:
     return rc;
 

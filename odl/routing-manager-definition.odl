@@ -166,7 +166,8 @@
                 counted with IPv4ForwardingNumberOfEntries;
                 on action add-inst call routing_manager_add_ipv4_route;
                 on action del-inst call routing_manager_remove_ipv4_route;
-                
+                on action write call routing_manager_update_ipv4_route;
+
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
                  *
@@ -361,6 +362,7 @@
                 counted with IPv6ForwardingNumberOfEntries;
                 on action add-inst call routing_manager_add_ipv6_route;
                 on action del-inst call routing_manager_remove_ipv6_route;
+                on action write call routing_manager_update_ipv6_route;
 
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.

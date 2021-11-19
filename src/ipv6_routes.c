@@ -110,6 +110,7 @@ static const ipvx_routes_config_t ipv6_config = {
     .object_template = "Routing.Router.main.IPv6Forwarding",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,
+    .tr181_compl_transform = NULL,
     .size = Forwarding_Nr_
 };
 

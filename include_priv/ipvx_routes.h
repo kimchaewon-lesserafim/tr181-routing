@@ -81,6 +81,7 @@ extern "C" {
 struct ipvx_routes_config;
 typedef const char*(* param_to_str)(int);
 typedef amxd_status_t (* transform_fn_t)(int, const amxc_var_t* const, amxc_var_t*, const struct ipvx_routes_config*);
+typedef amxd_status_t (* tr181_transform_fn_t)(amxc_var_t*);
 
 typedef struct {
     const char* netdev_param;
@@ -92,6 +93,7 @@ typedef struct ipvx_routes_config {
     const char* object_template;
     const param_to_str to_str;
     const netdev_transform_t* const mapping;
+    const tr181_transform_fn_t tr181_compl_transform;
     const uint32_t size;
 } ipvx_routes_config_t;
 

@@ -124,7 +124,7 @@ static bool ipvx_route_action(const amxc_var_t* const data, int action) {
 
     if(-1 == ioctl_rc) {
         int err = errno;
-        SAH_TRACEZ_ERROR(ME, "Cannot add route %d", err);
+        SAH_TRACEZ_ERROR(ME, "Cannot perform action %d on route %d", action, err);
         rc = false;
     }
 
