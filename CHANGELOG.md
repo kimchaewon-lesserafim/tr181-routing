@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.5 - 2021-11-23(17:20:31 +0000)
+
+### Other
+
+- [ACL] The Routing manager must have default ACL files configured
+
 ## Release v1.1.4 - 2021-11-19(12:05:27 +0000)
 
 ### Fixes
