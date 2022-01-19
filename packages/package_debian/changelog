@@ -1,3 +1,9 @@
+routing-manager (1.1.6) unstable; urgency=medium
+
+  * Add support for RouterInformation
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 19 Jan 2022 17:11:04 +0000
+
 routing-manager (1.1.5) unstable; urgency=medium
 
   * [ACL] The Routing manager must have default ACL files configured
