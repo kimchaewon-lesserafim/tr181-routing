@@ -69,6 +69,7 @@ extern "C" {
 
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 // Release friendly assert, asserts in debug mode, produces error message in release
 #define REL_FRIENDLY_ASSERT(expr, msg, label)   if(!(expr)) { \

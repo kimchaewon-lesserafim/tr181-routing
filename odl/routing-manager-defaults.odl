@@ -4,4 +4,12 @@
                    parameter Alias = "main";
         }
     }
+    object 'Routing.RouteInformation' {
+        parameter Enable = true;
+    }
+    object 'Routing.RouteInformation.InterfaceSetting' {
+        instance add ("main"){
+            parameter Interface = "Device.IP.Interface.2.";
+        }
+    }
 }

@@ -661,7 +661,9 @@
 	         *
 	         * @version 1.0
 	         */
-	        object InterfaceSetting[] {
+	        %persistent object InterfaceSetting[] {
+		    on action destroy call route_information_deleted;
+
 	            counted with InterfaceSettingNumberOfEntries;
 	            
 	            /**
@@ -677,8 +679,8 @@
 	             * invalid.
 	             */
 	            string Status {
-	               on action validate call check_enum ["ForwardingEntryCreated", "NoForwardingEntry", "Error"];
-	               default "ForwardingEntryCreated"; // TODO Default picked arbitrarely in order to compile the odl file
+	               on action validate call check_enum ["ForwardingEntryCreated", "NoForwardingEntry", "Error", "LifetimeTimeout"];
+	               default "NoForwardingEntry";
 	            }
 	            
 	            /**
@@ -688,7 +690,7 @@
 	             *
 	             * @version 1.0
 	             */
-	            string Interface {
+	            %persistent string Interface {
 	                on action validate call check_maximum_length 256;
 	                default "";
 	            }
@@ -747,4 +749,15 @@
 
 %populate {
     on event "*" call print_event;
+    
+    on event "dm:instance-added" call route_information_interface_added
+        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\."';
+
+    on event "dm:object-changed" call route_information_object_changed
+        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.[0-9]+\." and
+                    contains("parameters.Interface")';
+
+    on event "dm:object-changed" call route_information_enable_changed
+        filter 'path matches "Routing\.RouteInformation\." and
+                    contains("parameters.Enable")';
 }

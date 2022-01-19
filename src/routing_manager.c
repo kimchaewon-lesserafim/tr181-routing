@@ -75,6 +75,7 @@
 #include "netdev_integration.h"
 #include "routing_dm_manager.h"
 #include "ipvx.h"
+#include "routing_route_information_netmodel.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -183,10 +184,15 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         if((retval = routing_manager_init()) != 0) {
             routing_manager_cleanup();
         }
+        if(routing_route_information_init() != amxd_status_ok) {
+            routing_route_information_cleanup();
+        }
+
         break;
     case AMXO_STOP:
         routing_manager_cleanup();
         netdev_integration_cleanup();
+        routing_route_information_cleanup();
         app.parser = NULL;
         app.dm = NULL;
         break;

@@ -42,6 +42,9 @@ import "mod-dmext.so";
 include "${definition_file}";
 include "${defaults_file}";
 
+requires "NetModel.Intf.";
+requires "NetDev.";
+
 %define {
     entry-point routing-manager.routing_manager_main;
 }
