@@ -100,7 +100,7 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
 
     // Set addr
     sockaddr = (struct sockaddr_in6*) src_addr;
-    memcpy(&sockaddr->sin6_addr, src_router_to_send, INET6_ADDRSTRLEN);
+    memcpy(&sockaddr->sin6_addr, src_router_to_send, strlen(src_router_to_send));
 
     // Set buffer
     buf_send = (struct nd_router_advert*) buf;

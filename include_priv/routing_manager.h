@@ -93,11 +93,14 @@ typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxb_bus_ctx_t* context;
+    amxc_string_t prefix;
 } routing_manager_app_t;
 
 amxd_dm_t* PRIVATE routing_manager_get_dm(void);
 amxo_parser_t* PRIVATE routing_manager_get_parser(void);
 amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void);
+const cstring_t PRIVATE routing_manager_get_prefix(void);
+cstring_t PRIVATE routing_manager_get_prefix_with_value(const cstring_t value);
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 

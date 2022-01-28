@@ -1,4 +1,7 @@
 %config {
+
+    prefix_ = "X_PRPL-COM_";
+
     import-dirs = [
          ".",
          "/usr/lib/amx/modules"

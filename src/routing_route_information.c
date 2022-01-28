@@ -96,6 +96,7 @@
 #define TIME_INFINITE "9999-12-31T23:59:59Z"
 
 #define SUB_MAX_LENGTH 4 //'/256'
+#define MAX_ROUTER_ADVERTISMENT_MSG_LENGTH 1500
 
 /**********************************************************
 * Variable declarations
@@ -106,77 +107,102 @@
 **********************************************************/
 
 static void socket_write_cb(int fd, void* priv);
-static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxc_var_t* ret);
-static amxd_status_t get_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxc_var_t* ret);
-static void handle_option_24(const unsigned cstring_t binval, int length, amxc_var_t* ret_var);
-static amxd_status_t set_ra_information(amxd_object_t* obj, amxc_var_t* ret);
-static amxd_status_t set_ra_information_local(amxd_object_t* obj, const cstring_t prefix, const cstring_t source_router, amxc_ts_t* ts, const uint32_t lifetime_seconds);
+static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t* trans);
+static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* trans);
+static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxd_object_t* obj, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
+static void add_option(struct nd_opt_hdr* option, amxd_object_t* obj, amxd_trans_t* trans, uint32_t option_length);
+static void handle_option_24(const unsigned cstring_t binval, int length, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
+static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds);
 static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec);
 static void timeout_cb(amxp_timer_t* timer, void* priv);
+static amxd_status_t clear_intf_parameters(amxd_object_t* obj);
+static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj);
 
 /**********************************************************
 * Functions
 **********************************************************/
 
 static void socket_write_cb(int fd, void* priv) {
-    SAH_TRACE_IN();
+    SAH_TRACEZ_IN(ME);
     static union {
-        uint8_t raw[1500];
+        uint8_t raw[MAX_ROUTER_ADVERTISMENT_MSG_LENGTH];
         uint32_t align;
         struct nd_router_advert hdr;
     } buf;
-    amxc_var_t var;
     amxd_status_t status = amxd_status_unknown_error;
     intf_info_t* intf = NULL;
     ssize_t len;
     socklen_t addrlen;
     struct sockaddr_in6 addr;
+    amxd_trans_t trans;
+    uint32_t lifetime_seconds = 0;
 
-    amxc_var_init(&var);
-    amxc_var_set_type(&var, AMXC_VAR_ID_HTABLE);
-
+    amxd_trans_init(&trans);
     intf = (intf_info_t*) priv;
-    when_null(intf, exit);
+
+    when_null_trace(intf, exit, NOTICE, "Failed to handle ra message, bad intf parameter");
+    clear_intf_parameters(intf->obj);
+    amxd_trans_select_object(&trans, intf->obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     addrlen = sizeof(addr);
     len = recvfrom(fd, &buf, sizeof(buf), MSG_DONTWAIT, (struct sockaddr*) &addr, &addrlen);
     if((len < (ssize_t) sizeof(struct nd_router_advert)) || (buf.hdr.nd_ra_type != ND_ROUTER_ADVERT)) {
-        SAH_TRACEZ_ERROR(ME, "Received wrong type: %d -> ignore", buf.hdr.nd_ra_type);
+        SAH_TRACEZ_ERROR(ME, "Failed to handle ra message. Received wrong type: %d -> ignore", buf.hdr.nd_ra_type);
         goto exit;
     }
 
-    status = handle_ra_sockaddr(&addr, &var);
-    when_failed(status, exit);
+    status = handle_ra_sockaddr(&addr, &trans);
+    when_failed_trace(status, exit, NOTICE, "Failed to handle ra sockaddr");
 
-    status = get_route_information_options((struct nd_opt_hdr*) ((&buf.hdr) + 1), len, &var);
-    when_failed(status, exit);
+    (void) add_route_information(&buf.hdr, &trans);
 
-    status = set_ra_information(intf->obj, &var);
-    when_failed(status, exit);
+    status = handle_route_information_options((struct nd_opt_hdr*) ((&buf.hdr) + 1), len, intf->obj, &trans, &lifetime_seconds);
+    when_failed_trace(status, exit, NOTICE, "Failed to handle route information options");
+
+    status = execute_intf_changes(intf->obj, &trans, lifetime_seconds);
+    when_failed_trace(status, exit, NOTICE, "Failed to handle ra message, failed to execute intf_changes");
 
     SAH_TRACEZ_INFO(ME, "Successfully handled ra message with type: %u, code:%u", buf.hdr.nd_ra_type, buf.hdr.nd_ra_code);
 exit:
-    amxc_var_clean(&var);
-    if(status != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to handle ra message");
-    }
-    SAH_TRACE_OUT();
+    amxd_trans_clean(&trans);
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
-static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxc_var_t* ret) {
+static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t* trans) {
     amxd_status_t status = amxd_status_unknown_error;
     char addrstr[INET6_ADDRSTRLEN];
 
     when_null_trace(inet_ntop(AF_INET6, &addr->sin6_addr, addrstr, INET6_ADDRSTRLEN), exit, ERROR, "Failed to get the source router");
-    amxc_var_add_key(cstring_t, ret, "SourceRouter", addrstr);
+    amxd_trans_set_value(cstring_t, trans, "SourceRouter", addrstr);
 
     status = amxd_status_ok;
 exit:
     return status;
 }
 
-static amxd_status_t get_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxc_var_t* ret) {
+static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* trans) {
+    cstring_t prefix_with_value = NULL;
+
+    prefix_with_value = routing_manager_get_prefix_with_value("Managed");
+    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_MANAGED);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("Other");
+    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_OTHER);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("HomeAgent");
+    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_HOME_AGENT);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("ReachableTime");
+    amxd_trans_set_value(uint32_t, trans, prefix_with_value, ntohl(hdr->nd_ra_reachable));
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("RetransTimer");
+    amxd_trans_set_value(uint32_t, trans, prefix_with_value, ntohl(hdr->nd_ra_retransmit));
+    free(prefix_with_value);
+}
+
+static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxd_object_t* obj, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
     amxd_status_t status = amxd_status_invalid_value;
     uint32_t option_length = 0;
 
@@ -190,8 +216,10 @@ static amxd_status_t get_route_information_options(struct nd_opt_hdr* option, ss
         }
 
         if(option->nd_opt_type == HEADER_OPTION_ROUTE_INFORMATION) {
-            handle_option_24((const unsigned cstring_t) option, option_length, ret);
+            handle_option_24((const unsigned cstring_t) option, option_length, trans, lifetime_seconds_ret);
         }
+
+        add_option(option, obj, trans, option_length);
     }
 
     status = amxd_status_ok;
@@ -199,7 +227,37 @@ exit:
     return status;
 }
 
-static void handle_option_24(const unsigned cstring_t binval, int length, amxc_var_t* ret_var) {
+static void add_option(struct nd_opt_hdr* option, amxd_object_t* obj, amxd_trans_t* trans, uint32_t option_length) {
+    amxd_object_t* options_obj = NULL;
+    char* dataptr = NULL;
+    amxc_string_t option_value;
+    cstring_t prefix_with_value = NULL;
+
+    amxc_string_init(&option_value, option_length * 2 + 1);
+
+    when_null_trace(obj, exit, NOTICE, "Invalid obj param given");
+    when_null_trace(option, exit, NOTICE, "Invalid option param given");
+    when_null_trace(trans, exit, NOTICE, "Invalid trans param given");
+    prefix_with_value = routing_manager_get_prefix_with_value("Option");
+    options_obj = amxd_object_get(obj, prefix_with_value);
+    free(prefix_with_value);
+    when_null_trace(options_obj, exit, NOTICE, "Failed to get the options object");
+
+    amxd_trans_select_object(trans, options_obj);
+    amxd_trans_add_inst(trans, 0, NULL);
+
+    dataptr = (char*) option;
+    amxc_string_bytes_2_hex_binary(&option_value, dataptr, option_length, NULL);
+    amxd_trans_set_value(cstring_t, trans, "Value", amxc_string_get(&option_value, 0));
+    amxd_trans_set_value(uint8_t, trans, "Tag", option->nd_opt_type);
+
+    amxd_trans_select_object(trans, obj);
+exit:
+    amxc_string_clean(&option_value);
+    return;
+}
+
+static void handle_option_24(const unsigned cstring_t binval, int length, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
     char buf[INET6_ADDRSTRLEN + SUB_MAX_LENGTH];
     char sub_str[SUB_MAX_LENGTH + 1];
     uint8_t subnet = 0;
@@ -207,7 +265,7 @@ static void handle_option_24(const unsigned cstring_t binval, int length, amxc_v
     uint32_t seconds_to_add = 0;
     amxc_ts_t ts;
 
-    when_null(ret_var, exit);
+    when_null(trans, exit);
     when_str_empty(binval, exit);
     when_false_trace(length == OPTION_24_TOTAL_LENGTH, exit, ERROR, "bad option24 length");
 
@@ -222,9 +280,9 @@ static void handle_option_24(const unsigned cstring_t binval, int length, amxc_v
         amxc_ts_parse(&ts, TIME_INFINITE, strlen(TIME_INFINITE));
     } else {
         ts.sec += seconds_to_add;
-        amxc_var_add_key(uint32_t, ret_var, "lifetime_seconds", seconds_to_add);
+        *lifetime_seconds_ret = seconds_to_add;
     }
-    amxc_var_add_key(amxc_ts_t, ret_var, "RouteLifetime", &ts);
+    amxd_trans_set_value(amxc_ts_t, trans, "RouteLifetime", &ts);
 
     //handle Prefix
     memcpy(&addr, &binval[OPTION_24_IPV6_ADDRESS_START_LOCATION], OPTION_24_IPV6_ADDRESS_LENGTH);
@@ -234,52 +292,102 @@ static void handle_option_24(const unsigned cstring_t binval, int length, amxc_v
     memcpy(&subnet, &binval[OPTION_24_ROUTE_PREFIX_LENGTH_START_LOCATION], OPTION_24_ROUTE_PREFIX_LENGTH_LENGTH);
     sprintf(sub_str, "/%d", subnet);
     strncat(buf, sub_str, SUB_MAX_LENGTH + 1);
-    amxc_var_add_key(cstring_t, ret_var, "Prefix", buf);
-
+    amxd_trans_set_value(cstring_t, trans, "Prefix", buf);
 exit:
     return;
 }
 
-static amxd_status_t set_ra_information(amxd_object_t* obj, amxc_var_t* ret) {
-    amxd_status_t status = amxd_status_unknown_error;
-    const cstring_t prefix = GET_CHAR(ret, "Prefix");
-    const cstring_t source_router = GET_CHAR(ret, "SourceRouter");
-    const uint32_t lifetime_seconds = GET_UINT32(ret, "lifetime_seconds");
-    amxc_ts_t* ts = amxc_var_dyncast(amxc_ts_t, amxc_var_get_key(ret, "RouteLifetime", AMXC_VAR_FLAG_DEFAULT));
+static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds) {
 
-    prefix = (prefix == NULL ? "" : prefix);
-    source_router = (source_router == NULL ? "" : source_router);
-    if(ts == NULL) {
-        ts = malloc(sizeof(amxc_ts_t));
-        amxc_ts_parse(ts, TIME_NOT_KNOWN, strlen(TIME_NOT_KNOWN));
-    }
-
-    status = set_ra_information_local(obj, prefix, source_router, ts, lifetime_seconds);
-    free(ts);
-    return status;
-}
-
-static amxd_status_t set_ra_information_local(amxd_object_t* obj, const cstring_t prefix, const cstring_t source_router, amxc_ts_t* ts, const uint32_t lifetime_seconds) {
     amxd_status_t status = amxd_status_invalid_value;
-    amxd_trans_t trans;
+    intf_info_t* intf = NULL;
 
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, obj);
+    when_null(obj, exit);
+    when_null(obj->priv, exit);
 
-    amxd_trans_set_value(amxc_ts_t, &trans, "RouteLifetime", ts);
-    amxd_trans_set_value(cstring_t, &trans, "SourceRouter", source_router);
-    amxd_trans_set_value(cstring_t, &trans, "Prefix", prefix);
-    status = amxd_trans_apply(&trans, routing_manager_get_dm());
+    intf = (intf_info_t*) obj->priv;
 
+    status = amxd_trans_apply(trans, routing_manager_get_dm());
     when_failed_trace(status, exit, ERROR, "Failed to apply transaction");
+
+    intf->ts_last_message = malloc(sizeof(amxc_ts_t));
+    amxc_ts_now(intf->ts_last_message);
 
     if(lifetime_seconds != 0) {
         set_status_route_information(obj, ROUTE_INFORMATION_STATUS_FORWARD);
-        status = set_timeout((intf_info_t*) obj->priv, lifetime_seconds);
+        status = set_timeout(intf, lifetime_seconds);
     }
+exit:
+    return status;
+}
+
+static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
+    amxd_status_t status = amxd_status_invalid_value;
+    amxd_trans_t trans;
+    amxc_ts_t ts;
+    intf_info_t* intf = NULL;
+    cstring_t prefix_with_value = NULL;
+
+    amxd_trans_init(&trans);
+    when_null_trace(obj, exit, NOTICE, "Did not get a valid parameter");
+    when_null_trace(obj->priv, exit, NOTICE, "Failed to get the priv data from the object");
+
+    intf = (intf_info_t*) obj->priv;
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    amxc_ts_parse(&ts, TIME_NOT_KNOWN, strlen(TIME_NOT_KNOWN));
+
+    prefix_with_value = routing_manager_get_prefix_with_value("Managed");
+    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("Other");
+    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("HomeAgent");
+    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("ReachableTime");
+    amxd_trans_set_value(uint32_t, &trans, prefix_with_value, 0);
+    free(prefix_with_value);
+    prefix_with_value = routing_manager_get_prefix_with_value("RetransTimer");
+    amxd_trans_set_value(uint32_t, &trans, prefix_with_value, 0);
+    free(prefix_with_value);
+
+    amxd_trans_set_value(amxc_ts_t, &trans, "RouteLifetime", &ts);
+    amxd_trans_set_value(cstring_t, &trans, "SourceRouter", "");
+    amxd_trans_set_value(cstring_t, &trans, "Prefix", "");
+
+    clear_intf_parameters_options(&trans, obj);
+
+    status = amxd_trans_apply(&trans, routing_manager_get_dm());
+    when_failed_trace(status, exit, ERROR, "Failed to apply transaction, to clear parameters");
+
+    free(intf->ts_last_message);
+    intf->ts_last_message = NULL;
+
 exit:
     amxd_trans_clean(&trans);
     return status;
+}
+
+static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj) {
+    cstring_t prefix_with_value = NULL;
+    amxd_object_t* options_obj = NULL;
+
+    prefix_with_value = routing_manager_get_prefix_with_value("Option");
+    options_obj = amxd_object_get(obj, prefix_with_value);
+    free(prefix_with_value);
+    when_null_trace(options_obj, exit, NOTICE, "failed to find the option object");
+
+    amxd_trans_select_object(trans, options_obj);
+
+    amxd_object_for_each(instance, it, options_obj) {
+        amxd_object_t* del_option = amxc_container_of(it, amxd_object_t, it);
+        amxd_trans_del_inst(trans, amxd_object_get_index(del_option), NULL);
+    }
+exit:
+    return;
 }
 
 void set_status_route_information(amxd_object_t* obj, int status) {
@@ -287,6 +395,7 @@ void set_status_route_information(amxd_object_t* obj, int status) {
 
     amxd_trans_init(&trans);
     amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     if(status == ROUTE_INFORMATION_STATUS_ERROR) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
     } else if(status == ROUTE_INFORMATION_STATUS_NO_FORWARD) {
@@ -337,7 +446,7 @@ static void timeout_cb(UNUSED amxp_timer_t* timer, void* priv) {
     intf_info_t* intf = (intf_info_t*) priv;
     when_null(intf, exit);
 
-    status = set_ra_information(intf->obj, NULL);
+    status = clear_intf_parameters(intf->obj);
     when_failed_trace(status, exit, ERROR, "Failed to remove ra information from dm");
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT);
@@ -403,7 +512,7 @@ amxd_status_t close_socket(intf_info_t* intf) {
         amxp_timer_delete(&intf->timer);
     }
 
-    status = set_ra_information(intf->obj, NULL);
+    status = clear_intf_parameters(intf->obj);
     when_failed_trace(status, exit, ERROR, "Failed to remove ra information from dm");
 
     ret = amxo_connection_remove(routing_manager_get_parser(), intf->socket_fd);
@@ -419,5 +528,37 @@ exit:
     if(status != amxd_status_ok) {
         set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_ERROR);
     }
+    return status;
+}
+
+amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
+                                         UNUSED amxd_param_t* const param,
+                                         amxd_action_t reason,
+                                         UNUSED const amxc_var_t* const args,
+                                         amxc_var_t* const retval,
+                                         UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    int ret = -1;
+    intf_info_t* intf = NULL;
+    amxc_ts_t ts_now;
+    uint32_t seconds_past = 0;
+
+    when_null(retval, exit);
+    when_null(object, exit);
+    when_false(reason == action_param_read, exit);
+
+    if(object->priv != NULL) {
+        intf = (intf_info_t*) object->priv;
+        if(intf->ts_last_message != NULL) {
+            amxc_ts_now(&ts_now);
+            seconds_past = ts_now.sec - intf->ts_last_message->sec;
+        }
+    }
+
+    ret = amxc_var_set_uint32_t(retval, seconds_past);
+    when_false_trace(ret == 0, exit, ERROR, "Failed to set the last_advertisement parameter");
+
+    status = amxd_status_ok;
+exit:
     return status;
 }

@@ -88,6 +88,7 @@ typedef struct intf_info {
     cstring_t intf_path;
     int socket_fd;
     amxp_timer_t* timer;
+    amxc_ts_t* ts_last_message;
 } intf_info_t;
 
 #define ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT -2
@@ -103,9 +104,15 @@ typedef struct intf_info {
 * Function Prototypes
 **********************************************************/
 
-void set_status_route_information(amxd_object_t* obj, int status);
-amxd_status_t open_socket(intf_info_t* intf);
-amxd_status_t close_socket(intf_info_t* intf);
+void PRIVATE set_status_route_information(amxd_object_t* obj, int status);
+amxd_status_t PRIVATE open_socket(intf_info_t* intf);
+amxd_status_t PRIVATE close_socket(intf_info_t* intf);
+amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
+                                         amxd_param_t* const param,
+                                         amxd_action_t reason,
+                                         const amxc_var_t* const args,
+                                         amxc_var_t* const retval,
+                                         void* priv);
 
 #ifdef __cplusplus
 }

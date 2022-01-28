@@ -80,6 +80,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 static routing_manager_t routing_manager;
 static routing_manager_app_t app;
@@ -171,14 +172,36 @@ amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void) {
     return app.context;
 }
 
+const cstring_t routing_manager_get_prefix(void) {
+    return amxc_string_get(&app.prefix, 0);
+}
+
+cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
+    cstring_t ret = NULL;
+    amxc_string_t prefix_with_value;
+
+    amxc_string_init(&prefix_with_value, 0);
+
+    when_str_empty(value, exit);
+
+    amxc_string_setf(&prefix_with_value, "%s%s", routing_manager_get_prefix(), value);
+    ret = amxc_string_dup(&prefix_with_value, 0, amxc_string_text_length(&prefix_with_value));
+exit:
+    amxc_string_clean(&prefix_with_value);
+    return ret;
+}
+
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = 0;
+    const cstring_t prefix = NULL;
 
     switch(reason) {
     case AMXO_START:
         app.dm = dm;
         app.parser = parser;
         app.context = resolve_context(parser);
+        amxc_string_init(&app.prefix, 0);
+
         netdev_integration_init();
         routing_dm_mngr_init();
         if((retval = routing_manager_init()) != 0) {
@@ -186,7 +209,12 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         }
         if(routing_route_information_init() != amxd_status_ok) {
             routing_route_information_cleanup();
+            retval = -1;
         }
+
+        prefix = GET_CHAR(&parser->config, "prefix_");
+        when_null_status(prefix, exit, retval = -1);
+        amxc_string_setf(&app.prefix, "%s", prefix);
 
         break;
     case AMXO_STOP:
@@ -195,9 +223,10 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         routing_route_information_cleanup();
         app.parser = NULL;
         app.dm = NULL;
+        amxc_string_clean(&app.prefix);
         break;
     }
-
+exit:
     return retval;
 }
 

@@ -1,6 +1,8 @@
 %config {
     name = "routing-manager";
 
+    prefix_ = "X_PRPL-COM_";
+
     import-dbg = true;
     // SAHTRACE
     sahtrace = {

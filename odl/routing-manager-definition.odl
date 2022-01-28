@@ -640,110 +640,170 @@
             }
       	} 
             
-	    /**
-	     * Received Router Advertisement (RA) route information [RFC4191].
-	     *
-	     * @version 1.0
-	     */
-	    %persistent object RouteInformation {
-	        /**
-	         * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
-	         *
-	         * @version 1.0
-	         */
-	        %persistent bool Enable;
-	        
-	        /**
-	         * IP Interface RA route information table. Contains received RA route information [RFC4191]. As such,
-	         * the data in this table cannot be modified.
-	         *
-	         * At most one entry in this table can exist with a given value for Interface.
-	         *
-	         * @version 1.0
-	         */
-	        %persistent object InterfaceSetting[] {
-		    on action destroy call route_information_deleted;
+      	/**
+      	 * Received Router Advertisement (RA) route information [RFC4191].
+      	 *
+      	 * @version 1.0
+      	 */
+      	%persistent object RouteInformation {
+            /**
+             * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
+             *
+             * @version 1.0
+             */
+            %persistent bool Enable;
+            
+            /**
+             * IP Interface RA route information table. Contains received RA route information [RFC4191]. As such,
+             * the data in this table cannot be modified.
+             *
+             * At most one entry in this table can exist with a given value for Interface.
+             *
+             * @version 1.0
+             */
+            %persistent object InterfaceSetting[] {
+                on action destroy call route_information_deleted;
+                counted with InterfaceSettingNumberOfEntries;
+                
+                /**
+                 * Indicates the status of the forwarding entry. Enumeration of:
+                 *
+                 *    ForwardingEntryCreated
+                 *    NoForwardingEntry
+                 *    Error (OPTIONAL) 
+                 *
+                 * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+                 *
+                 * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
+                 * invalid.
+                 */
+                %read-only string Status {
+                    on action validate call check_enum ["ForwardingEntryCreated", "NoForwardingEntry", "Error", "LifetimeTimeout"];
+                    default "NoForwardingEntry";
+                }
+                
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
+                 * deleted, the parameter value MUST be set to an empty string. This is the IP interface associated
+                 * with this InterfaceSetting entry.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                    default "";
+                }
+                
+                /**
+                 * [IPv6Address] IPv6 Address of the router that sent the RA that included this route info.
+                 *
+                 * @version 1.0
+                 */
+                %read-only string SourceRouter {
+                    on action validate call check_maximum_length 45;
+                } 
+                
+                /**
+                 * Flag included in a specific Route Information Option within an RA message (Prf flag), as defined
+                 * in [Section 2.3/RFC4191]. Enumeration of:
+                 *
+                 *    High
+                 *    Medium
+                 *    Low 
+                 *
+                 * Note that this is not the Prf flag included in the base RA message. Also see 
+                 * [Section 2.1/RFC4191] which discusses how this flag is encoded on the wire.
+                 *
+                 * @version 1.0
+                 */
+                string PreferredRouteFlag {
+                    on action validate call check_enum ["High", "Medium", "Low"];
+                    default "High"; // TODO Default picked arbitrarely in order to compile the odl file
+                }
+  
+                /**
+                 * [IPv6Prefix] IPv6 address prefix, as received in an instance of the Route Information Option
+                 * of a RA message.
+                 *
+                 * @version 1.0
+                 */
+                %read-only string Prefix {
+	              on action validate call check_maximum_length 49;
+                }
+  
+                /**
+                 * The time at which Prefix will cease to be usable for use as a forwarding entry, or 
+                 * 0001-01-01T00:00:00Z if not known. For an infinite lifetime, the parameter value MUST be 
+                 * 9999-12-31T23:59:59Z.
+                 *
+                 * RouteLifetime is received in an instance of the Route Information Option of a RA message.
+                 *
+                 * @version 1.0
+                 */
+                %read-only datetime RouteLifetime;
 
-	            counted with InterfaceSettingNumberOfEntries;
-	            
-	            /**
-	             * Indicates the status of the forwarding entry. Enumeration of:
-	             *
-	             *    ForwardingEntryCreated
-	             *    NoForwardingEntry
-	             *    Error (OPTIONAL) 
-	             *
-	             * The Error value MAY be used by the CPE to indicate a locally defined error condition.
-	             *
-	             * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
-	             * invalid.
-	             */
-	            string Status {
-	               on action validate call check_enum ["ForwardingEntryCreated", "NoForwardingEntry", "Error", "LifetimeTimeout"];
-	               default "NoForwardingEntry";
-	            }
-	            
-	            /**
-	             * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
-	             * deleted, the parameter value MUST be set to an empty string. This is the IP interface associated
-	             * with this InterfaceSetting entry.
-	             *
-	             * @version 1.0
-	             */
-	            %persistent string Interface {
-	                on action validate call check_maximum_length 256;
-	                default "";
-	            }
-	            
-	            /**
-	             * [IPv6Address] IPv6 Address of the router that sent the RA that included this route info.
-	             *
-	             * @version 1.0
-	             */
-	            string SourceRouter {
-	                on action validate call check_maximum_length 45;
-	            } 
-	            
-	            /**
-	             * Flag included in a specific Route Information Option within an RA message (Prf flag), as defined
-	             * in [Section 2.3/RFC4191]. Enumeration of:
-	             *
-	             *    High
-	             *    Medium
-	             *    Low 
-	             *
-	             * Note that this is not the Prf flag included in the base RA message. Also see 
-	             * [Section 2.1/RFC4191] which discusses how this flag is encoded on the wire.
-	             *
-	             * @version 1.0
-	             */
-	            string PreferredRouteFlag {
-	                on action validate call check_enum ["High", "Medium", "Low"];
-	                default "High"; // TODO Default picked arbitrarely in order to compile the odl file
-	            }
-	            
-	            /**
-	             * [IPv6Prefix] IPv6 address prefix, as received in an instance of the Route Information Option
-	             * of a RA message.
-	             *
-	             * @version 1.0
-	             */
-	            string Prefix {
-	                on action validate call check_maximum_length 49;
-	            }
-	            
-	            /**
-	             * The time at which Prefix will cease to be usable for use as a forwarding entry, or 
-	             * 0001-01-01T00:00:00Z if not known. For an infinite lifetime, the parameter value MUST be 
-	             * 9999-12-31T23:59:59Z.
-	             *
-	             * RouteLifetime is received in an instance of the Route Information Option of a RA message.
-	             *
-	             * @version 1.0
-	             */
-	            datetime RouteLifetime;
-	        }
-	    }    
+                /**
+                 * Seconds since last routerAdvertisment is received.
+                 * @version 1.0
+                 */
+                %read-only uint32 '${prefix_}LastAdvertisement' {
+                    on action read call last_advertisement_onread;
+                }
+  
+                /**
+                 * true if the Managed Flag is set in the RouterAdvertisment packet
+                 * @version 1.0
+                 */
+                %read-only bool '${prefix_}Managed';
+  
+                /**
+                 * true if the Other Flag is set in the RouterAdvertisment packet
+                 * @version 1.0
+                 */
+                 %read-only bool '${prefix_}Other';
+  
+                /**
+                 * true if the HomeAgent Flag is set in the RouterAdvertisment packet
+                 * @version 1.0
+                 */
+                %read-only bool '${prefix_}HomeAgent';
+  
+                /**
+                 * ReachableTime value given in the last RouterAdvertisment packet.
+                 * @version 1.0
+                 */
+                %read-only uint32 '${prefix_}ReachableTime';
+
+                /**
+                 * RetransTimer value given in the last RouterAdvertisment packet.
+                 * @version 1.0
+                 */
+                %read-only uint32 '${prefix_}RetransTimer';
+
+                /**
+                 * options given in the last RouterAdvertisment packet.
+                 * @version 1.0
+                 */
+                object '${prefix_}Option'[] {
+                    counted with '${prefix_}OptionNumberOfEntries';
+  
+                    /**
+                     * options given in the last RouterAdvertisment packet.
+                     * @version 1.0
+                     */
+                    %read-only uint8 Tag;   
+  
+                    /**
+                     * options given in the last RouterAdvertisment packet.
+                     * @version 1.0
+                     */	                 
+                    %read-only string Value {
+                        on action validate call check_maximum_length 256;
+                        default "";
+                    } 
+                }
+            }
+        }    
     }
 }
 
@@ -751,13 +811,13 @@
     on event "*" call print_event;
     
     on event "dm:instance-added" call route_information_interface_added
-        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\."';
+        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.$"';
 
     on event "dm:object-changed" call route_information_object_changed
-        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.[0-9]+\." and
+        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.[0-9]+\.$" and
                     contains("parameters.Interface")';
 
     on event "dm:object-changed" call route_information_enable_changed
-        filter 'path matches "Routing\.RouteInformation\." and
+        filter 'path matches "Routing\.RouteInformation\.$" and
                     contains("parameters.Enable")';
 }
