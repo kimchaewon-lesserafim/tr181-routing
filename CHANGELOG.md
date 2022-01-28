@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.0 - 2022-01-28(11:00:02 +0000)
+
+### New
+
+- Add extra router advertisement parameters
+
 ## Release v1.1.6 - 2022-01-19(17:11:04 +0000)
 
 ### Other
