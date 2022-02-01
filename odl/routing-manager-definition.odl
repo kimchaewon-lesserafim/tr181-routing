@@ -164,9 +164,7 @@
              */
             %persistent object IPv4Forwarding[] {
                 counted with IPv4ForwardingNumberOfEntries;
-                on action add-inst call routing_manager_add_ipv4_route;
-                on action del-inst call routing_manager_remove_ipv4_route;
-                on action write call routing_manager_update_ipv4_route;
+                on action destroy call route_forwarding_deleted_ipvx_route;
 
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
@@ -188,7 +186,7 @@
                  * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
                  * invalid.
                  */
-                string Status {
+                %read-only string Status {
                    on action validate call check_enum ["Disabled", "Enabled", "Error_Misconfigured", "Error"];
                    default "Disabled";
                 }
@@ -360,9 +358,7 @@
              */
             %persistent object IPv6Forwarding[] {
                 counted with IPv6ForwardingNumberOfEntries;
-                on action add-inst call routing_manager_add_ipv6_route;
-                on action del-inst call routing_manager_remove_ipv6_route;
-                on action write call routing_manager_update_ipv6_route;
+                on action destroy call route_forwarding_deleted_ipvx_route;
 
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
@@ -384,7 +380,7 @@
                  * The Error_Misconfigured value indicates that a necessary configuration value is undefined or 
                  * invalid.
                  */
-                string Status {
+                %read-only string Status {
                    on action validate call check_enum ["Disabled", "Enabled", "Error_Misconfigured", "Error"];
                    default "Disabled";
                 }
@@ -409,7 +405,7 @@
                 }
                 
                 /**
-                 * [[IPv6Prefix] Destination IPv6 prefix. An empty string indicates that it matches all destination 
+                 * [DestIPPrefix] Destination IPv6 prefix. An empty string indicates that it matches all destination 
                  * prefixes (i.e. equivalent to "::/0"). All bits to the right of the prefix MUST be zero, 
                  * e.g. 2001:edff:fe6a:f76::/64.
                  *
@@ -420,7 +416,7 @@
                  */
                 %persistent string DestIPPrefix {
                     on action validate call check_maximum_length 49;
-                    default "";
+                    on action validate call is_valid_ipv6_prefix;
                 }
                 
                 /*
@@ -729,6 +725,7 @@
                  */
                 %read-only string Prefix {
 	              on action validate call check_maximum_length 49;
+                     on action validate call is_valid_ipv6_prefix;
                 }
   
                 /**
@@ -819,5 +816,17 @@
 
     on event "dm:object-changed" call route_information_enable_changed
         filter 'path matches "Routing\.RouteInformation\.$" and
+                    contains("parameters.Enable")';
+
+    on event "dm:object-changed" call route_manager_routing_router_enable_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.$" and
+                    contains("parameters.Enable")';
+
+    on event "dm:object-changed" call route_manager_routing_router_forwarding_enable_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
+                    contains("parameters.Enable")';
+                    
+    on event "dm:instance-added" call route_manager_routing_router_forwarding_added
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.$" and
                     contains("parameters.Enable")';
 }

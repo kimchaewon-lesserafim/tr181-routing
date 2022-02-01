@@ -204,12 +204,10 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
     amxc_var_add_key(cstring_t, route, "Status", "Enabled");
     amxc_var_add_key(bool, route, "Enable", true);
     amxc_var_add_key(cstring_t, route, "Origin", "Automatic");
-    routing_manager_enable_cb(false);
     rc = route_event_manager_add_forwarding_instance(mgr,
                                                      config->object_template,
                                                      key,
                                                      route);
-    routing_manager_enable_cb(true);
 exit:
     amxc_var_delete(&route);
     return rc;

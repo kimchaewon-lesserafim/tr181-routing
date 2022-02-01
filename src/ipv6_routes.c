@@ -97,9 +97,13 @@ static amxd_status_t protocol_to_origin(int param,
                                         amxc_var_t* forwarding_params,
                                         const ipvx_routes_config_t* config);
 static amxd_object_t* find_ipv6_route(amxc_var_t* params);
+static amxd_status_t dest_ip_prefix_param(int param,
+                                          const amxc_var_t* const netdev_params,
+                                          amxc_var_t* forwarding_params,
+                                          const ipvx_routes_config_t* config);
 
 static netdev_transform_t mapping[Forwarding_Nr_] = {
-    [Forwarding_DestIPPrefix] = {"Dst", copy_parameter},
+    [Forwarding_DestIPPrefix] = {"Dst", dest_ip_prefix_param},
     [Forwarding_ForwardingMetric] = {"Priority", copy_parameter},
     [Forwarding_Origin] = {"Protocol", protocol_to_origin},
 };
@@ -202,9 +206,9 @@ static amxd_object_t* find_ipv6_route(amxc_var_t* params) {
     when_null(params, exit);
     when_null(instances, exit);
     amxc_string_setf(&filter,
-                     "Interface==\"%s\" && IPv6Prefix==\"%s\"",
+                     "Interface==\"%s\" && DestIPPrefix==\"%s\"",
                      GETP_CHAR(params, "Interface"),
-                     GETP_CHAR(params, "IPv6Prefix"));
+                     GETP_CHAR(params, "DestIPPrefix"));
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
     amxp_expr_clean(&expression);
@@ -212,4 +216,41 @@ static amxd_object_t* find_ipv6_route(amxc_var_t* params) {
 exit:
     amxc_string_clean(&filter);
     return route;
+}
+
+static amxd_status_t dest_ip_prefix_param(int param,
+                                          const amxc_var_t* const netdev_params,
+                                          amxc_var_t* forwarding_params,
+                                          const ipvx_routes_config_t* config) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxc_var_t* dest_ip_prefix_to_add = NULL;
+    amxc_string_t dst;
+    amxc_var_t* dst_length_var = NULL;
+    uint8_t dst_length = -1;
+
+    amxc_string_init(&dst, 0);
+    amxc_var_new(&dest_ip_prefix_to_add);
+
+    when_null(netdev_params, exit);
+    when_null(forwarding_params, exit);
+    when_null(config, exit);
+    when_null(config->to_str, exit);
+
+    dst_length_var = amxc_var_get_path(netdev_params, "DstLen", AMXC_VAR_FLAG_DEFAULT);
+    when_null(dst_length_var, exit);
+    dst_length = amxc_var_dyncast(uint8_t, dst_length_var);
+
+    amxc_string_setf(&dst, "%s/%d", GET_CHAR(netdev_params, config->mapping[param].netdev_param), dst_length);
+    amxc_var_set(cstring_t, dest_ip_prefix_to_add, amxc_string_get(&dst, 0));
+    if(0 == amxc_var_set_key(forwarding_params,
+                             config->to_str(param),
+                             dest_ip_prefix_to_add,
+                             AMXC_VAR_FLAG_COPY)) {
+        rc = amxd_status_ok;
+    }
+
+exit:
+    amxc_var_delete(&dest_ip_prefix_to_add);
+    amxc_string_clean(&dst);
+    return rc;
 }

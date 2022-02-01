@@ -139,7 +139,7 @@ static bool ipv6_route_add(const amxc_var_t* data) {
     amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(cstring_t, &parameters, "interface", GETP_CHAR(data, "Interface"));
-    amxc_var_add_key(cstring_t, &parameters, "target", GETP_CHAR(data, "IPv6Prefix"));
+    amxc_var_add_key(cstring_t, &parameters, "target", GETP_CHAR(data, "DestIPPrefix"));
 
     when_failed(uci_call("add", "network", GETP_CHAR(data, "Alias"), "route6", &parameters, NULL), exit);
     rc = (0 == uci_call("commit", "network", GETP_CHAR(data, "Alias"), "route6", NULL, NULL));

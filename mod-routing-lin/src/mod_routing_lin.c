@@ -78,16 +78,18 @@ static _mod_routing_lin_t lin;
 
 static int lin_add_route(UNUSED const char* function_name,
                          amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    ipvx_route_add(args);
+                         amxc_var_t* ret) {
+    int ret_val = ipvx_route_add(args);
+    amxc_var_set(int32_t, ret, ret_val);
     return 0;
 }
 
 
 static int lin_remove_route(UNUSED const char* function_name,
                             amxc_var_t* args,
-                            UNUSED amxc_var_t* ret) {
-    ipvx_route_remove(args);
+                            amxc_var_t* ret) {
+    int ret_val = ipvx_route_remove(args);
+    amxc_var_set(int32_t, ret, ret_val);
     return 0;
 }
 

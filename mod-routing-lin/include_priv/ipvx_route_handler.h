@@ -71,8 +71,8 @@ extern "C" {
 #include <stdbool.h>
 #include "ipvx.h"
 
-bool ipvx_route_add(const amxc_var_t* const data);
-bool ipvx_route_remove(const amxc_var_t* const data);
+int ipvx_route_add(const amxc_var_t* const data);
+int ipvx_route_remove(const amxc_var_t* const data);
 
 #ifdef __cplusplus
 }

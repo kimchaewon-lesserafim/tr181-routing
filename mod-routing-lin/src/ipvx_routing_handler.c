@@ -63,6 +63,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <stdio.h>
 #include <netinet/in.h>
 #include <net/route.h>
@@ -87,19 +88,19 @@
 
 
 static int ipv4_route_action(const amxc_var_t* data, int fd, int action);
-static bool ipvx_route_action(const amxc_var_t* const data, int action);
+static int ipv6_route_action(const amxc_var_t* data, int fd, int action);
+static int ipvx_route_action(const amxc_var_t* const data, int action);
 
-bool ipvx_route_add(const amxc_var_t* const data) {
+int ipvx_route_add(const amxc_var_t* const data) {
     return ipvx_route_action(data, SIOCADDRT);
 }
 
-bool ipvx_route_remove(const amxc_var_t* const data) {
+int ipvx_route_remove(const amxc_var_t* const data) {
     return ipvx_route_action(data, SIOCDELRT);
 }
 
-static bool ipvx_route_action(const amxc_var_t* const data, int action) {
-    bool rc = false;
-    int ioctl_rc = -1;
+static int ipvx_route_action(const amxc_var_t* const data, int action) {
+    int ret = -1;
     ipvx_t version = IPV4;
     int fd = -1;
 
@@ -108,47 +109,89 @@ static bool ipvx_route_action(const amxc_var_t* const data, int action) {
     fd = socket((IPV4 == version) ? AF_INET : AF_INET6, SOCK_DGRAM, IPPROTO_IP);
     when_true((-1 == fd), exit);
 
-    rc = true;
     if(IPV4 == version) {
-        ioctl_rc = ipv4_route_action(data, fd, action);
-
+        ret = ipv4_route_action(data, fd, action);
     } else {
-        struct in6_rtmsg route;
-        memset(&route, 0, sizeof(route));
-        inet_pton(AF_INET6, GETP_CHAR(data, "IPv6Prefix"), &route.rtmsg_dst);
-        route.rtmsg_ifindex = (int) if_nametoindex(GETP_CHAR(data, "Interface"));
-        route.rtmsg_flags = RTF_UP;
-        ioctl_rc = ioctl(fd, action, &route);
+        ret = ipv6_route_action(data, fd, action);
     }
-
-
-    if(-1 == ioctl_rc) {
-        int err = errno;
-        SAH_TRACEZ_ERROR(ME, "Cannot perform action %d on route %d", action, err);
-        rc = false;
-    }
-
 exit:
     if(-1 != fd) {
         close(fd);
     }
-    return rc;
+    return ret;
 }
 
 static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
-    int ioctl_rc;
+    int ioctl_rc = -1;
     struct rtentry route;
+    const cstring_t gateway = NULL;
+    const cstring_t dest_ip_address = NULL;
+    const cstring_t dest_subnet_mask = NULL;
+
     memset(&route, 0, sizeof(route));
 
-    set_ipv4_address(route.rt_gateway, inet_addr(GETP_CHAR(data, "GatewayIPAddress")));
-    set_ipv4_address(route.rt_dst, inet_addr(GETP_CHAR(data, "DestIPAddress")));
-    set_ipv4_address(route.rt_genmask, inet_addr(GETP_CHAR(data, "DestSubnetMask")));
+    gateway = GETP_CHAR(data, "GatewayIPAddress");
+    when_null_trace(gateway, exit, ERROR, "Failed to get the GatewayIPAddress param");
+    dest_ip_address = GETP_CHAR(data, "DestIPAddress");
+    when_null_trace(dest_ip_address, exit, ERROR, "Failed to get the DestIPAddress param");
+    dest_subnet_mask = GETP_CHAR(data, "DestSubnetMask");
+    when_null_trace(dest_subnet_mask, exit, ERROR, "Failed to get the DestSubnetMask param");
 
+    set_ipv4_address(route.rt_gateway, inet_addr(gateway));
+    set_ipv4_address(route.rt_dst, inet_addr(dest_ip_address));
+    set_ipv4_address(route.rt_genmask, inet_addr(dest_subnet_mask));
+
+    route.rt_flags = (strcmp(gateway, "0.0.0.0") != 0) ? RTF_GATEWAY | RTF_UP : RTF_UP;
     route.rt_dev = (char*) GETP_CHAR(data, "Interface");
-    route.rt_flags = RTF_UP | RTF_GATEWAY;
     route.rt_metric = 0;
     ioctl_rc = ioctl(fd, action, &route);
+    if(-1 == ioctl_rc) {
+        SAH_TRACEZ_ERROR(ME, "Cannot perform action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
+    }
+exit:
     return ioctl_rc;
 }
 
+static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
+    int ioctl_rc = -1;
+    struct in6_rtmsg route;
+    uint8_t ipv6_length = 0;
+    amxc_string_t ipv6_with_length;
+    int8_t pos_backslash = -1;
+    int ret = 0;
+    const cstring_t interface_value = NULL;
+    const cstring_t ipv6_length_str = NULL;
+
+    amxc_string_init(&ipv6_with_length, 0);
+    amxc_string_set(&ipv6_with_length, GETP_CHAR(data, "DestIPPrefix"));
+    pos_backslash = amxc_string_search(&ipv6_with_length, "/", 0);
+    when_false_trace(pos_backslash != -1, exit, ERROR, "DestIPPrefix has an invalid value");
+
+    ipv6_length_str = amxc_string_get(&ipv6_with_length, pos_backslash + 1);
+    when_str_empty_trace(ipv6_length_str, exit, ERROR, "Failed to get a valid ipv6length");
+    ipv6_length = atoi(ipv6_length_str);
+
+    ret = amxc_string_remove_at(&ipv6_with_length, pos_backslash, 5);
+    when_false_trace(ret != -1, exit, ERROR, "Failed to remove prefix");
+
+    memset(&route, 0, sizeof(route));
+    if(inet_pton(AF_INET6, amxc_string_get(&ipv6_with_length, 0), &route.rtmsg_dst) != 1) {
+        SAH_TRACEZ_ERROR(ME, "Failed to parse the DestIPPrefix param");
+        goto exit;
+    }
+
+    interface_value = GETP_CHAR(data, "Interface");
+    when_str_empty_trace(interface_value, exit, ERROR, "Could not get a valid value from parameter 'interface'");
+    route.rtmsg_dst_len = ipv6_length;
+    route.rtmsg_ifindex = (int) if_nametoindex(interface_value);
+    route.rtmsg_flags = RTF_UP;
+
+    ioctl_rc = ioctl(fd, action, &route);
+    if(-1 == ioctl_rc) {
+        SAH_TRACEZ_ERROR(ME, "Failed to perform action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
+    }
+exit:
+    amxc_string_clean(&ipv6_with_length);
+    return ioctl_rc;
+}
 

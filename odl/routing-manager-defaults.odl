@@ -1,7 +1,9 @@
 %populate {
     object 'Routing.Router' {
         instance add ("main"){
-                   parameter Alias = "main";
+            parameter Alias = "main";
+            parameter Enable = true;
+            parameter Status = "Enabled";
         }
     }
     object 'Routing.RouteInformation' {
