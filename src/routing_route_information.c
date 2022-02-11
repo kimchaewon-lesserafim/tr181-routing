@@ -63,6 +63,7 @@
 #include "routing_route_information.h"
 #include "netmodel/client.h"
 #include "routing_manager.h"
+#include "raoption.h"
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
@@ -83,19 +84,12 @@
 * Type definitions
 **********************************************************/
 
-#define HEADER_OPTION_ROUTE_INFORMATION 24
-#define OPTION_24_ROUTE_PREFIX_LENGTH_START_LOCATION 2
-#define OPTION_24_ROUTE_PREFIX_LENGTH_LENGTH 1
-#define OPTION_24_ROUTE_LIFETIME_START_LOCATION 4
-#define OPTION_24_ROUTE_LIFETIME_LENGTH 4
-#define OPTION_24_IPV6_ADDRESS_START_LOCATION OPTION_24_ROUTE_LIFETIME_START_LOCATION + OPTION_24_ROUTE_LIFETIME_LENGTH
-#define OPTION_24_IPV6_ADDRESS_LENGTH 16
-#define OPTION_24_TOTAL_LENGTH OPTION_24_IPV6_ADDRESS_START_LOCATION + OPTION_24_IPV6_ADDRESS_LENGTH
+#define UINT8T_MAX_STRING_SIZE 4
+#define HEADER_OPTION_PREFIX_INFORMATION 3
 
 #define TIME_NOT_KNOWN "0001-01-01T00:00:00Z"
 #define TIME_INFINITE "9999-12-31T23:59:59Z"
 
-#define SUB_MAX_LENGTH 4 //'/256'
 #define MAX_ROUTER_ADVERTISMENT_MSG_LENGTH 1500
 
 /**********************************************************
@@ -110,8 +104,10 @@ static void socket_write_cb(int fd, void* priv);
 static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t* trans);
 static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* trans);
 static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxd_object_t* obj, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
-static void add_option(struct nd_opt_hdr* option, amxd_object_t* obj, amxd_trans_t* trans, uint32_t option_length);
-static void handle_option_24(const unsigned cstring_t binval, int length, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
+static amxd_status_t get_existing_options(amxd_object_t* options_obj, amxc_var_t* existing_options);
+static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, amxd_trans_t* trans_to_add, amxc_var_t* existing_options, uint32_t option_length);
+static amxd_status_t remove_expired_options(amxd_object_t* options_obj, amxc_var_t* expired_options);
+static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
 static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds);
 static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec);
 static void timeout_cb(amxp_timer_t* timer, void* priv);
@@ -141,7 +137,6 @@ static void socket_write_cb(int fd, void* priv) {
     intf = (intf_info_t*) priv;
 
     when_null_trace(intf, exit, NOTICE, "Failed to handle ra message, bad intf parameter");
-    clear_intf_parameters(intf->obj);
     amxd_trans_select_object(&trans, intf->obj);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
@@ -205,6 +200,21 @@ static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* tr
 static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxd_object_t* obj, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
     amxd_status_t status = amxd_status_invalid_value;
     uint32_t option_length = 0;
+    amxc_var_t existing_options;
+    cstring_t prefix_with_value = NULL;
+    amxd_object_t* options_obj = NULL;
+
+    amxc_var_init(&existing_options);
+    amxc_var_set_type(&existing_options, AMXC_VAR_ID_HTABLE);
+
+    when_null_trace(obj, exit, NOTICE, "Bad input argument, option object");
+
+    prefix_with_value = routing_manager_get_prefix_with_value("Option");
+    options_obj = amxd_object_get(obj, prefix_with_value);
+    free(prefix_with_value);
+    when_null_trace(options_obj, exit, NOTICE, "Failed to get the options object");
+
+    get_existing_options(options_obj, &existing_options);
 
     for(uint32_t i = 0; i < (len - sizeof(struct nd_router_advert)); i += option_length) {
         option = (struct nd_opt_hdr*) ((uint8_t*) option + option_length);
@@ -215,63 +225,133 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
             goto exit;
         }
 
-        if(option->nd_opt_type == HEADER_OPTION_ROUTE_INFORMATION) {
-            handle_option_24((const unsigned cstring_t) option, option_length, trans, lifetime_seconds_ret);
+        if(option->nd_opt_type == HEADER_OPTION_PREFIX_INFORMATION) {
+            handle_option_3((unsigned cstring_t) option, trans, lifetime_seconds_ret);
         }
 
-        add_option(option, obj, trans, option_length);
+        add_option(option, options_obj, trans, &existing_options, option_length);
     }
+    status = remove_expired_options(options_obj, &existing_options);
+exit:
+    amxc_var_clean(&existing_options);
+    return status;
+}
 
-    status = amxd_status_ok;
+static amxd_status_t get_existing_options(amxd_object_t* options_obj, amxc_var_t* existing_options) {
+    amxd_status_t status = amxd_status_ok;
+    uint8_t option_tag = 0;
+
+    when_null_trace(existing_options, exit, ERROR, "Bad input argument");
+    when_null_trace(options_obj, exit, NOTICE, "Bad input argument, option object");
+
+    amxd_object_for_each(instance, it, options_obj) {
+        cstring_t option_value = NULL;
+        amxd_object_t* option = amxc_container_of(it, amxd_object_t, it);
+
+        option_tag = amxd_object_get_value(uint8_t, option, "Tag", &status);
+        when_failed_trace(status, exit, ERROR, "Failed to get the Tag param");
+        option_value = amxd_object_get_value(cstring_t, option, "Value", &status);
+        if(status != amxd_status_ok) {
+            SAH_TRACEZ_ERROR(ME, "Failed to get the Value param");
+        } else {
+            char option_tag_str[UINT8T_MAX_STRING_SIZE];
+            snprintf(option_tag_str, sizeof(option_tag_str), "%d", option_tag);
+            amxc_var_add_key(cstring_t, existing_options, option_tag_str, option_value);
+        }
+        free(option_value);
+    }
 exit:
     return status;
 }
 
-static void add_option(struct nd_opt_hdr* option, amxd_object_t* obj, amxd_trans_t* trans, uint32_t option_length) {
-    amxd_object_t* options_obj = NULL;
+static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, amxd_trans_t* trans_to_add, amxc_var_t* existing_options, uint32_t option_length) {
     char* dataptr = NULL;
     amxc_string_t option_value;
-    cstring_t prefix_with_value = NULL;
+    const cstring_t value_option = 0;
+    amxd_object_t* options_instance = NULL;
+    char tag_str[UINT8T_MAX_STRING_SIZE];
+    amxc_var_t var_value;
 
+    amxc_var_init(&var_value);
     amxc_string_init(&option_value, option_length * 2 + 1);
 
-    when_null_trace(obj, exit, NOTICE, "Invalid obj param given");
+    when_null_trace(options_obj, exit, NOTICE, "Invalid obj param given");
     when_null_trace(option, exit, NOTICE, "Invalid option param given");
-    when_null_trace(trans, exit, NOTICE, "Invalid trans param given");
-    prefix_with_value = routing_manager_get_prefix_with_value("Option");
-    options_obj = amxd_object_get(obj, prefix_with_value);
-    free(prefix_with_value);
-    when_null_trace(options_obj, exit, NOTICE, "Failed to get the options object");
-
-    amxd_trans_select_object(trans, options_obj);
-    amxd_trans_add_inst(trans, 0, NULL);
+    when_null_trace(existing_options, exit, NOTICE, "Invalid existing_options param given");
+    when_null_trace(trans_to_add, exit, NOTICE, "Invalid trans param given");
 
     dataptr = (char*) option;
     amxc_string_bytes_2_hex_binary(&option_value, dataptr, option_length, NULL);
-    amxd_trans_set_value(cstring_t, trans, "Value", amxc_string_get(&option_value, 0));
-    amxd_trans_set_value(uint8_t, trans, "Tag", option->nd_opt_type);
 
-    amxd_trans_select_object(trans, obj);
+    snprintf(tag_str, sizeof(tag_str), "%d", option->nd_opt_type);
+    value_option = GET_CHAR(existing_options, tag_str);
+    if(value_option == NULL) {
+        amxd_trans_select_object(trans_to_add, options_obj);
+        amxd_trans_add_inst(trans_to_add, option->nd_opt_type, NULL);
+        amxd_trans_set_value(cstring_t, trans_to_add, "Value", amxc_string_get(&option_value, 0));
+        amxd_trans_set_value(uint8_t, trans_to_add, "Tag", option->nd_opt_type);
+        amxd_trans_select_object(trans_to_add, amxd_object_get_parent(options_obj));
+    } else {
+        if(strcmp(value_option, amxc_string_get(&option_value, 0)) != 0) {
+            options_instance = amxd_object_get_instance(options_obj, NULL, option->nd_opt_type);
+            when_null_trace(options_instance, exit, ERROR, "Could not find the instance");
+            amxd_trans_select_object(trans_to_add, options_instance);
+            amxc_var_set(cstring_t, &var_value, amxc_string_get(&option_value, 0));
+            amxd_trans_set_param(trans_to_add, "Value", &var_value);
+            amxd_trans_select_object(trans_to_add, amxd_object_get_parent(options_obj));
+        }
+        amxc_var_t* rm_key = amxc_var_take_key(existing_options, tag_str);
+        amxc_var_delete(&rm_key);
+    }
 exit:
+    amxc_var_clean(&var_value);
     amxc_string_clean(&option_value);
     return;
 }
 
-static void handle_option_24(const unsigned cstring_t binval, int length, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
-    char buf[INET6_ADDRSTRLEN + SUB_MAX_LENGTH];
-    char sub_str[SUB_MAX_LENGTH + 1];
-    uint8_t subnet = 0;
-    struct in6_addr addr;
+static amxd_status_t remove_expired_options(amxd_object_t* options_obj, amxc_var_t* expired_options) {
+    amxd_trans_t trans_rm_options;
+    amxd_status_t status = amxd_status_unknown_error;
+    const amxc_htable_t* ht_params = NULL;
+
+    amxd_trans_init(&trans_rm_options);
+    when_null_trace(options_obj, exit, NOTICE, "Bad input param, options_obj");
+    when_null_trace(expired_options, exit, ERROR, "Bad input param, expired_options");
+
+    amxd_trans_select_object(&trans_rm_options, options_obj);
+    ht_params = amxc_var_constcast(amxc_htable_t, expired_options);
+    amxc_htable_for_each(hit, ht_params) {
+        const cstring_t key = amxc_htable_it_get_key(hit);
+        amxd_trans_del_inst(&trans_rm_options, 0, key);
+    }
+
+    status = amxd_trans_apply(&trans_rm_options, routing_manager_get_dm());
+    when_failed_trace(status, exit, ERROR, "Failed to apply transaction, to clear options");
+exit:
+    amxd_trans_clean(&trans_rm_options);
+    return status;
+}
+
+static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
+    amxc_var_t ret_values;
     uint32_t seconds_to_add = 0;
+    uint8_t prefix_length = 0;
+    const cstring_t prefix = NULL;
     amxc_ts_t ts;
+    amxc_string_t prefix_string;
+
+    amxc_var_init(&ret_values);
+    amxc_string_init(&prefix_string, 0);
 
     when_null(trans, exit);
     when_str_empty(binval, exit);
-    when_false_trace(length == OPTION_24_TOTAL_LENGTH, exit, ERROR, "bad option24 length");
 
-    //handle RouteLifetime
-    memcpy(&seconds_to_add, &binval[OPTION_24_ROUTE_LIFETIME_START_LOCATION], OPTION_24_ROUTE_LIFETIME_LENGTH);
-    seconds_to_add = ntohl(seconds_to_add);
+    raoption_parse(&ret_values, HEADER_OPTION_PREFIX_INFORMATION, binval);
+
+    prefix = GET_CHAR(&ret_values, "Prefix");
+    when_str_empty_trace(prefix, exit, ERROR, "Failed to get the prefix information");
+    seconds_to_add = GET_UINT32(&ret_values, "ValidLifetime");
+    prefix_length = amxc_var_constcast(uint8_t, GET_ARG(&ret_values, "PrefixLength"));
     when_false(amxc_ts_now(&ts) != -1, exit);
 
     if(seconds_to_add == 0) {
@@ -284,16 +364,11 @@ static void handle_option_24(const unsigned cstring_t binval, int length, amxd_t
     }
     amxd_trans_set_value(amxc_ts_t, trans, "RouteLifetime", &ts);
 
-    //handle Prefix
-    memcpy(&addr, &binval[OPTION_24_IPV6_ADDRESS_START_LOCATION], OPTION_24_IPV6_ADDRESS_LENGTH);
-    when_null_trace(inet_ntop(AF_INET6, &addr, buf, INET6_ADDRSTRLEN), exit, ERROR, "Failed to convert binary data to ipv6 addr");
-
-    //handle Subnet
-    memcpy(&subnet, &binval[OPTION_24_ROUTE_PREFIX_LENGTH_START_LOCATION], OPTION_24_ROUTE_PREFIX_LENGTH_LENGTH);
-    sprintf(sub_str, "/%d", subnet);
-    strncat(buf, sub_str, SUB_MAX_LENGTH + 1);
-    amxd_trans_set_value(cstring_t, trans, "Prefix", buf);
+    amxc_string_appendf(&prefix_string, "%s/%d", prefix, prefix_length);
+    amxd_trans_set_value(cstring_t, trans, "Prefix", amxc_string_get(&prefix_string, 0));
 exit:
+    amxc_string_clean(&prefix_string);
+    amxc_var_clean(&ret_values);
     return;
 }
 
@@ -365,7 +440,6 @@ static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
 
     free(intf->ts_last_message);
     intf->ts_last_message = NULL;
-
 exit:
     amxd_trans_clean(&trans);
     return status;

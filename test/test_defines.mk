@@ -16,4 +16,4 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 		   -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
-		   $(shell pkg-config --libs cmocka) -lamxc -lamxb -lamxp -lamxd -lamxo -lamxm -ldl -lsahtrace -lnetmodel
+		   $(shell pkg-config --libs cmocka) -lamxc -lamxb -lamxp -lamxd -lamxo -lamxm -ldl -lsahtrace -lnetmodel -ldhcpoptions

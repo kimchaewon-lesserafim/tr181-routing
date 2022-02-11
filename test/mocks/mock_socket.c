@@ -91,8 +91,10 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
     struct sockaddr_in6* sockaddr = NULL;
     struct nd_opt_hdr* data_option = NULL;
     int length = sizeof(struct nd_router_advert);
-    int option_length = 3;
-    int location = +1;
+    int option_length = 4;
+    int location = 1;
+    static char preferred_lifetime[5] = "aaaa";
+    static char reserved[5] = "bbbb";
 
     assert_true(flags == MSG_DONTWAIT);
     assert_true(sockfd != -1);
@@ -109,13 +111,17 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
     // Set option
     data_option = (struct nd_opt_hdr*) (buf_send + 1);
     data_option->nd_opt_len = option_length;
-    data_option->nd_opt_type = 24;
+    data_option->nd_opt_type = 3;
 
     memcpy((&data_option->nd_opt_len) + location, (char*) &subnet_to_send, sizeof(subnet_to_send));
     location += 1;
     location += sizeof(subnet_to_send);
     memcpy((&data_option->nd_opt_len) + location, seconds_to_send, strlen(seconds_to_send));
     location += strlen(seconds_to_send);
+    memcpy((&data_option->nd_opt_len) + location, preferred_lifetime, strlen(preferred_lifetime));
+    location += strlen(preferred_lifetime);
+    memcpy((&data_option->nd_opt_len) + location, reserved, strlen(reserved));
+    location += strlen(reserved);
     memcpy((&data_option->nd_opt_len) + location, prefix_to_send, strlen(prefix_to_send));
 
     return length + (option_length * 8);
