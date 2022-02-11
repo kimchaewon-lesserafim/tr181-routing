@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.1 - 2022-02-11(15:25:25 +0000)
+
+### Fixes
+
+- [TR181][Routing] parse option 3, decrease index counter
+
 ## Release v1.2.0 - 2022-01-28(11:00:02 +0000)
 
 ### New
