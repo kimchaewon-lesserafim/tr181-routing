@@ -1,3 +1,9 @@
+routing-manager (1.2.3) unstable; urgency=medium
+
+  * Fix enable param + other small issues
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 18 Feb 2022 10:56:23 +0000
+
 routing-manager (1.2.1) unstable; urgency=medium
 
   * [TR181][Routing] parse option 3, decrease index counter
