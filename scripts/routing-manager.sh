@@ -1,5 +1,5 @@
 #!/bin/sh
-
+ulimit -c unlimited
 name="routing-manager"
 
 case $1 in
