@@ -1,3 +1,9 @@
+routing-manager (1.2.4) unstable; urgency=medium
+
+  * Enable core dumps by default
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Feb 2022 11:33:09 +0000
+
 routing-manager (1.2.3) unstable; urgency=medium
 
   * Fix enable param + other small issues
