@@ -107,7 +107,7 @@ amxd_status_t copy_parameter(int param,
                              const amxc_var_t* const netdev_params,
                              amxc_var_t* forwarding_params,
                              const ipvx_routes_config_t* config);
-
+bool PRIVATE ipvx_routes_table_contains_object(amxc_htable_t* lut, amxd_object_t* obj);
 
 #ifdef __cplusplus
 }

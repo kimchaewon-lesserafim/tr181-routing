@@ -82,6 +82,7 @@ extern "C" {
 #include "router.h"
 #include "ipv4_routes.h"
 #include "ipv6_routes.h"
+#include "ipvx.h"
 
 typedef struct {
     amxc_llist_t subscription_manager;
@@ -100,27 +101,18 @@ typedef struct {
 #define ROUTER_STATUS_DISABLED 0
 #define ROUTER_STATUS_ENABLED 1
 
+#define ROUTING_ROUTER_ACTION_ADD "add-route"
+#define ROUTING_ROUTER_ACTION_REMOVE "remove-route"
+
 amxd_dm_t * PRIVATE routing_manager_get_dm(void);
 amxo_parser_t* PRIVATE routing_manager_get_parser(void);
 amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void);
 const cstring_t PRIVATE routing_manager_get_prefix(void);
 cstring_t PRIVATE routing_manager_get_prefix_with_value(const cstring_t value);
+amxd_status_t PRIVATE routing_manager_call_ctrl(amxd_object_t* route,
+                                                const char* action);
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-
-void PRIVATE set_status_routing_router(amxd_object_t* obj, int status);
-
-void _route_manager_routing_router_forwarding_enable_changed(const char* const sig_name,
-                                                             const amxc_var_t* const data,
-                                                             void* const priv);
-
-void _route_manager_routing_router_forwarding_added(const char* const sig_name,
-                                                    const amxc_var_t* const data,
-                                                    void* const priv);
-
-void _route_manager_routing_router_enable_changed(const char* const sig_name,
-                                                  const amxc_var_t* const data,
-                                                  void* const priv);
 
 amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
                                                    amxd_param_t* param,
@@ -137,7 +129,6 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     void* priv);
 
 void routing_manager_enable_cb(bool enable);
-
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,

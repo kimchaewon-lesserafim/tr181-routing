@@ -73,12 +73,6 @@
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-typedef struct {
-    bool added_by_netdev;
-    bool changed_by_netdev;
-    bool removed_by_netdev;
-} router_forwarding_info_t;
-
 amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
                                                       amxc_var_t* ivpx_route_data,
                                                       amxd_object_t** instance);

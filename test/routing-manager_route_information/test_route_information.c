@@ -104,7 +104,7 @@ static intf_info_t* get_intf_info(cstring_t path) {
     amxd_object_t* interface_setting = NULL;
 
     interface_setting = amxd_dm_findf(test_get_dm(), path);
-    routing_route_information_init();
+    _route_information_enable_changed(NULL, NULL, NULL);
     assert_non_null(interface_setting);
     assert_non_null(interface_setting->priv);
 
@@ -138,7 +138,6 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     amxd_dm_t* dm = NULL;
     amxd_object_t* interface_setting_1 = NULL;
     amxd_object_t* interface_setting_2 = NULL;
-    amxd_status_t status = amxd_status_unknown_error;
     intf_info_t* info = NULL;
 
     dm = test_get_dm();
@@ -153,8 +152,7 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     assert_non_null(interface_setting_2);
     assert_null(interface_setting_2->priv);
 
-    status = routing_route_information_init();
-    assert_true(status == amxd_status_ok);
+    _route_information_enable_changed(NULL, NULL, NULL);
     assert_non_null(interface_setting_1->priv);
     assert_non_null(interface_setting_2->priv);
 
@@ -173,7 +171,7 @@ void test_start_stop_socket(UNUSED void** state) {
     amxo_fd_read_t write_data_socket;
     cstring_t status;
 
-    routing_route_information_init();
+    _route_information_enable_changed(NULL, NULL, NULL);
     intf_info_t* info = get_intf_info("Routing.RouteInformation.InterfaceSetting.1");
 
     //open socket
@@ -205,7 +203,7 @@ void test_write_to_socket(UNUSED void** state) {
     char* result_src_router = NULL;
     char* result_prefix = NULL;
 
-    routing_route_information_init();
+    _route_information_enable_changed(NULL, NULL, NULL);
     intf_info_t* info = get_intf_info("Routing.RouteInformation.InterfaceSetting.1");
 
     //open socket

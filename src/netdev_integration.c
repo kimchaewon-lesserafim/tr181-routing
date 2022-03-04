@@ -257,7 +257,6 @@ static void callback_netdev_link_ipv4_route_added_event(UNUSED const char* const
     when_null(manager, exit);
 
     SAH_TRACEZ_INFO(ME, "NetDev IPv4 Route added");
-
     if(rmi_ok != ipv4_routes_add_route(&manager->ipv4_routes, data)) {
         SAH_TRACEZ_ERROR(ME, "NetDev IPv4 Route added event callback failed");
     }
@@ -275,7 +274,7 @@ static void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* con
 
     SAH_TRACEZ_INFO(ME, "NetDev IPv4 Route remove");
     if(rmi_ok != ipv4_routes_remove_route(&manager->ipv4_routes, data)) {
-        SAH_TRACEZ_WARNING(ME, "NetDev IPv4 Route removed event callback failed");
+        SAH_TRACEZ_ERROR(ME, "NetDev IPv4 Route removed event callback failed");
     }
 
 exit:
@@ -289,6 +288,7 @@ static void callback_netdev_link_ipv4_addr_removed_event(UNUSED const char* cons
     const char* netdev_path = GETP_CHAR(data, "path");
 
     when_null(manager, exit);
+
     SAH_TRACEZ_INFO(ME, "IPv4Address item removed %s", netdev_path);
     route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, false);
 exit:
@@ -302,6 +302,7 @@ static void callback_netdev_link_ipv4_addr_added_event(UNUSED const char* const 
     const char* netdev_path = GETP_CHAR(data, "path");
 
     when_null(manager, exit);
+
     SAH_TRACEZ_INFO(ME, "IPv4Address item added %s", netdev_path);
     route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, true);
 exit:
@@ -333,7 +334,7 @@ static void callback_netdev_link_ipv6_route_removed_event(UNUSED const char* con
 
     SAH_TRACEZ_INFO(ME, "NetDev IPv6 Route remove");
     if(rmi_ok != ipv6_routes_remove_route(&manager->ipv6_routes, data)) {
-        SAH_TRACEZ_WARNING(ME, "NetDev IPv6 Route remove event callback failed");
+        SAH_TRACEZ_ERROR(ME, "NetDev IPv6 Route remove event callback failed");
     }
 
 exit:

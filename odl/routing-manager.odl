@@ -1,5 +1,6 @@
 %config {
-    dm-eventing-enabled = false;
+    dm-eventing-enabled = true;
+
     name = "routing-manager";
 
     prefix_ = "X_PRPL-COM_";

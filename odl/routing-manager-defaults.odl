@@ -14,4 +14,14 @@
             parameter Interface = "Device.IP.Interface.2.";
         }
     }
+    object 'Routing.Router.main.IPv4Forwarding' {
+        instance add ("cpe-default") {
+            parameter Alias = "cpe-default";
+            parameter DestIPAddress = "0.0.0.0";
+            parameter DestSubnetMask = "0.0.0.0";
+            parameter Enable = true;
+            parameter Interface = "Device.IP.Interface.2.";
+            parameter Origin = "DHCPv4";
+        }
+    }
 }

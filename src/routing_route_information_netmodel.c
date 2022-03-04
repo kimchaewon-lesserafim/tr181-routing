@@ -226,23 +226,12 @@ exit:
     return;
 }
 
-amxd_status_t routing_route_information_init(void) {
-    amxd_status_t status = amxd_status_unknown_error;
-    int ret = 1;
-
-    ret = netmodel_initialize();
-    when_false_trace(ret == 1, exit, ERROR, "Failed to init netmodel");
-
+void routing_route_information_init(void) {
     subscribe_all_interfaces_netmodel(true);
-
-    status = amxd_status_ok;
-exit:
-    return status;
 }
 
 void routing_route_information_cleanup(void) {
     subscribe_all_interfaces_netmodel(false);
-    netmodel_cleanup();
 }
 
 void _route_information_interface_added(UNUSED const char* const event_name,
@@ -261,7 +250,9 @@ void _route_information_interface_added(UNUSED const char* const event_name,
     intf_instance = amxd_object_get_instance(intf_object, NULL, instance_index);
     when_null(intf_instance, exit);
 
-    (void) create_intf_info(intf_instance);
+    if(intf_instance->priv == NULL) {
+        (void) create_intf_info(intf_instance);
+    }
 exit:
     return;
 }

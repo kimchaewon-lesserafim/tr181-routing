@@ -62,6 +62,7 @@
 #include "ipvx_routes.h"
 #include "routing_manager.h"
 #include "netdev_integration.h"
+#include "routing_ipvforwarding.h"
 #include <debug/sahtrace.h>
 
 #include <stddef.h>
@@ -109,6 +110,21 @@ rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* ro
 exit:
     amxc_var_clean(&query);
     return rc;
+}
+
+bool ipvx_routes_table_contains_object(amxc_htable_t* lut, amxd_object_t* obj) {
+    bool found_obj = false;
+
+    amxc_htable_for_each(iter, lut) {
+        table_entry_t* entry = amxc_container_of(iter, table_entry_t, it);
+
+        if((NULL != entry) && (obj == entry->instance)) {
+            found_obj = true;
+            break;
+        }
+    }
+
+    return found_obj;
 }
 
 rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manager,
@@ -197,6 +213,7 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
     when_null(netdev_route, exit);
     when_null(mgr, exit);
     when_false((amxd_status_ok == netdev_parameters_transform(netdev_route, &route, config)), exit);
+
     interface = netdev_get_interface_from_path(key);
     if(NULL != interface) {
         amxc_var_add_key(cstring_t, route, "Interface", interface);

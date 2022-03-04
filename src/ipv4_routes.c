@@ -62,6 +62,7 @@
 #include "ipv4_routes.h"
 #include "routing_manager.h"
 #include "ipvx_routes.h"
+#include "routing_ipvforwarding_info.h"
 
 #include <debug/sahtrace.h>
 #include <amxc/amxc.h>
@@ -105,7 +106,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
 static amxd_status_t tr181_mapper(amxc_var_t* forwarding_params);
 static const char* forwarding_param_to_str(int param);
 static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint8_t bit_length);
-static amxd_object_t* find_ipv4_route(amxc_var_t* params);
+static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params);
 
 static netdev_transform_t mapping[Forwarding_Nr_] = {
     [Forwarding_StaticRoute] = {"Protocol", static_route_param},
@@ -147,7 +148,6 @@ rmi_return_code_t ipv4_routes_remove_route(ipv4_routes_t* self,
                                            const amxc_var_t* const data) {
     return route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
 }
-
 
 rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self) {
     return NULL == self ? rmi_error : ipvx_routes_initial_route_population(&self->route_event_manager,
@@ -262,7 +262,7 @@ static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint
     return rmi_ok;
 }
 
-static amxd_object_t* find_ipv4_route(amxc_var_t* params) {
+static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxd_object_t* route = NULL;
     amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv4Forwarding.");
     amxp_expr_t expression;
@@ -273,15 +273,19 @@ static amxd_object_t* find_ipv4_route(amxc_var_t* params) {
     when_null(params, exit);
     when_null(instances, exit);
     amxc_string_setf(&filter,
-                     "Interface==\"%s\" && DestIPAddress==\"%s\" && DestSubnetMask==\"%s\" && GatewayIPAddress==\"%s\"",
-                     GETP_CHAR(params, "Interface"),
+                     "DestIPAddress==\"%s\" && DestSubnetMask==\"%s\" && GatewayIPAddress==\"%s\"",
                      GETP_CHAR(params, "DestIPAddress"),
                      GETP_CHAR(params, "DestSubnetMask"),
                      GETP_CHAR(params, "GatewayIPAddress"));
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
+    while(route != NULL) {
+        if(ipvx_routes_table_contains_object(lut, route) == false) {
+            break;
+        }
+        route = amxd_object_find_next_instance(route, &expression);
+    }
     amxp_expr_clean(&expression);
-
 exit:
     amxc_string_clean(&filter);
     return route;

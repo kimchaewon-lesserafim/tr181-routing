@@ -61,6 +61,7 @@
 #include "common.h"
 #include "dm_interface.h"
 #include "routing_manager.h"
+#include "routing_ipvforwarding_info.h"
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -76,7 +77,7 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
                                                       amxd_object_t** instance) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* root = NULL;
-    router_forwarding_info_t* info = NULL;
+    route_forwarding_info_t* info = NULL;
 
     when_null(base_object, exit);
 
@@ -86,12 +87,9 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
     rc = amxd_object_add_instance(instance, root, NULL, 0, ivpx_route_data);
     when_false(amxd_status_ok == rc, exit)
 
-    info = (router_forwarding_info_t*) calloc(1, sizeof(router_forwarding_info_t));
-    when_null_trace(info, exit, ERROR, "Failed to calloc memory");
-    (*instance)->priv = info;
+    route_forwarding_info_create(*instance);
+    info = (route_forwarding_info_t*) (*instance)->priv;
     info->added_by_netdev = true;
-    info->changed_by_netdev = false;
-    info->removed_by_netdev = false;
 
     amxd_object_emit_add_inst(*instance);
 exit:
@@ -99,13 +97,13 @@ exit:
 }
 
 void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance) {
-    router_forwarding_info_t* info = NULL;
+    route_forwarding_info_t* info = NULL;
 
     when_null(instance, exit);
     when_null(*instance, exit);
-    when_null_trace((*instance)->priv, exit, ERROR, "Failed to get the router_forwarding_info_t struct");
+    info = (route_forwarding_info_t*) (*instance)->priv;
+    when_null_trace(info, exit, ERROR, "Private data should never be NULL, netdev otherwise would not change this instance");
 
-    info = (router_forwarding_info_t*) (*instance)->priv;
     info->removed_by_netdev = true;
 
     amxd_object_emit_del_inst(*instance);
@@ -125,7 +123,6 @@ amxd_status_t dm_interface_add_router(const char* name) {
     when_false(amxd_status_ok == rc, exit)
 
     amxd_object_emit_add_inst(instance);
-
 exit:
     return rc;
 }

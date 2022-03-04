@@ -345,7 +345,6 @@ static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint
 
     when_null(trans, exit);
     when_str_empty(binval, exit);
-
     raoption_parse(&ret_values, HEADER_OPTION_PREFIX_INFORMATION, binval);
 
     prefix = GET_CHAR(&ret_values, "Prefix");

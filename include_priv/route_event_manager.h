@@ -77,12 +77,17 @@ extern "C" {
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-typedef amxd_object_t* (* route_finder_t)(amxc_var_t* parameters);
+typedef amxd_object_t* (* route_finder_t)(amxc_htable_t* lut, amxc_var_t* parameters);
 
 typedef struct {
     amxc_htable_t* route_lut;
     route_finder_t finder;
 } route_event_manager_t;
+
+typedef struct {
+    amxd_object_t* instance;
+    amxc_htable_it_t it;
+} table_entry_t;
 
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
                                                               const char* base_object,

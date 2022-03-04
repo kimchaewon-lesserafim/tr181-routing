@@ -66,6 +66,7 @@
 #include "ipv6_routes.h"
 #include "ipvx_routes.h"
 #include "routing_manager.h"
+#include "routing_ipvforwarding_info.h"
 
 #include <debug/sahtrace.h>
 
@@ -82,13 +83,15 @@ typedef enum {
     Forwarding_DestIPPrefix,
     Forwarding_ForwardingMetric,
     Forwarding_Origin,
+    Forwarding_NextHop,
     Forwarding_Nr_
 } forwarding_param_t;
 
 static const char* forwarding_param_str[Forwarding_Nr_] = {
     "DestIPPrefix",
     "ForwardingMetric",
-    "Origin"
+    "Origin",
+    "NextHop"
 };
 
 static const char* forwarding_param_to_str(int param);
@@ -96,16 +99,16 @@ static amxd_status_t protocol_to_origin(int param,
                                         const amxc_var_t* const netdev_params,
                                         amxc_var_t* forwarding_params,
                                         const ipvx_routes_config_t* config);
-static amxd_object_t* find_ipv6_route(amxc_var_t* params);
+static amxd_object_t* find_ipv6_route(amxc_htable_t* lut, amxc_var_t* params);
 static amxd_status_t dest_ip_prefix_param(int param,
                                           const amxc_var_t* const netdev_params,
                                           amxc_var_t* forwarding_params,
                                           const ipvx_routes_config_t* config);
-
 static netdev_transform_t mapping[Forwarding_Nr_] = {
     [Forwarding_DestIPPrefix] = {"Dst", dest_ip_prefix_param},
     [Forwarding_ForwardingMetric] = {"Priority", copy_parameter},
     [Forwarding_Origin] = {"Protocol", protocol_to_origin},
+    [Forwarding_NextHop] = {"Gateway", copy_parameter},
 };
 
 
@@ -174,14 +177,14 @@ static amxd_status_t protocol_to_origin(int param,
     when_null(protocol, exit);
 
     /**
-     * For the moment redirect all to Static.
+     * For the moment redirect all to Automatic.
      * From NetDev IPv6Route:
-     * string Protocol; //redirect kernel boot static | user defined from NetDev.ConversionTable.Protocol
+     * string Protocol; //redirect kernel boot automatic | user defined from NetDev.ConversionTable.Protocol
      **/
     if(NULL != amxc_var_add_key(cstring_t,
                                 forwarding_params,
                                 forwarding_param_to_str(param),
-                                "Static")) {
+                                "Automatic")) {
         rc = amxd_status_ok;
     }
 
@@ -195,7 +198,7 @@ static const char* forwarding_param_to_str(int param) {
            ? forwarding_param_str[param] : NULL;
 }
 
-static amxd_object_t* find_ipv6_route(amxc_var_t* params) {
+static amxd_object_t* find_ipv6_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxd_object_t* route = NULL;
     amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv6Forwarding.");
     amxp_expr_t expression;
@@ -206,13 +209,18 @@ static amxd_object_t* find_ipv6_route(amxc_var_t* params) {
     when_null(params, exit);
     when_null(instances, exit);
     amxc_string_setf(&filter,
-                     "Interface==\"%s\" && DestIPPrefix==\"%s\"",
-                     GETP_CHAR(params, "Interface"),
-                     GETP_CHAR(params, "DestIPPrefix"));
+                     "DestIPPrefix==\"%s\" && NextHop==\"%s\"",
+                     GETP_CHAR(params, "DestIPPrefix"),
+                     GETP_CHAR(params, "NextHop"));
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
+    while(route != NULL) {
+        if(ipvx_routes_table_contains_object(lut, route) == false) {
+            break;
+        }
+        route = amxd_object_find_next_instance(route, &expression);
+    }
     amxp_expr_clean(&expression);
-
 exit:
     amxc_string_clean(&filter);
     return route;
@@ -241,7 +249,7 @@ static amxd_status_t dest_ip_prefix_param(int param,
     dst_length = amxc_var_dyncast(uint8_t, dst_length_var);
 
     amxc_string_setf(&dst, "%s/%d", GET_CHAR(netdev_params, config->mapping[param].netdev_param), dst_length);
-    amxc_var_set(cstring_t, dest_ip_prefix_to_add, amxc_string_get(&dst, 0));
+    amxc_var_set_cstring_t(dest_ip_prefix_to_add, amxc_string_get(&dst, 0));
     if(0 == amxc_var_set_key(forwarding_params,
                              config->to_str(param),
                              dest_ip_prefix_to_add,

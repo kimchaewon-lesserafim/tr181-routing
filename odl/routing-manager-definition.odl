@@ -215,7 +215,7 @@
                  *
                  * @version 1.0
                  */
-                bool StaticRoute = true;
+                %read-only bool StaticRoute = false;
                 
                 /**
                  * [IPv4Address] Destination IPv4 address. An empty string indicates no destination address is 
@@ -228,7 +228,7 @@
                  */
                 %persistent string DestIPAddress {
                     on action validate call check_maximum_length 15;
-                    default "";
+                    on action validate call is_valid_ipv4;
                 }
                 
                 /**
@@ -245,7 +245,7 @@
                  */
                 %persistent string DestSubnetMask {
                     on action validate call check_maximum_length 15;
-                    default "";
+                    on action validate call is_valid_ipv4;
                 }
                 
                 /*
@@ -275,7 +275,7 @@
                  */
                 %persistent string GatewayIPAddress {
                     on action validate call check_maximum_length 15;
-                    default "";
+                    on action validate call is_valid_ipv4;
                 }
                 
                 /**
@@ -359,7 +359,7 @@
             %persistent object IPv6Forwarding[] {
                 counted with IPv6ForwardingNumberOfEntries;
                 on action destroy call route_forwarding_deleted_ipvx_route;
-
+                
                 /**
                  * Enables or disables the forwarding entry. On creation, an entry is disabled by default.
                  *
@@ -447,7 +447,7 @@
                  */
                 %persistent string NextHop {
                     on action validate call check_maximum_length 45;
-                    default "";
+                    on action validate call is_valid_ipv6;
                 }
                 
                 /**
@@ -482,7 +482,7 @@
                  * @version 1.0
                  */
                 string Origin {
-                    on action validate call check_enum ["DHCPv4", "OSPF", "RA", "RIPng", "Static", "Automatic"];
+                    on action validate call check_enum ["DHCPv6", "OSPF", "RA", "RIPng", "Static", "Automatic"];
                     default "Static";
                 }
                 
@@ -725,7 +725,7 @@
                  */
                 %read-only string Prefix {
 	              on action validate call check_maximum_length 49;
-                     on action validate call is_valid_ipv6_prefix;
+                      on action validate call is_valid_ipv6_prefix;
                 }
   
                 /**
@@ -818,15 +818,19 @@
         filter 'path matches "Routing\.RouteInformation\.$" and
                     contains("parameters.Enable")';
 
-    on event "dm:object-changed" call route_manager_routing_router_enable_changed
+    on event "dm:object-changed" call routing_ipvforwarding_global_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.$" and
                     contains("parameters.Enable")';
 
-    on event "dm:object-changed" call route_manager_routing_router_forwarding_enable_changed
+    on event "dm:object-changed" call routing_ipvforwarding_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
                     contains("parameters.Enable")';
                     
-    on event "dm:instance-added" call route_manager_routing_router_forwarding_added
+    on event "dm:instance-added" call routing_ipvforwarding_added
         filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.$" and
                     contains("parameters.Enable")';
+
+    on event "dm:object-changed" call routing_ipvforwarding_changed_interface
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
+                    contains("parameters.Interface")';
 }

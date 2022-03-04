@@ -88,7 +88,7 @@ extern "C" {
 * Function Prototypes
 **********************************************************/
 
-amxd_status_t PRIVATE routing_route_information_init(void);
+void PRIVATE routing_route_information_init(void);
 
 void PRIVATE routing_route_information_cleanup(void);
 
