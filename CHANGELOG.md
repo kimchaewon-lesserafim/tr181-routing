@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.0 - 2022-03-09(08:43:07 +0000)
+
+### New
+
+- [TR-181][Routing] allow router advertisement message
+
 ## Release v1.3.0 - 2022-03-04(09:56:02 +0000)
 
 ### New
