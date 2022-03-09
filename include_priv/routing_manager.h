@@ -74,6 +74,7 @@ extern "C" {
 
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
 #include <debug/sahtrace.h>
 
@@ -95,6 +96,7 @@ typedef struct {
     amxo_parser_t* parser;
     amxb_bus_ctx_t* context;
     amxc_string_t prefix;
+    amxm_shared_object_t* so;
 } routing_manager_app_t;
 
 #define ROUTER_STATUS_ERROR -1

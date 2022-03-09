@@ -661,6 +661,9 @@
                 on action destroy call route_information_deleted;
                 counted with InterfaceSettingNumberOfEntries;
                 
+                %protected %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
                 /**
                  * Indicates the status of the forwarding entry. Enumeration of:
                  *
@@ -801,6 +804,21 @@
                 }
             }
         }    
+        /**
+        * Comma-separated list of modules that can be configured in FWController.
+        *
+        * @version 1.0
+        */
+        %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
+
+        /**
+        * This module will be loaded. Must be listed in SupportedFWControllers.
+        *
+        * @version 1.0
+        */
+        %persistent %protected string FWController = "mod-fw-amx" {
+            on action validate call check_is_in "Routing.SupportedFWControllers";
+        }
     }
 }
 

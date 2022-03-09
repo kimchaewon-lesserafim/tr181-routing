@@ -88,6 +88,9 @@
 static routing_manager_t routing_manager;
 static routing_manager_app_t app;
 
+static amxc_var_t* get_config(void);
+static void load_fw_module(void);
+static void unload_fw_module(void);
 static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser);
 static const char* routing_get_route_ctrl(amxd_object_t* routing);
 
@@ -146,6 +149,14 @@ const cstring_t routing_manager_get_prefix(void) {
     return amxc_string_get(&app.prefix, 0);
 }
 
+static amxc_var_t* get_config(void) {
+    amxc_var_t* config = NULL;
+    if(app.parser != NULL) {
+        config = &(app.parser->config);
+    }
+    return config;
+}
+
 cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
     cstring_t ret = NULL;
     amxc_string_t prefix_with_value;
@@ -161,6 +172,35 @@ exit:
     return ret;
 }
 
+static void load_fw_module(void) {
+    amxc_string_t mod_path;
+    int ret = -1;
+    amxd_object_t* router_obj = NULL;
+    const char* module = NULL;
+    const char* dir = GETP_CHAR(get_config(), "modules.fw-directory");
+
+    amxc_string_init(&mod_path, 0);
+
+    when_str_empty_trace(dir, exit, ERROR, "Could not find the fw module path");
+    router_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.");
+    when_null_trace(router_obj, exit, ERROR, "Failed to get the router object");
+    module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(router_obj, "FWController"));
+    when_str_empty_trace(module, exit, ERROR, "Could not find the fw module name");
+
+    amxc_string_setf(&mod_path, "%s/%s.so", dir, module);
+    ret = amxm_so_open(&app.so, "fw", amxc_string_get(&mod_path, 0));
+    if(ret != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to load module[%s]", amxc_string_get(&mod_path, 0));
+    }
+exit:
+    amxc_string_clean(&mod_path);
+}
+
+static void unload_fw_module(void) {
+    app.so = NULL;
+    amxm_close_all();
+}
+
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
     const cstring_t prefix = NULL;
@@ -173,6 +213,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         amxc_string_init(&app.prefix, 0);
 
         when_false_trace(netmodel_initialize() == 1, exit, ERROR, "Failed to init netmodel");
+        load_fw_module();
         netdev_integration_init();
         routing_dm_mngr_init();
         if(routing_manager_init() != 0) {
@@ -193,8 +234,8 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         app.dm = NULL;
         amxc_string_clean(&app.prefix);
 
+        unload_fw_module();
         netmodel_cleanup();
-
         break;
     }
     retval = 0;

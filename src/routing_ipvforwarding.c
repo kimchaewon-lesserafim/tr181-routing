@@ -444,10 +444,15 @@ exit:
 }
 
 void routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj) {
-    when_null_trace(obj, exit, ERROR, "failed to get the obj");
+    route_forwarding_info_t* info = NULL;
 
+    when_null_trace(obj, exit, ERROR, "failed to get the obj");
     routing_ipvforwarding_set_status(obj, ROUTER_STATUS_ERROR);
-    route_forwarding_info_clear_content((route_forwarding_info_t*) obj->priv);
+
+    info = (route_forwarding_info_t*) obj->priv;
+    when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    free(info->last_set_gateway);
+    info->last_set_gateway = NULL;
 exit:
     return;
 }
@@ -616,7 +621,9 @@ static void update_is_static_route_param(amxd_object_t* instance) {
             SAH_TRACEZ_ERROR(ME, "Failed to change the StaticRoute value");
         }
         amxd_trans_clean(&trans);
+        amxd_object_set_attr(instance, amxd_oattr_persistent, is_static);
     }
+
 exit:
     free(new_origin_value);
 }

@@ -113,6 +113,8 @@ static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec);
 static void timeout_cb(amxp_timer_t* timer, void* priv);
 static amxd_status_t clear_intf_parameters(amxd_object_t* obj);
 static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj);
+static void firewall_open(intf_info_t* intf);
+static void firewall_close(intf_info_t* intf);
 
 /**********************************************************
 * Functions
@@ -558,6 +560,8 @@ amxd_status_t open_socket(intf_info_t* intf) {
 
     SAH_TRACEZ_INFO(ME, "Successfully opened a socket for intferface: %s", intf->intf_name);
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_FORWARD);
+
+    firewall_open(intf);
     status = amxd_status_ok;
 exit:
     if(status != amxd_status_ok) {
@@ -584,6 +588,7 @@ amxd_status_t close_socket(intf_info_t* intf) {
         when_false_trace((ret == 0), exit, ERROR, "Failed to stop the timer");
         amxp_timer_delete(&intf->timer);
     }
+    firewall_close(intf);
 
     status = clear_intf_parameters(intf->obj);
     when_failed_trace(status, exit, ERROR, "Failed to remove ra information from dm");
@@ -602,6 +607,72 @@ exit:
         set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_ERROR);
     }
     return status;
+}
+
+static void firewall_open(intf_info_t* intf) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    int ret_val = -1;
+    amxc_string_t alias_name;
+    cstring_t alias = NULL;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_string_init(&alias_name, 0);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    when_null_trace(intf, exit, ERROR, "Interface info does not exist");
+    when_null_trace(intf->obj, exit, ERROR, "Interface object could not be found");
+    when_str_empty_trace(intf->intf_path, exit, ERROR, "Object does no have a valid interface path");
+    when_false_trace(intf->fw_id == NULL, exit, ERROR, "fw id is not empty -> close/clear it first");
+
+    alias = amxd_object_get_value(cstring_t, intf->obj, "Alias", NULL);
+    when_null_trace(alias, exit, ERROR, "Failed to get the alias parameter");
+    ret_val = amxc_string_setf(&alias_name, "ra_%s", alias);
+    when_false_trace(ret_val == 0, exit, ERROR, "failed to make an ra alias");
+
+    amxc_var_add_key(cstring_t, &args, "id", amxc_string_get(&alias_name, 0));
+    amxc_var_add_key(bool, &args, "enable", true);
+    amxc_var_add_key(uint32_t, &args, "icmp_type", 134);
+    amxc_var_add_key(cstring_t, &args, "interface", intf->intf_path);
+    amxc_var_add_key(uint32_t, &args, "ipversion", 6);
+    amxc_var_add_key(cstring_t, &args, "protocol", "58");
+
+    ret_val = amxm_execute_function("fw", "fw", "set_service", &args, &ret);
+    when_false_trace(ret_val == 0, exit, ERROR, "failed to execute the set_service method of the fw module");
+    intf->fw_id = amxc_string_take_buffer(&alias_name);
+    SAH_TRACEZ_INFO(ME, "Successfully requested the firewall to allow router advertisement messages");
+exit:
+    free(alias);
+    amxc_string_clean(&alias_name);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&args);
+}
+
+static void firewall_close(intf_info_t* intf) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    int ret_val = -1;
+    amxc_var_t* subvar = NULL;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    when_null_trace(intf, exit, ERROR, "Interface info does not exist");
+    when_str_empty_trace(intf->fw_id, exit, ERROR, "No firewall id was found");
+
+    subvar = amxc_var_add_new_key(&args, "id");
+    amxc_var_push(cstring_t, subvar, intf->fw_id);
+    intf->fw_id = NULL;
+
+    ret_val = amxm_execute_function("fw", "fw", "delete_service", &args, &ret);
+    when_false_trace(ret_val == 0, exit, ERROR, "failed to execute the delete_service method of the fw module");
+
+    SAH_TRACEZ_INFO(ME, "Successfully disabled the previous firewall request");
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
 amxd_status_t _last_advertisement_onread(amxd_object_t* const object,

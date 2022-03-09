@@ -89,6 +89,7 @@ typedef struct intf_info {
     int socket_fd;
     amxp_timer_t* timer;
     amxc_ts_t* ts_last_message;
+    cstring_t fw_id;
 } intf_info_t;
 
 #define ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT -2

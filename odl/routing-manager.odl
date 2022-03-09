@@ -6,6 +6,11 @@
     prefix_ = "X_PRPL-COM_";
 
     import-dbg = true;
+
+    modules = {
+        fw-directory = "/usr/lib/amx/modules"
+    };
+
     // SAHTRACE
     sahtrace = {
         type = "syslog",
