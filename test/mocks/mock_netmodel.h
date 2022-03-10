@@ -64,8 +64,6 @@
 #include "common.h"
 #include "netmodel/client.h"
 
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path);
-
 bool __wrap_netmodel_initialize(void);
 
 void __wrap_netmodel_cleanup(void);
@@ -77,6 +75,17 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               const char* traverse,
                                                               amxp_slot_fn_t handler,
                                                               void* userdata);
+
+netmodel_query_t* __wrap_netmodel_openQuery_getDHCPOption(const char* intf,
+                                                          const char* subscriber,
+                                                          const char* type,
+                                                          uint16_t tag,
+                                                          const char* traverse,
+                                                          netmodel_callback_t handler,
+                                                          void* userdata);
+
+void trigger_getDHCPOption_callback(amxc_var_t* data);
+void trigger_getFirstParameter_callback(amxc_var_t* data);
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 

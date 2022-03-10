@@ -78,6 +78,8 @@
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
 
+#include "../mocks/common_functions.h"
+
 #include "routing_manager.h"
 #include "test_utils.h"
 
@@ -94,12 +96,12 @@ int test_routing_manager_setup(UNUSED void** state) {
 
     assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_init(&parser), 0);
+    resolver_add_all_functions(&parser);
 
     assert_int_equal(amxp_signal_new(NULL, &signal, strsignal(SIGCHLD)), 0);
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
-
 
     rc = amxo_parser_parse_file(&parser, odl_defs, root_obj);
 

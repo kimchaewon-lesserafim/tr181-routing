@@ -67,18 +67,10 @@
 #include <stdio.h>
 #include <string.h>
 
-static amxb_bus_ctx_t ip_ctx;
 static amxp_slot_fn_t openQuery_isUp_callback;
-
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path) {
-    amxb_bus_ctx_t* ret_ctx = NULL;
-
-    if(strncmp(path, "Device.IP.Interface.", 20) == 0) {
-        ret_ctx = &ip_ctx;
-    }
-
-    return ret_ctx;
-}
+static amxp_slot_fn_t getDHCPOption_callback;
+static void* getFirstParameter_userdata;
+static void* getDHCPOption_userdata;
 
 bool __wrap_netmodel_initialize(void) {
     return true;
@@ -94,7 +86,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               UNUSED const char* flag,
                                                               const char* traverse,
                                                               amxp_slot_fn_t handler,
-                                                              UNUSED void* userdata) {
+                                                              void* userdata) {
     assert_non_null(traverse);
     assert_non_null(handler);
     assert_non_null(name);
@@ -102,9 +94,42 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
     assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
 
     openQuery_isUp_callback = handler;
+    getFirstParameter_userdata = userdata;
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
     return q;
+}
+
+void trigger_getFirstParameter_callback(amxc_var_t* data) {
+    assert_non_null(openQuery_isUp_callback);
+    assert_non_null(getFirstParameter_userdata);
+    openQuery_isUp_callback(NULL, data, getFirstParameter_userdata);
+}
+
+netmodel_query_t* __wrap_netmodel_openQuery_getDHCPOption(const char* intf,
+                                                          const char* subscriber,
+                                                          const char* type,
+                                                          UNUSED uint16_t tag,
+                                                          const char* traverse,
+                                                          netmodel_callback_t handler,
+                                                          void* userdata) {
+    assert_true(strstr(intf, "IP.Interface") != NULL);
+    assert_true(strcmp(subscriber, "routing-manager") == 0);
+    assert_non_null(type);
+    assert_non_null(traverse);
+
+    getDHCPOption_callback = handler;
+    getDHCPOption_userdata = userdata;
+
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+    return q;
+}
+
+void trigger_getDHCPOption_callback(amxc_var_t* data) {
+    assert_non_null(getDHCPOption_callback);
+    assert_non_null(getDHCPOption_userdata);
+
+    getDHCPOption_callback(NULL, data, getDHCPOption_userdata);
 }
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
@@ -114,5 +139,3 @@ void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
 amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void) {
     return openQuery_isUp_callback;
 }
-
-
