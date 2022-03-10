@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.1 - 2022-03-10(09:06:51 +0000)
+
+### Other
+
+- [TR181][Routing] add unit test for the ipvforwarding obj
+
 ## Release v1.4.0 - 2022-03-09(08:43:07 +0000)
 
 ### New
