@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.2 - 2022-03-15(16:20:37 +0000)
+
+### Other
+
+- [TR181][Routing] add unit tests that override some of the stand alone tests
+
 ## Release v1.4.1 - 2022-03-10(09:06:51 +0000)
 
 ### Other

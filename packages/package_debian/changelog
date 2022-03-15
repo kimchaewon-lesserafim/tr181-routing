@@ -1,3 +1,9 @@
+routing-manager (1.4.2) unstable; urgency=medium
+
+  * [TR181][Routing] add unit tests that override some of the stand alone tests
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 15 Mar 2022 16:20:37 +0000
+
 routing-manager (1.4.1) unstable; urgency=medium
 
   * [TR181][Routing] add unit test for the ipvforwarding obj
