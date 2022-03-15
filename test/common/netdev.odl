@@ -1,0 +1,68 @@
+object NetDev {
+    object Link[] {
+        string Name;
+
+        object IPv4Route[] {
+            uint8 DstLen;
+            string Table="main";
+            string Protocol="boot";
+            string Scope="global";
+            string Type="unicast";
+            string Dst;
+            int32 Priority;
+            string Gateway;
+            string PrefSrc;
+            uint32 MTU;
+            uint32 AdvMSS;
+            uint32 HopLimit;
+        }
+        object IPv6Route[] {
+            uint8 DstLen;
+            string Table="main";
+            string Protocol="boot";
+            string Scope="global";
+            string Type="unicast";
+            string Dst;
+            int32 Priority;
+            string Gateway;
+            string PrefSrc;
+            uint32 MTU;
+            uint32 AdvMSS;
+            uint32 HopLimit;
+        }
+    }
+}
+
+%populate {
+    object NetDev.Link {
+        instance add("eth0") {
+            parameter Name = "eth0";
+
+            object IPv4Route {
+                instance add("NetdevOnStartupTest1") {
+                    parameter Dst = "192.168.10.0";
+                    parameter DstLen = 24;
+                }
+                instance add("NetdevOnStartupTest2") {
+                    parameter Dst = "192.168.11.0";
+                    parameter DstLen = 24;
+                    parameter Gateway = "192.168.10.1";
+                }
+            }
+            object IPv6Route {
+                instance add("NetdevOnStartupTest3") {
+                    parameter Dst = "fe81::";
+                    parameter DstLen = 64;
+                }
+                instance add("NetdevOnStartupTest4") {
+                    parameter Dst = "fe82::";
+                    parameter DstLen = 128;
+                    parameter Gateway = "fe80::";
+                }
+            }
+        }
+        instance add("eth1") {
+            parameter Name = "eth1";
+        }
+    }
+}

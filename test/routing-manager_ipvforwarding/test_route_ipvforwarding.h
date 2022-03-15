@@ -67,5 +67,10 @@ void test_static_ipv4_ipvforwarding_route(void** state);
 void test_static_ipv6_ipvforwarding_route(void** state);
 void test_enable_trigger(void** state);
 
+void test_add_startup_ipv4_route_netdev(void** state);
+void test_add_startup_ipv6_route_netdev(void** state);
+void test_add_remove_ipv4_route_netdev(void** state);
+void test_add_remove_ipv6_route_netdev(void** state);
+
 #endif // __TEST_ROUTE_IPVFORWARDING_H__
 

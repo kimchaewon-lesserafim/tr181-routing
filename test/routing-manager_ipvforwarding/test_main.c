@@ -73,6 +73,10 @@ int main(void) {
         cmocka_unit_test(test_static_ipv4_ipvforwarding_route),
         cmocka_unit_test(test_static_ipv6_ipvforwarding_route),
         cmocka_unit_test(test_enable_trigger),
+        cmocka_unit_test(test_add_startup_ipv4_route_netdev),
+        cmocka_unit_test(test_add_startup_ipv6_route_netdev),
+        cmocka_unit_test(test_add_remove_ipv4_route_netdev),
+        cmocka_unit_test(test_add_remove_ipv6_route_netdev),
     };
     return cmocka_run_group_tests(tests, test_routing_manager_setup, test_routing_manager_teardown);
 }

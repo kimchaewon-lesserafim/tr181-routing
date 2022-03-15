@@ -79,6 +79,7 @@
 #include <amxo/amxo_save.h>
 
 #include "../mocks/common_functions.h"
+#include "../mocks/mock.h"
 
 #include "routing_manager.h"
 #include "test_utils.h"
@@ -87,7 +88,6 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 
 static const char* odl_defs = "../test_utils/routing-manager_test.odl";
-
 
 int test_routing_manager_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
@@ -103,12 +103,12 @@ int test_routing_manager_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
-    rc = amxo_parser_parse_file(&parser, odl_defs, root_obj);
+    test_init_dummy_dm(&dm, &parser);
 
+    rc = amxo_parser_parse_file(&parser, odl_defs, root_obj);
     if(amxd_status_ok != rc) {
         printf("Parsing Error: %s\n", amxo_parser_get_message(&parser));
     }
-
     _routing_manager_main(0, &dm, &parser);
 
     test_handle_events();
@@ -117,7 +117,9 @@ int test_routing_manager_setup(UNUSED void** state) {
 }
 
 int test_routing_manager_teardown(UNUSED void** state) {
+
     _routing_manager_main(1, &dm, &parser);
+    test_clean_dummy_dm();
     amxo_parser_clean(&parser);
     amxd_dm_clean(&dm);
     return 0;

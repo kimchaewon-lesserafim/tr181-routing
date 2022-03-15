@@ -80,10 +80,9 @@ int __wrap_amxo_connection_add(amxo_parser_t* parser,
                                int fd,
                                amxo_fd_read_t reader,
                                UNUSED const char* uri,
-                               amxo_con_type_t type,
+                               UNUSED amxo_con_type_t type,
                                void* priv) {
     assert_true(fd != -1);
-    assert_true(type == AMXO_CUSTOM);
     assert_non_null(reader);
     assert_non_null(parser);
     assert_non_null(priv);

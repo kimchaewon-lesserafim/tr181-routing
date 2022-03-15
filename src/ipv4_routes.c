@@ -221,7 +221,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
     when_null(item, exit);
 
 
-    when_false((0 == bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), amxc_var_constcast(int8_t, item))),
+    when_false((0 == bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), amxc_var_dyncast(uint8_t, item))),
                exit);
 
     if(NULL != amxc_var_add_key(cstring_t,

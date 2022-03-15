@@ -155,6 +155,7 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
                                                     ipvx_forwarding);
 
 exit:
+    amxc_var_delete(&ipvx_forwarding);
     return rc;
 }
 

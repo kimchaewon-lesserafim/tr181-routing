@@ -72,6 +72,46 @@
 
 #include "../mocks/mock_netmodel.h"
 
+static void netdev_add_new_route(const cstring_t interface, const cstring_t Dst, const cstring_t gw, uint8_t dst_len, const cstring_t on_object) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxc_var_t data_cb;
+    amxc_var_t ret;
+    amxc_string_t path;
+
+    bus_ctx = amxb_be_who_has("NetDev.");
+    amxc_string_init(&path, 0);
+
+    amxc_var_init(&data_cb);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&data_cb, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data_cb, "Dst", Dst);
+    amxc_var_add_key(cstring_t, &data_cb, "Gateway", gw);
+    amxc_var_add_key(uint8_t, &data_cb, "DstLen", dst_len);
+
+    amxc_string_setf(&path, "NetDev.Link.[Name == '%s'].%s.", interface, on_object);
+    assert_true(amxb_add(bus_ctx, amxc_string_get(&path, 0), 0, NULL, &data_cb, &ret, 3) == AMXB_STATUS_OK);
+
+    amxc_string_clean(&path);
+    amxc_var_clean(&data_cb);
+    amxc_var_clean(&ret);
+}
+
+static void netdev_del_route(const cstring_t interface, const cstring_t on_object, int index) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxc_var_t ret;
+    amxc_string_t path;
+
+    bus_ctx = amxb_be_who_has("NetDev.");
+    amxc_string_init(&path, 0);
+    amxc_var_init(&ret);
+
+    amxc_string_setf(&path, "NetDev.Link.[Name == '%s'].%s.", interface, on_object);
+    assert_true(amxb_del(bus_ctx, amxc_string_get(&path, 0), index, NULL, &ret, 3) == AMXB_STATUS_OK);
+
+    amxc_string_clean(&path);
+    amxc_var_clean(&ret);
+}
+
 static void set_ip_route_enable(amxd_object_t* route_inst, bool enable) {
     amxd_trans_t trans;
     amxd_dm_t* dm = NULL;
@@ -406,4 +446,161 @@ void test_enable_trigger(UNUSED void** state) {
     test_handle_events();
 
     amxc_var_clean(&data_cb);
+}
+
+void test_add_startup_ipv4_route_netdev(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* ip_route = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+    dm = test_get_dm();
+
+    //Check if netdev objects are made on start
+    ip_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth0'].IPv4Route.[Dst == '192.168.10.0' && DstLen == 24 && Gateway == '']");
+    assert_non_null(ip_route); // This object will be made by the netdev.odl file
+    ip_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth0'].IPv4Route.[Dst == '192.168.11.0' && DstLen == 24 && Gateway == '192.168.10.1']");
+    assert_non_null(ip_route); // This object will be made by the netdev.odl file
+
+    //Check if the first object is copied
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[DestIPAddress == '192.168.10.0']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "GatewayIPAddress"), "");
+    assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.255.0");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    amxc_var_clean(&params);
+
+
+    //Check if the second object is copied
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[DestIPAddress == '192.168.11.0']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "GatewayIPAddress"), "192.168.10.1");
+    assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.255.0");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    amxc_var_clean(&params);
+}
+
+void test_add_startup_ipv6_route_netdev(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* ip_route = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+    dm = test_get_dm();
+
+    //Check if netdev objects are made on start
+    ip_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth0'].IPv6Route.[Dst == 'fe81::' && DstLen == 64 && Gateway == '']");
+    assert_non_null(ip_route); // This object will be made by the netdev.odl file
+    ip_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth0'].IPv6Route.[Dst == 'fe82::' && DstLen == 128 && Gateway == 'fe80::']");
+    assert_non_null(ip_route); // This object will be made by the netdev.odl file
+
+    //Check if the first object is copied
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[DestIPPrefix == 'fe81::/64']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "NextHop"), "");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    amxc_var_clean(&params);
+
+
+    //Check if the first object is copied
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[DestIPPrefix == 'fe82::/128']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "NextHop"), "fe80::");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    amxc_var_clean(&params);
+}
+
+void test_add_remove_ipv4_route_netdev(UNUSED void** state) {
+    amxd_object_t* ip_route = NULL;
+    amxd_object_t* netdev_route = NULL;
+    amxd_dm_t* dm = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+    dm = test_get_dm();
+
+    //Create route using netdev
+    netdev_add_new_route("eth1", "192.168.20.0", "192.168.1.1", 16, "IPv4Route");
+    test_handle_events();
+    netdev_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth1'].IPv4Route.[Dst == '192.168.20.0' && DstLen == 16 && Gateway == '192.168.1.1']");
+    assert_non_null(netdev_route);
+
+    //Check if it is copied to routing
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[DestIPAddress == '192.168.20.0']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "GatewayIPAddress"), "192.168.1.1");
+    assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.0.0");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    //CHECK able to delete
+    netdev_del_route("eth1", "IPv4Route", netdev_route->index);
+    test_handle_events();
+
+    netdev_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth1'].IPv4Route.[Dst == '192.168.20.0' && DstLen == 16 && Gateway == '192.168.1.1']");
+    assert_null(netdev_route);
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[DestIPAddress == '192.168.20.0']");
+    assert_null(ip_route);
+
+    amxc_var_clean(&params);
+}
+
+void test_add_remove_ipv6_route_netdev(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* ip_route = NULL;
+    amxd_object_t* netdev_route = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+    dm = test_get_dm();
+
+    //Create route using netdev
+    netdev_add_new_route("eth1", "fe85::", "fe85::1", 64, "IPv6Route");
+    test_handle_events();
+    netdev_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth1'].IPv6Route.[Dst == 'fe85::' && DstLen == 64 && Gateway == 'fe85::1']");
+    assert_non_null(netdev_route);
+
+    //Check if the first object is copied
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[DestIPPrefix == 'fe85::/64']");
+    assert_non_null(ip_route);
+
+    assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_string_equal(GET_CHAR(&params, "NextHop"), "fe85::1");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
+    assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    //CHECK able to delete
+    netdev_del_route("eth1", "IPv6Route", netdev_route->index);
+    test_handle_events();
+
+    netdev_route = amxd_dm_findf(dm, "NetDev.Link.[Name == 'eth1'].IPv6Route.[Dst == 'fe85::' && DstLen == 64 && Gateway == 'fe85::1']");
+    assert_null(netdev_route);
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[DestIPPrefix == 'fe85::/64']");
+    assert_null(ip_route);
+
+    amxc_var_clean(&params);
 }
