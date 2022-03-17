@@ -41,10 +41,18 @@
         "${prefix}/usr/lib/amx/${name}",
         "${prefix}/usr/lib/amx/modules"
     ];
+
+    NetModel = "nm_iprouter";
+    nm_iprouter = {
+        InstancePath = "Routing.RouteInformation.InterfaceSetting.",
+        Tags = "iprouter",
+        InterfaceReference = "Interface"
+    };
 }
 
 import "${name}.so" as "${name}";
 import "mod-dmext.so";
+import "mod-netmodel.so" as "mod_nm";
 
 #include "mod_sahtrace.odl";
 
@@ -55,5 +63,6 @@ requires "NetModel.Intf.";
 requires "NetDev.";
 
 %define {
+    entry-point mod_nm.mod_netmodel_main;
     entry-point routing-manager.routing_manager_main;
 }
