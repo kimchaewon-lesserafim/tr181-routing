@@ -1,3 +1,9 @@
+routing-manager (1.4.3) unstable; urgency=medium
+
+  * implement iprouter client and iprouter mib
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 17 Mar 2022 09:11:27 +0000
+
 routing-manager (1.4.2) unstable; urgency=medium
 
   * [TR181][Routing] add unit tests that override some of the stand alone tests
