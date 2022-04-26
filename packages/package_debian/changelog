@@ -1,3 +1,9 @@
+routing-manager (1.4.5) unstable; urgency=medium
+
+  * [TR181][Routing]add netmodel query to first check if the ip is set
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 26 Apr 2022 13:33:13 +0000
+
 routing-manager (1.4.4) unstable; urgency=medium
 
   * [GetDebugInformation] Add data model debuginfo in component services

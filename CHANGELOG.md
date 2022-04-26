@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.5 - 2022-04-26(13:33:13 +0000)
+
+### Fixes
+
+- [TR181][Routing]add netmodel query to first check if the ip is set
+
 ## Release v1.4.4 - 2022-03-24(10:59:12 +0000)
 
 ### Changes
