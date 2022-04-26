@@ -320,7 +320,7 @@ void test_dhcp_ipvforwarding_route(UNUSED void** state) {
     assert_non_null(ip_route);
 
     amxc_var_set(cstring_t, &data_cb, "192.168.0.2");
-    trigger_getDHCPOption_callback(&data_cb);
+    trigger_getFirstParameter_callback(&data_cb);
 
     //CHECK enabled
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
@@ -334,7 +334,7 @@ void test_dhcp_ipvforwarding_route(UNUSED void** state) {
 
     //TEST DISABLE
     amxc_var_set(cstring_t, &data_cb, "");
-    trigger_getDHCPOption_callback(&data_cb);
+    trigger_getFirstParameter_callback(&data_cb);
 
     //CHECK disabled
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);

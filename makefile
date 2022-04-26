@@ -5,19 +5,6 @@ NOW = $(shell date +"%Y-%m-%d(%H:%M:%S %z)")
 # Extra destination directories
 PKGDIR = ./output/$(MACHINE)/pkg/
 
-# helper functions - used in multiple targets
-define install_to
-	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(1)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
-	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(1)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
-	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(1)/etc/amx/$(COMPONENT)/routing-manager.odl
-	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(1)$(ACLDIR)/admin/$(COMPONENT).json
-	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
-	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
-endef
-
 define create_changelog
 	@$(ECHO) "Update changelog"
 	mv CHANGELOG.md CHANGELOG.md.bak
@@ -44,11 +31,27 @@ clean:
 	$(MAKE) -C doc clean
 
 install: all
-	$(call install_to,$(DEST))
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager.odl
+	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
+	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
-	$(call install_to,$(PKGDIR))
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager.odl
+	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages

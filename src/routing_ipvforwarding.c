@@ -195,7 +195,7 @@ static void routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_
     bool success = false;
 
     if(strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) {
-        route_forwarding_info->ip_query = netmodel_openQuery_getDHCPOption(route_forwarding_info->intf_path, "routing-manager", "req", 3, netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
+        route_forwarding_info->ip_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
         success = (route_forwarding_info->ip_query != NULL);
     } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
         route_forwarding_info->intf_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "NetDevName", "netdev-up && ppp", netmodel_traverse_down, routing_ipvforwarding_ppp_intf_changed_cb, (void*) route_forwarding_info);
@@ -257,6 +257,22 @@ exit:
     return;
 }
 
+static cstring_t get_first_string_in_var(const amxc_var_t* const data) {
+    cstring_t first_string = NULL;
+    amxc_var_t string_list_var;
+
+    amxc_var_init(&string_list_var);
+
+    when_null_trace(data, exit, ERROR, "Bad input parameter to split the string");
+
+    amxc_var_convert(&string_list_var, data, AMXC_VAR_ID_CSV_STRING);
+    amxc_var_cast(&string_list_var, AMXC_VAR_ID_LIST);
+    first_string = amxc_var_dyncast(cstring_t, amxc_var_get_first(&string_list_var));
+exit:
+    amxc_var_clean(&string_list_var);
+    return first_string;
+}
+
 static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const sig_name,
                                                      const amxc_var_t* const data,
                                                      void* const priv) {
@@ -267,7 +283,7 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const si
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
     when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
 
-    default_route_gateway = amxc_var_dyncast(cstring_t, data);
+    default_route_gateway = get_first_string_in_var(data);
     (void) routing_ipvforwarding_set_gw(route_forwarding_info->obj, default_route_gateway);
     free(default_route_gateway);
 exit:

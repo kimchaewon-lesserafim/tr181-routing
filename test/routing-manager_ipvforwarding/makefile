@@ -12,7 +12,6 @@ OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP = netmodel_openQuery_getFirstParameter \
-            netmodel_openQuery_getDHCPOption \
             netmodel_cleanup \
             netmodel_initialize \
             netmodel_closeQuery \
