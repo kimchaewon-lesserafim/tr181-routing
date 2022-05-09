@@ -74,6 +74,7 @@
 #include "subscription_manager.h"
 #include "dm_interface.h"
 #include "netdev_integration.h"
+#include "netdev_interface_name.h"
 #include "routing_dm_manager.h"
 #include "routing_ipvforwarding_info.h"
 #include "routing_ipvforwarding.h"
@@ -214,7 +215,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 
         when_false_trace(netmodel_initialize() == 1, exit, ERROR, "Failed to init netmodel");
         load_fw_module();
-        netdev_integration_init();
+        netdev_interface_name_init();
         routing_dm_mngr_init();
         if(routing_manager_init() != 0) {
             routing_manager_cleanup();
@@ -227,9 +228,10 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         break;
     case AMXO_STOP:
         routing_manager_cleanup();
-        netdev_integration_cleanup();
         routing_route_information_cleanup();
         routing_ipvforwarding_cleanup();
+        netdev_interface_name_cleanup();
+
         app.parser = NULL;
         app.dm = NULL;
         amxc_string_clean(&app.prefix);
@@ -361,7 +363,10 @@ amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
     when_null(object, exit);
     info = (route_forwarding_info_t*) object->priv;
     when_null(info, exit);
-    when_false(info->removed_by_netdev == 0, exit);
+    if(info->removed_by_netdev == 1) {
+        netdev_unsubscribe_get_ip_path(object);
+        goto exit;
+    }
     when_null(info->intf_name, exit);
 
     route_event_manager_remove_object((&routing_manager.ipv4_routes.route_event_manager), object);

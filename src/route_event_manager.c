@@ -59,7 +59,7 @@
 ****************************************************************************/
 
 #include "route_event_manager.h"
-#include "netdev_integration.h"
+#include "netdev_interface_name.h"
 #include "routing_ipvforwarding_info.h"
 #include "routing_ipvforwarding.h"
 #include "common.h"
@@ -71,6 +71,7 @@
 #include <stdlib.h>
 #include <routing_manager.h>
 #include <string.h>
+#include <stdio.h>
 
 static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit);
 static rmi_return_code_t route_lut_add_item(amxc_htable_t* lut, const char* key, amxd_object_t* object);
@@ -80,26 +81,26 @@ static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
                                                               const char* base_object,
                                                               const char* netdev_path,
-                                                              amxc_var_t* forwarding_instance_data) {
-    amxd_object_t* ipvX_route = NULL;
+                                                              amxc_var_t* forwarding_instance_data,
+                                                              amxd_object_t** ret_object) {
     rmi_return_code_t return_value = rmi_error;
 
     if(amxc_htable_get(self->route_lut, netdev_path)) {
         SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", netdev_path);
         return rmi_e_duplicate;
     }
-    ipvX_route = self->finder(self->route_lut, forwarding_instance_data);
-    if(NULL != ipvX_route) {
+    *ret_object = self->finder(self->route_lut, forwarding_instance_data);
+    if(NULL != *ret_object) {
         SAH_TRACEZ_INFO(ME, "Route instance found. Link with netdev path %s", netdev_path);
     } else {
         if(dm_interface_add_ip_forwarding_instance(base_object,
                                                    forwarding_instance_data,
-                                                   &ipvX_route) != amxd_status_ok) {
+                                                   ret_object) != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to add Forwarding instance to Router");
             return rmi_error;
         }
     }
-    return_value = route_lut_add_item(self->route_lut, netdev_path, ipvX_route);
+    return_value = route_lut_add_item(self->route_lut, netdev_path, *ret_object);
 
     return return_value;
 }
@@ -107,7 +108,8 @@ rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manage
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
                                                              const char* base_object,
                                                              const amxc_var_t* const event_data,
-                                                             amxc_var_t* forwarding_instance_data) {
+                                                             amxc_var_t* forwarding_instance_data,
+                                                             amxd_object_t** ret_object) {
     amxc_string_t* netdev_path = NULL;
     rmi_return_code_t return_value = rmi_error;
 
@@ -117,7 +119,7 @@ rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager
     return_value = route_event_manager_add_forwarding_instance(self,
                                                                base_object,
                                                                amxc_string_get(netdev_path, 0),
-                                                               forwarding_instance_data);
+                                                               forwarding_instance_data, ret_object);
 
 exit:
     amxc_string_delete(&netdev_path);

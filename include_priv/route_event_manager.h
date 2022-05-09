@@ -92,12 +92,14 @@ typedef struct {
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
                                                               const char* base_object,
                                                               const char* originator_netdev_object,
-                                                              amxc_var_t* forwarding_instance_data);
+                                                              amxc_var_t* forwarding_instance_data,
+                                                              amxd_object_t** ret_object);
 
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
                                                              const char* base_object,
                                                              const amxc_var_t* const event_data,
-                                                             amxc_var_t* forwarding_instance_data);
+                                                             amxc_var_t* forwarding_instance_data,
+                                                             amxd_object_t** ret_object);
 rmi_return_code_t route_event_manager_netdev_route_event_remove(route_event_manager_t* self,
                                                                 const amxc_var_t* const data);
 rmi_return_code_t route_event_manager_init(route_event_manager_t* self);

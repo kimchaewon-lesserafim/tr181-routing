@@ -61,8 +61,8 @@
 #include "common.h"
 #include "ipvx_routes.h"
 #include "routing_manager.h"
-#include "netdev_integration.h"
 #include "routing_ipvforwarding.h"
+#include "netdev_interface_name.h"
 #include <debug/sahtrace.h>
 
 #include <stddef.h>
@@ -133,18 +133,13 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
     rmi_return_code_t rc = rmi_error;
     amxc_var_t* netdev_parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
     amxc_var_t* ipvx_forwarding = NULL;
-    const char* interface = NULL;
+    amxd_object_t* object = NULL;
 
     when_null(route_event_manager, exit);
     when_null(config, exit);
     when_null_l(netdev_parameters, exit, "parameters not available in NetDev data");
     when_false((amxd_status_ok == netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config)), exit);
 
-    interface = netdev_get_interface_from_path(GETP_CHAR(event_data, "path"));
-
-    if(NULL != interface) {
-        amxc_var_add_key(cstring_t, ipvx_forwarding, "Interface", interface);
-    }
     amxc_var_add_key(cstring_t, ipvx_forwarding, "Status", "Enabled");
     amxc_var_add_key(bool, ipvx_forwarding, "Enable", true);
     amxc_var_add_key(cstring_t, ipvx_forwarding, "Origin", "Automatic");
@@ -152,8 +147,10 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
     rc = route_event_manager_netdev_route_event_add(route_event_manager,
                                                     config->object_template,
                                                     event_data,
-                                                    ipvx_forwarding);
-
+                                                    ipvx_forwarding,
+                                                    &object);
+    when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
+    rc = netdev_set_interface_name(GETP_CHAR(event_data, "path"), object);
 exit:
     amxc_var_delete(&ipvx_forwarding);
     return rc;
@@ -203,29 +200,28 @@ exit:
     return rc;
 }
 
-
 static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
                                                       const char* key,
                                                       route_event_manager_t* mgr,
                                                       const ipvx_routes_config_t* config) {
     rmi_return_code_t rc = rmi_error;
     amxc_var_t* route = NULL;
-    const char* interface = NULL;
+    amxd_object_t* object = NULL;
+
     when_null(netdev_route, exit);
     when_null(mgr, exit);
     when_false((amxd_status_ok == netdev_parameters_transform(netdev_route, &route, config)), exit);
 
-    interface = netdev_get_interface_from_path(key);
-    if(NULL != interface) {
-        amxc_var_add_key(cstring_t, route, "Interface", interface);
-    }
     amxc_var_add_key(cstring_t, route, "Status", "Enabled");
     amxc_var_add_key(bool, route, "Enable", true);
     amxc_var_add_key(cstring_t, route, "Origin", "Automatic");
     rc = route_event_manager_add_forwarding_instance(mgr,
                                                      config->object_template,
                                                      key,
-                                                     route);
+                                                     route,
+                                                     &object);
+    when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
+    rc = netdev_set_interface_name(key, object);
 exit:
     amxc_var_delete(&route);
     return rc;

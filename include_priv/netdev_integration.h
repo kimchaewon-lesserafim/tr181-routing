@@ -68,13 +68,7 @@
 extern "C" {
 #endif
 
-void netdev_integration_init(void);
-void netdev_integration_cleanup(void);
 rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm);
-int netdev_link_from_path(const char* path);
-char* netdev_get_interface(int link);
-const char* netdev_get_interface_from_path(const char* path);
-
 
 #ifdef __cplusplus
 }
