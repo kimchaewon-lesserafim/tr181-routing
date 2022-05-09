@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.0 - 2022-05-09(05:58:41 +0000)
+
+### New
+
+- [tr181-router]Dynamically detected routes should expose the TR181-interface path instead of the linux interface as Interface
+
 ## Release v1.4.5 - 2022-04-26(13:33:13 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+routing-manager (1.5.0) unstable; urgency=medium
+
+  * [tr181-router]Dynamically detected routes should expose the TR181-interface path instead of the linux interface as Interface
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 May 2022 05:58:42 +0000
+
 routing-manager (1.4.5) unstable; urgency=medium
 
   * [TR181][Routing]add netmodel query to first check if the ip is set
