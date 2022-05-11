@@ -1,3 +1,9 @@
+routing-manager (1.5.1) unstable; urgency=medium
+
+  * [tr181-routing manager] Static route should be reboot persistent
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 11 May 2022 09:32:24 +0000
+
 routing-manager (1.5.0) unstable; urgency=medium
 
   * [tr181-router]Dynamically detected routes should expose the TR181-interface path instead of the linux interface as Interface

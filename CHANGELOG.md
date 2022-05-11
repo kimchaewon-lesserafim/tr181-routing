@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.1 - 2022-05-11(09:32:24 +0000)
+
+### Fixes
+
+- [tr181-routing manager] Static route should be reboot persistent
+
 ## Release v1.5.0 - 2022-05-09(05:58:41 +0000)
 
 ### New
