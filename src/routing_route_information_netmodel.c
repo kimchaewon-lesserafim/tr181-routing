@@ -107,7 +107,9 @@ static void subscribe_all_interfaces_netmodel(bool subscribe_enable) {
     amxd_object_for_each(instance, it, interfaces) {
         amxd_object_t* interface = amxc_container_of(it, amxd_object_t, it);
         if(subscribe_enable) {
-            (void) create_intf_info(interface);
+            if(interface->priv == NULL) {
+                (void) create_intf_info(interface);
+            }
         } else {
             clear_intf_info((intf_info_t*) interface->priv);
             interface->priv = NULL;

@@ -92,6 +92,7 @@ rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manage
     *ret_object = self->finder(self->route_lut, forwarding_instance_data);
     if(NULL != *ret_object) {
         SAH_TRACEZ_INFO(ME, "Route instance found. Link with netdev path %s", netdev_path);
+        routing_ipvforwarding_handle_netdev_add(*ret_object);
     } else {
         if(dm_interface_add_ip_forwarding_instance(base_object,
                                                    forwarding_instance_data,

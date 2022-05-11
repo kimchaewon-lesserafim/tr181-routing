@@ -215,6 +215,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 
         when_false_trace(netmodel_initialize() == 1, exit, ERROR, "Failed to init netmodel");
         load_fw_module();
+
         netdev_interface_name_init();
         routing_dm_mngr_init();
         if(routing_manager_init() != 0) {
@@ -224,6 +225,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         prefix = GET_CHAR(&parser->config, "prefix_");
         when_null(prefix, exit);
         amxc_string_setf(&app.prefix, "%s", prefix);
+        routing_ipvforwarding_init();
 
         break;
     case AMXO_STOP:

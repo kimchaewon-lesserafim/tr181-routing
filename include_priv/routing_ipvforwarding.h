@@ -85,8 +85,10 @@ extern "C" {
 * Function Prototypes
 **********************************************************/
 
+void PRIVATE routing_ipvforwarding_handle_netdev_add(amxd_object_t* const obj);
 void PRIVATE routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj);
 void PRIVATE routing_ipvforwarding_disable_query(amxd_object_t* obj);
+void PRIVATE routing_ipvforwarding_init(void);
 void PRIVATE routing_ipvforwarding_cleanup(void);
 void PRIVATE routing_ipvforwarding_set_status(amxd_object_t* obj, int status);
 

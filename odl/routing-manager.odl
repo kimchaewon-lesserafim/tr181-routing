@@ -1,11 +1,17 @@
 %config {
     dm-eventing-enabled = true;
-
     name = "routing-manager";
-
+    storage-path = "${rw_data_path}/${name}";
     prefix_ = "X_PRPL-COM_";
 
     import-dbg = true;
+    odl = {
+        load-dm-events = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        directory = "${storage-path}/odl"
+    };
 
     modules = {
         fw-directory = "/usr/lib/amx/modules"
@@ -21,9 +27,6 @@
                     "routing_lin" = 200,
                     "routing_uci" = 200,
                     "uci-ctrl" = 200 };
-
-
-    rw_data_path = "${prefix}/etc/config";
 
     definition_file = "${name}-definition.odl";
     defaults_file = "${name}-defaults.odl";
@@ -57,7 +60,7 @@ import "mod-netmodel.so" as "mod_nm";
 #include "mod_sahtrace.odl";
 
 include "${definition_file}";
-include "${defaults_file}";
+?include "${odl.directory}":"${defaults_file}";
 
 requires "NetModel.Intf.";
 requires "NetDev.";

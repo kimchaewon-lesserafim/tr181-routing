@@ -309,7 +309,7 @@
                  *
                  * @version 1.0
                  */
-                string Origin {
+                %persistent string Origin {
                     on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static","Automatic"];
                     default "Static";
                 }
@@ -481,7 +481,7 @@
                  *
                  * @version 1.0
                  */
-                string Origin {
+                %persistent string Origin {
                     on action validate call check_enum ["DHCPv6", "OSPF", "RA", "RIPng", "Static", "Automatic"];
                     default "Static";
                 }
