@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.0 - 2022-05-16(06:05:26 +0000)
+
+### New
+
+- [Routing] It must be possible to represent an "unreachable" route in TR181
+
 ## Release v1.5.1 - 2022-05-11(09:32:24 +0000)
 
 ### Fixes
