@@ -417,6 +417,7 @@ static void routing_build_route_data_struct_ipv6(amxd_object_t* const route, amx
     amxd_object_get_params(route, &parameters, amxd_dm_access_protected);
 
     amxc_var_add_key(cstring_t, data, "DestIPPrefix", GETP_CHAR(&parameters, "DestIPPrefix"));
+    amxc_var_add_key(cstring_t, data, "Type", GETP_CHAR(&parameters, "Type"));
     amxc_var_add_key(cstring_t, data, "Alias", GETP_CHAR(&parameters, "Alias"));
     amxc_var_add_key(cstring_t, data, "NextHop", GETP_CHAR(&parameters, "NextHop"));
     amxc_var_add_key(cstring_t, data, "Interface", route_forwarding_info->intf_name);

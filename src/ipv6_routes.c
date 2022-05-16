@@ -79,11 +79,18 @@
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object_expression.h>
 
+#define IPV6_ROUTE_TYPE_NORMAL "Normal"
+#define IPV6_ROUTE_TYPE_RECEIVE "Receive"
+#define IPV6_ROUTE_TYPE_BLACKHOLE "Blackhole"
+#define IPV6_ROUTE_TYPE_UNREACHABLE "Unreachable"
+#define IPV6_ROUTE_TYPE_PROHIBIT "Prohibit"
+
 typedef enum {
     Forwarding_DestIPPrefix,
     Forwarding_ForwardingMetric,
     Forwarding_Origin,
     Forwarding_NextHop,
+    Forwarding_Type,
     Forwarding_Nr_
 } forwarding_param_t;
 
@@ -91,7 +98,8 @@ static const char* forwarding_param_str[Forwarding_Nr_] = {
     "DestIPPrefix",
     "ForwardingMetric",
     "Origin",
-    "NextHop"
+    "NextHop",
+    "Type"
 };
 
 static const char* forwarding_param_to_str(int param);
@@ -104,11 +112,17 @@ static amxd_status_t dest_ip_prefix_param(int param,
                                           const amxc_var_t* const netdev_params,
                                           amxc_var_t* forwarding_params,
                                           const ipvx_routes_config_t* config);
+static amxd_status_t dest_type_param(int param,
+                                     const amxc_var_t* const netdev_params,
+                                     amxc_var_t* forwarding_params,
+                                     const ipvx_routes_config_t* config);
+
 static netdev_transform_t mapping[Forwarding_Nr_] = {
     [Forwarding_DestIPPrefix] = {"Dst", dest_ip_prefix_param},
     [Forwarding_ForwardingMetric] = {"Priority", copy_parameter},
     [Forwarding_Origin] = {"Protocol", protocol_to_origin},
     [Forwarding_NextHop] = {"Gateway", copy_parameter},
+    [Forwarding_Type] = {"Type", dest_type_param},
 };
 
 
@@ -209,9 +223,10 @@ static amxd_object_t* find_ipv6_route(amxc_htable_t* lut, amxc_var_t* params) {
     when_null(params, exit);
     when_null(instances, exit);
     amxc_string_setf(&filter,
-                     "DestIPPrefix==\"%s\" && NextHop==\"%s\"",
+                     "DestIPPrefix==\"%s\" && NextHop==\"%s\" && Type==\"%s\"",
                      GETP_CHAR(params, "DestIPPrefix"),
-                     GETP_CHAR(params, "NextHop"));
+                     GETP_CHAR(params, "NextHop"),
+                     GETP_CHAR(params, "Type"));
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
     while(route != NULL) {
@@ -262,3 +277,46 @@ exit:
     amxc_string_clean(&dst);
     return rc;
 }
+
+static amxd_status_t dest_type_param(int param,
+                                     const amxc_var_t* const netdev_params,
+                                     amxc_var_t* forwarding_params,
+                                     const ipvx_routes_config_t* config) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxc_var_t* dest_type_to_add = NULL;
+    const cstring_t type_value = NULL;
+
+    amxc_var_new(&dest_type_to_add);
+
+    when_null(netdev_params, exit);
+    when_null(forwarding_params, exit);
+    when_null(config, exit);
+    when_null(config->to_str, exit);
+
+    type_value = GET_CHAR(netdev_params, config->mapping[param].netdev_param);
+    if(strcmp(type_value, "unicast") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_NORMAL);
+    } else if(strcmp(type_value, "local") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_RECEIVE);
+    } else if(strcmp(type_value, "blackhole") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_BLACKHOLE);
+    } else if(strcmp(type_value, "unreachable") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_UNREACHABLE);
+    } else if(strcmp(type_value, "prohibit") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_PROHIBIT);
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Unkown route type %s", type_value);
+        goto exit;
+    }
+
+    if(0 == amxc_var_set_key(forwarding_params,
+                             config->to_str(param),
+                             dest_type_to_add,
+                             AMXC_VAR_FLAG_COPY)) {
+        rc = amxd_status_ok;
+    }
+exit:
+    amxc_var_delete(&dest_type_to_add);
+    return rc;
+}
+

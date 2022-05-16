@@ -70,6 +70,7 @@
 #include <arpa/inet.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
+#include <linux/rtnetlink.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -78,6 +79,12 @@
 #include "ipvx_route_handler.h"
 
 #define ME "routing_lin"
+
+#define IPVX_TYPE_NORMAL "Normal"
+#define IPVX_TYPE_RECEIVE "Receive"
+#define IPVX_TYPE_BLACKHOLE "Blackhole"
+#define IPVX_TYPE_UNREACHABLE "Unreachable"
+#define IPVX_TYPE_PROHIBIT "Prohibit"
 
 #define set_ipv4_address(route_item, address)  do {                        \
         struct sockaddr_in* addr = NULL;                                   \
@@ -166,6 +173,7 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
     int ret = 0;
     const cstring_t interface_value = NULL;
     const cstring_t next_hop = NULL;
+    const cstring_t type = NULL;
 
     amxc_string_init(&ipv6_with_length, 0);
     amxc_string_set(&ipv6_with_length, GETP_CHAR(data, "DestIPPrefix"));
@@ -177,6 +185,9 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
 
     next_hop = GETP_CHAR(data, "NextHop");
     when_null_trace(next_hop, exit, ERROR, "Failed to get the NextHop param");
+
+    type = GETP_CHAR(data, "Type");
+    when_null_trace(type, exit, ERROR, "Failed to get the type param");
 
     memset(&route, 0, sizeof(route));
     if(inet_pton(AF_INET6, amxc_string_get(&ipv6_with_length, 0), &route.rtmsg_dst) != 1) {
@@ -192,7 +203,25 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
         route.rtmsg_ifindex = (int) if_nametoindex(interface_value);
     }
     route.rtmsg_dst_len = ipv6_length;
-    route.rtmsg_flags = (next_hop[0] == '\0' ? RTF_UP : RTF_UP | RTF_GATEWAY);
+    route.rtmsg_flags = RTF_UP;
+    if(next_hop[0] != '\0') {
+        route.rtmsg_flags |= RTF_GATEWAY;
+    }
+
+    if(strcmp(type, IPVX_TYPE_UNREACHABLE) == 0) {
+        route.rtmsg_flags |= RTF_REJECT;
+        route.rtmsg_type = RTN_UNREACHABLE;
+    } else if(strcmp(type, IPVX_TYPE_BLACKHOLE) == 0) {
+        route.rtmsg_type = RTN_BLACKHOLE;
+    } else if(strcmp(type, IPVX_TYPE_PROHIBIT) == 0) {
+        route.rtmsg_type = RTN_PROHIBIT;
+    } else if(strcmp(type, IPVX_TYPE_RECEIVE) == 0) {
+        route.rtmsg_type = RTN_LOCAL;
+    } else if(strcmp(type, IPVX_TYPE_NORMAL) == 0) {
+        route.rtmsg_type = RTN_UNICAST;
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Failed to find a valid type %s", type);
+    }
 
     ioctl_rc = ioctl(fd, action, &route);
     if(-1 == ioctl_rc) {

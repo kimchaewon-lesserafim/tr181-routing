@@ -506,6 +506,23 @@
                  * @version 1.0
                  */
                 datetime ExpirationTime = "9999-12-31T23:59:59Z";
+
+                /**
+                 * Specifies the forwarding entry type. 
+                 * Based on [RFC8349] Enumeration of:
+                 *
+                 *    Normal (The packet will be sent to the next hop)
+                 *    Receive (The packet will be received by the local system)
+                 *    Blackhole (The specified destinations are considered unreachable. Packets are silently discarded)
+                 *    Unreachable (The specified destinations are considered unreachable. Packets are discarded and an ICMP message "host unreachable message" is sent)
+                 *    Prohibit (The specified destinations are considered unreachable. Packets are discarded and an ICMP message "communication administratively prohibited" is sent)
+                 *
+                 * @version 1.0
+                 */
+                %persistent string Type {
+                   on action validate call check_enum ["Normal", "Receive", "Blackhole", "Unreachable", "Prohibit"];
+                   default "Normal";
+                }
             }
         }
         
