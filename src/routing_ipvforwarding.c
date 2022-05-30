@@ -507,17 +507,15 @@ void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status
 void routing_ipvforwarding_init(void) {
     amxd_object_t* router_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
     route_forwarding_info_t* info = NULL;
-    bool enable = false;
     bool parent_enabled = false;
 
-    parent_enabled = amxd_object_get_value(bool, router_obj, "Enable", NULL);
     amxd_object_iterate(instance, it, router_obj) {
         amxd_object_t* router_inst = amxc_container_of(it, amxd_object_t, it);
         amxd_object_t* ipvforwarding_obj = NULL;
         amxd_object_t* ipvforwarding_inst = NULL;
 
-        enable = amxd_object_get_value(bool, router_inst, "Enable", NULL);
-        routing_ipvforwarding_set_status(router_inst, (enable == 1 ? action_add : action_remove));
+        parent_enabled = amxd_object_get_value(bool, router_inst, "Enable", NULL);
+        routing_ipvforwarding_set_status(router_inst, (parent_enabled == 1 ? action_add : action_remove));
 
         ipvforwarding_obj = amxd_object_get(router_inst, "IPv4Forwarding");
         amxd_object_iterate(instance, it2, ipvforwarding_obj) {
