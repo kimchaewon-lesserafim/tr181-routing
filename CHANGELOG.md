@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.0 - 2022-05-30(13:49:42 +0000)
+
+### New
+
+- [TR181][Router] It must be possible to configure the default route based on the PPP(IPCP) Information
+
 ## Release v1.6.0 - 2022-05-16(06:05:26 +0000)
 
 ### New

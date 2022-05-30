@@ -1,3 +1,9 @@
+routing-manager (1.7.0) unstable; urgency=medium
+
+  * [TR181][Router] It must be possible to configure the default route based on the PPP(IPCP) Information
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 May 2022 13:49:42 +0000
+
 routing-manager (1.6.0) unstable; urgency=medium
 
   * [Routing] It must be possible to represent an "unreachable" route in TR181
