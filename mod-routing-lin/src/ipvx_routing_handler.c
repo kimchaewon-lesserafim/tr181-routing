@@ -134,7 +134,7 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
     const cstring_t gateway = NULL;
     const cstring_t dest_ip_addr = NULL;
     const cstring_t subnet_mask = NULL;
-    const cstring_t interface_value = NULL;
+    const cstring_t interface_name = NULL;
 
     memset(&route, 0, sizeof(route));
 
@@ -148,11 +148,11 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
     subnet_mask = (subnet_mask == NULL || *subnet_mask == '\0') ? "0.0.0.0" : subnet_mask;
     set_ipv4_address(route.rt_genmask, inet_addr(subnet_mask));
 
-    route.rt_flags = RTF_UP;
-    interface_value = GETP_CHAR(data, "Interface");
-    if((interface_value != NULL) && (interface_value[0] != '\0')) {
-        route.rt_dev = (char*) interface_value;
+    interface_name = GETP_CHAR(data, "interface_name");
+    if((interface_name != NULL) && (interface_name[0] != '\0')) {
+        route.rt_dev = (char*) interface_name;
     }
+    route.rt_flags = RTF_UP;
     if(strcmp(gateway, "0.0.0.0") != 0) {
         route.rt_flags |= RTF_GATEWAY;
     }
@@ -171,7 +171,7 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
     amxc_string_t ipv6_with_length;
     int8_t pos_backslash = -1;
     int ret = 0;
-    const cstring_t interface_value = NULL;
+    const cstring_t interface_name = NULL;
     const cstring_t next_hop = NULL;
     const cstring_t type = NULL;
 
@@ -198,9 +198,9 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
         SAH_TRACEZ_ERROR(ME, "Failed to parse the NextHop param");
         goto exit;
     }
-    interface_value = GETP_CHAR(data, "Interface");
-    if(interface_value != NULL) {
-        route.rtmsg_ifindex = (int) if_nametoindex(interface_value);
+    interface_name = GETP_CHAR(data, "interface_name");
+    if(interface_name != NULL) {
+        route.rtmsg_ifindex = (int) if_nametoindex(interface_name);
     }
     route.rtmsg_dst_len = ipv6_length;
     route.rtmsg_flags = RTF_UP;

@@ -69,17 +69,26 @@
 #include <stdio.h>
 #include <string.h>
 
+#define string_empty(x) ((x == NULL) || (*x == '\0'))
+
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret) {
     (void) shared_object_name;
-    (void) module_name;
     (void) func_name;
     (void) args;
     (void) ret;
+    int ret_val = -1;
 
-    return 0;
+    if(strcmp(module_name, "routing-ctrl") == 0) {
+        if(string_empty(GET_CHAR(args, "GatewayIPAddress")) && string_empty(GET_CHAR(args, "interface_name"))) {
+            goto exit;
+        }
+    }
+    ret_val = 0;
+exit:
+    return ret_val;
 }
 

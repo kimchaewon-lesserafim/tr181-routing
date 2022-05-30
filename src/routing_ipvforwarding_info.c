@@ -96,11 +96,9 @@ amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
     route_forwarding_info->obj = obj;
     route_forwarding_info->intf_path = NULL;
     route_forwarding_info->intf_name = NULL;
-    route_forwarding_info->last_set_gateway = NULL;
-    route_forwarding_info->intf_query = NULL;
-    route_forwarding_info->ip_query = NULL;
+    route_forwarding_info->last_set_route = NULL;
+    route_forwarding_info->nm_query = NULL;
     route_forwarding_info->added_by_netdev = false;
-    route_forwarding_info->changed_by_netdev = false;
     route_forwarding_info->removed_by_netdev = false;
 
     status = amxd_status_ok;
@@ -124,13 +122,13 @@ exit:
 
 void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
     when_null_trace(info, exit, ERROR, "no valid route_forwarding_info_t given");
-    if(info->ip_query != NULL) {
-        netmodel_closeQuery(info->ip_query);
-        info->ip_query = NULL;
+    if(info->nm_query != NULL) {
+        netmodel_closeQuery(info->nm_query);
+        info->nm_query = NULL;
     }
-    if(info->intf_query != NULL) {
-        netmodel_closeQuery(info->intf_query);
-        info->intf_query = NULL;
+    if(info->last_set_route != NULL) {
+        amxc_var_delete(&info->last_set_route);
+        info->last_set_route = NULL;
     }
 
     free(info->intf_name);
@@ -138,9 +136,6 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
 
     free(info->intf_path);
     info->intf_path = NULL;
-
-    free(info->last_set_gateway);
-    info->last_set_gateway = NULL;
 exit:
     return;
 }

@@ -63,7 +63,6 @@
 #include "routing_ipvforwarding.h"
 #include "routing_ipvforwarding_info.h"
 #include "netmodel/client.h"
-#include "routing_manager.h"
 
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
@@ -76,8 +75,10 @@
 #include <arpa/inet.h>
 
 /**********************************************************
-* Type definitions
+* MACRO definitions
 **********************************************************/
+
+#define string_empty(x) ((x == NULL) || (*x == '\0'))
 
 #define IPV4FORWARDING_ORIGIN_DHCPV4 "DHCPv4"
 #define IPV4FORWARDING_ORIGIN_IPCP "IPCP"
@@ -92,14 +93,19 @@
 #define IPVFORWARDING_ORIGIN_AUTOMATIC "Automatic"
 
 /**********************************************************
+* Type definitions
+**********************************************************/
+
+/**********************************************************
 * Variable declarations
 **********************************************************/
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
-static amxd_status_t routing_ipvforwarding_update_routing_table(amxd_object_t* obj, const cstring_t default_route_gateway);
-static void routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin);
+static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2);
+static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding_info_t* info, router_action_t action);
+static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin);
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj);
 static void update_is_static_route_param(amxd_object_t* instance);
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled);
@@ -109,150 +115,54 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(const char* const sig_name,
 static void routing_ipvforwarding_intf_changed_cb(const char* const sig_name,
                                                   const amxc_var_t* const data,
                                                   void* const priv);
-static void routing_ipvforwarding_ppp_intf_changed_cb(UNUSED const char* const sig_name,
-                                                      const amxc_var_t* const data,
-                                                      void* const priv);
 static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
                                                     const amxc_var_t* const data,
                                                     void* const priv);
-static amxd_status_t routing_ipvforwarding_set_gw(amxd_object_t* obj, const cstring_t default_route_gateway);
-static amxd_status_t routing_ipvforwarding_enable_gw(amxd_object_t* obj, bool enable);
+static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, const cstring_t default_route_gateway);
+static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* parameters);
+static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj);
+static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_var_t* data);
 
 /**********************************************************
 * Functions
 **********************************************************/
 
-void routing_ipvforwarding_disable_query(amxd_object_t* obj) {
+static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj) {
+    cstring_t origin = NULL;
     amxd_status_t status = amxd_status_unknown_error;
-    cstring_t origin = amxd_object_get_value(cstring_t, obj, "Origin", NULL);
-    route_forwarding_info_t* route_forwarding_info = NULL;
 
     when_null_trace(obj, exit, ERROR, "No object given");
-    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "No route_forwarding_info_t found in the object");
-    when_null_trace(origin, exit, ERROR, "No origin parameter found");
 
-    if(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC) == 0) {
-        routing_ipvforwarding_set_status(obj, ROUTER_STATUS_ERROR);
-        SAH_TRACEZ_INFO(ME, "Cannot change IPvXForwarding object with the origin value 'Automatic'");
-        goto exit;
+    origin = amxd_object_get_value(cstring_t, obj, "Origin", NULL);
+    when_null_trace(origin, exit, ERROR, "Could not find the origin parameter");
+    if((strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) || (strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0)) {
+        status = routing_ipvforwarding_set_gw_value(obj, NULL);
+        when_failed_trace(status, exit, ERROR, "Failed to set the gw value to NULL");
     }
-
-    if(strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) {
-        status = routing_ipvforwarding_set_gw(obj, NULL);
-    } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
-        status = routing_ipvforwarding_set_gw(obj, NULL);
-    } else {
-        status = routing_ipvforwarding_enable_gw(obj, false);
-    }
-    when_failed_trace(status, exit, ERROR, "Failed to disable instance");
-    SAH_TRACEZ_INFO(ME, "Successfully disabled an ipforwarding query");
+    status = amxd_status_ok;
 exit:
-    route_forwarding_info_clear_content((route_forwarding_info_t*) obj->priv);
+    routing_ipvforwarding_set_status(obj, status == amxd_status_ok ? action_remove : action_error);
     free(origin);
-    return;
 }
 
-static void routing_ipvforwarding_enable_query(amxd_object_t* obj) {
-    bool instance_enabled = false;
-    bool parent_enabled = false;
-    cstring_t origin = NULL;
-    route_forwarding_info_t* route_forwarding_info = NULL;
+static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, const cstring_t default_route_gateway) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
 
     when_null_trace(obj, exit, ERROR, "no object found");
-    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
-    when_false_trace(route_forwarding_info->intf_path == NULL, exit, ERROR, "intf path should be empty");
-    when_false_trace(route_forwarding_info->intf_query == NULL, exit, ERROR, "intf query should be empty");
-    when_false_trace(route_forwarding_info->ip_query == NULL, exit, ERROR, "dhcp query should be empty");
 
-    instance_enabled = amxd_object_get_value(bool, obj, "Enable", NULL);
-    parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(obj)), "Enable", NULL);
-    if((parent_enabled == false) || (instance_enabled == false)) {
-        goto exit;
-    }
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_set_value(cstring_t, &trans, "GatewayIPAddress", (default_route_gateway == NULL ? "" : default_route_gateway));
+    status = amxd_trans_apply(&trans, routing_manager_get_dm());
+    when_failed_trace(status, exit, ERROR, "Failed to apply the new value for the GatewayIPAddress param")
 
-    origin = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Origin", NULL);
-    when_null_trace(origin, exit, ERROR, "Could not get the origin parameter");
-    if(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC) == 0) {
-        routing_ipvforwarding_set_status(route_forwarding_info->obj, ROUTER_STATUS_ENABLED);
-        SAH_TRACEZ_INFO(ME, "Cannot change IPvXForwarding object with the origin value '%s'", IPVFORWARDING_ORIGIN_AUTOMATIC);
-        goto exit;
-    }
-
-    route_forwarding_info->intf_path = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Interface", NULL);
-    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "the Interface parameter could not be found");
-    update_is_static_route_param(obj);
-
-    routing_ipvforwarding_handle_origins(route_forwarding_info, origin);
+    SAH_TRACEZ_INFO(ME, "Successfully set the GatewayIPAddress to '%s'", (default_route_gateway == NULL ? "" : default_route_gateway));
 exit:
-    free(origin);
-    return;
-}
-
-static void routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin) {
-    bool success = false;
-    if(strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) {
-        route_forwarding_info->ip_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
-        success = (route_forwarding_info->ip_query != NULL);
-    } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
-        route_forwarding_info->intf_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "NetDevName", "netdev-up && ppp", netmodel_traverse_down, routing_ipvforwarding_ppp_intf_changed_cb, (void*) route_forwarding_info);
-        success = (route_forwarding_info->intf_query != NULL);
-    } else {
-        if(*(route_forwarding_info->intf_path) == 0) {//it is possible to add a route without an intf_path
-            amxc_var_t var;
-            amxc_var_init(&var);
-            routing_ipvforwarding_intf_changed_cb(NULL, &var, (void*) route_forwarding_info);
-            amxc_var_clean(&var);
-            success = true;
-        } else {
-            route_forwarding_info->intf_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "NetDevName", "netdev-up", netmodel_traverse_down, routing_ipvforwarding_intf_changed_cb, (void*) route_forwarding_info);
-            success = (route_forwarding_info->intf_query != NULL);
-        }
-    }
-
-    if(!success) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel, make sure the interface param has a valid value");
-        routing_ipvforwarding_set_status(route_forwarding_info->obj, ROUTER_STATUS_ERROR);
-        free(route_forwarding_info->intf_path);
-        route_forwarding_info->intf_path = NULL;
-        free(route_forwarding_info->intf_name);
-        route_forwarding_info->intf_name = NULL;
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully added a dhcp query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
-    }
-}
-
-static void routing_ipvforwarding_intf_changed_cb(UNUSED const char* const sig_name,
-                                                  const amxc_var_t* const data,
-                                                  void* const priv) {
-    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
-    cstring_t intf_name = NULL;
-    bool no_intf_param_was_given = false;
-
-    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(data, exit, ERROR, "Invalid data parameter");
-    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "the Interface parameter should not be NULL");
-
-    intf_name = amxc_var_dyncast(cstring_t, data);
-
-    no_intf_param_was_given = (route_forwarding_info->intf_path[0] == '\0');//when no intf_path is given we are still able to add an ip route
-    if(!no_intf_param_was_given && ((intf_name == NULL) || (intf_name[0] == '\0'))) {
-        routing_ipvforwarding_enable_gw(route_forwarding_info->obj, false);
-        routing_ipvforwarding_set_status(route_forwarding_info->obj, ROUTER_STATUS_ERROR);
-
-        free(route_forwarding_info->intf_name);
-        route_forwarding_info->intf_name = NULL;
-        free(intf_name);
-    } else {
-        free(route_forwarding_info->intf_name);
-        route_forwarding_info->intf_name = intf_name;
-
-        routing_ipvforwarding_enable_gw(route_forwarding_info->obj, true);
-    }
-exit:
-    return;
+    amxd_trans_clean(&trans);
+    return status;
 }
 
 static cstring_t get_first_string_in_var(const amxc_var_t* const data) {
@@ -271,213 +181,284 @@ exit:
     return first_string;
 }
 
+amxd_status_t routing_ipvforwarding_disable_query(amxd_object_t* obj) {
+    amxd_status_t status = amxd_status_unknown_error;
+    cstring_t origin = NULL;
+    route_forwarding_info_t* route_forwarding_info = NULL;
+
+    when_null_trace(obj, exit, ERROR, "No object given");
+    origin = amxd_object_get_value(cstring_t, obj, "Origin", NULL);
+    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
+    when_null_trace(route_forwarding_info, exit, ERROR, "No route_forwarding_info_t found in the object");
+    when_null_trace(origin, exit, ERROR, "No origin parameter found");
+    when_false_trace(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC), exit, NOTICE, "Cannot change IPvXForwarding object with the origin value 'Automatic'");
+
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_remove);
+    when_failed_trace(status, exit, ERROR, "Failed to disable instance");
+    SAH_TRACEZ_INFO(ME, "Successfully disabled an ipforwarding query");
+exit:
+    route_forwarding_info_clear_content((route_forwarding_info_t*) obj->priv);
+    free(origin);
+    return status;
+}
+
+static void routing_ipvforwarding_enable_query(amxd_object_t* obj) {
+    bool instance_enabled = false;
+    bool parent_enabled = false;
+    cstring_t origin = NULL;
+    route_forwarding_info_t* route_forwarding_info = NULL;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null_trace(obj, exit, ERROR, "no object found");
+    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
+    when_false_trace(route_forwarding_info->intf_path == NULL, exit, ERROR, "intf path should be empty");
+    when_false_trace(route_forwarding_info->nm_query == NULL, exit, ERROR, "netmodel query should be empty");
+
+    instance_enabled = amxd_object_get_value(bool, obj, "Enable", NULL);
+    parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(obj)), "Enable", NULL);
+    if((parent_enabled == false) || (instance_enabled == false)) {
+        goto exit;
+    }
+
+    origin = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Origin", NULL);
+    when_null_trace(origin, exit, ERROR, "Could not get the origin parameter");
+    if(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC) == 0) {
+        status = amxd_status_ok;
+        routing_ipvforwarding_set_status(route_forwarding_info->obj, action_add);
+        SAH_TRACEZ_NOTICE(ME, "Cannot change IPvXForwarding object with the origin value '%s'", IPVFORWARDING_ORIGIN_AUTOMATIC);
+        goto exit;
+    }
+
+    route_forwarding_info->intf_path = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Interface", NULL);
+    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "the Interface parameter could not be found");
+
+    status = routing_ipvforwarding_handle_origins(route_forwarding_info, origin);
+    update_is_static_route_param(obj);
+exit:
+    if(status != amxd_status_ok) {
+        routing_ipvforwarding_set_status(route_forwarding_info->obj, action_error);
+    }
+    free(origin);
+}
+
+static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin) {
+    bool success = false;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    if(strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) {
+        route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
+        success = (route_forwarding_info->nm_query != NULL);
+    } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
+        route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "Name", "ppp-up", netmodel_traverse_up, routing_ipvforwarding_ppp_ip_changed_cb, (void*) route_forwarding_info);
+        success = (route_forwarding_info->nm_query != NULL);
+    } else {
+        if(*(route_forwarding_info->intf_path) == 0) {//it is possible to add a route without an intf_path
+            amxc_var_t var;
+            amxc_var_init(&var);
+            routing_ipvforwarding_intf_changed_cb(NULL, &var, (void*) route_forwarding_info);
+            amxc_var_clean(&var);
+            success = true;
+        } else {
+            route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "NetDevName", "netdev-up", netmodel_traverse_down, routing_ipvforwarding_intf_changed_cb, (void*) route_forwarding_info);
+            success = (route_forwarding_info->nm_query != NULL);
+        }
+    }
+
+    if(!success) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel, make sure the interface param has a valid value");
+        free(route_forwarding_info->intf_path);
+        route_forwarding_info->intf_path = NULL;
+        free(route_forwarding_info->intf_name);
+        route_forwarding_info->intf_name = NULL;
+    } else {
+        status = amxd_status_ok;
+        SAH_TRACEZ_INFO(ME, "Successfully added a dhcp query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
+    }
+    return status;
+}
+
+static void routing_ipvforwarding_intf_changed_cb(UNUSED const char* const sig_name,
+                                                  const amxc_var_t* const data,
+                                                  void* const priv) {
+    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(data, exit, ERROR, "Invalid data parameter");
+    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "the Interface parameter should not be NULL");
+
+    free(route_forwarding_info->intf_name);
+    route_forwarding_info->intf_name = amxc_var_dyncast(cstring_t, data);
+
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+}
+
 static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const sig_name,
                                                      const amxc_var_t* const data,
                                                      void* const priv) {
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     cstring_t default_route_gateway = NULL;
+    amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
     when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
 
     default_route_gateway = get_first_string_in_var(data);
-    (void) routing_ipvforwarding_set_gw(route_forwarding_info->obj, default_route_gateway);
+    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, default_route_gateway);
+    when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     free(default_route_gateway);
-exit:
-    return;
-}
-
-static void routing_ipvforwarding_ppp_intf_changed_cb(UNUSED const char* const sig_name,
-                                                      const amxc_var_t* const data,
-                                                      void* const priv) {
-    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
-    cstring_t intf_name = NULL;
-
-    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
-    when_null_trace(data, exit, ERROR, "Invalid data parameter");
-    when_str_empty_trace(route_forwarding_info->intf_path, exit, ERROR, "intf path should not be empty");
-
-    if(route_forwarding_info->ip_query != NULL) {
-        netmodel_closeQuery(route_forwarding_info->ip_query);
-        route_forwarding_info->ip_query = NULL;
-    }
-
-    intf_name = amxc_var_dyncast(cstring_t, data);
-
-    if((intf_name == NULL) || (intf_name[0] == '\0')) {
-        routing_ipvforwarding_set_gw(route_forwarding_info->obj, NULL);
-
-        free(route_forwarding_info->intf_name);
-        route_forwarding_info->intf_name = NULL;
-        free(intf_name);
-    } else {
-        free(route_forwarding_info->intf_name);
-        route_forwarding_info->intf_name = intf_name;
-
-        route_forwarding_info->ip_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "RemoteIPAddress", "netdev-up && ppp", netmodel_traverse_down, routing_ipvforwarding_ppp_ip_changed_cb, (void*) route_forwarding_info);
-        if(route_forwarding_info->ip_query == NULL) {
-            SAH_TRACEZ_ERROR(ME, "Failed to add a ppp get_ip query to netmodel");
-            routing_ipvforwarding_set_status(route_forwarding_info->obj, ROUTER_STATUS_ERROR);
-        } else {
-            SAH_TRACEZ_INFO(ME, "Successfully added a ppp get_ip query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
-        }
-    }
-exit:
-    return;
 }
 
 static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
                                                     const amxc_var_t* const data,
                                                     void* const priv) {
-    cstring_t default_route_gateway = NULL;
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    const cstring_t default_route_gateway = NULL;
+    amxc_var_t* netmodel_result = NULL;
+    amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
+    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
+    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "Not able to find the interface path in the route info object");
 
-    default_route_gateway = amxc_var_dyncast(cstring_t, data);
-    (void) routing_ipvforwarding_set_gw(route_forwarding_info->obj, default_route_gateway);
-    free(default_route_gateway);
+    free(route_forwarding_info->intf_name);
+    route_forwarding_info->intf_name = get_first_string_in_var(data);
+    if(!string_empty(route_forwarding_info->intf_name)) {
+        netmodel_result = netmodel_getFirstParameter(route_forwarding_info->intf_path, "RemoteIPAddress", "ppp-up", netmodel_traverse_up);
+        default_route_gateway = (netmodel_result == NULL) ? "" : amxc_var_constcast(cstring_t, netmodel_result);
+    }
+    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, default_route_gateway);
+    when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+exit:
+    if(netmodel_result != NULL) {
+        amxc_var_delete(&netmodel_result);
+    }
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+}
+
+static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2) {
+    int ret = 1;
+    int result_cmp = -1;
+    amxc_var_t hvar1;
+    amxc_var_t hvar2;
+    const amxc_htable_t* ht_params1 = NULL;
+    const amxc_htable_t* ht_params2 = NULL;
+    const amxc_var_t* var2_value = NULL;
+
+    amxc_var_init(&hvar1);
+    amxc_var_init(&hvar2);
+
+    when_true_status(var1 == var2, exit, ret = 0);
+    when_null(var1, exit);
+    when_null(var2, exit);
+
+    ht_params1 = amxc_var_constcast(amxc_htable_t, var1);
+    ht_params2 = amxc_var_constcast(amxc_htable_t, var2);
+    when_false(amxc_htable_size(ht_params1) == amxc_htable_size(ht_params2), exit);
+    amxc_htable_for_each(hit, ht_params1) {
+        const cstring_t key = amxc_htable_it_get_key(hit);
+        var2_value = GET_ARG(var2, key);
+        when_null(var2_value, exit);
+
+        if(amxc_var_compare(GET_ARG(var1, key), var2_value, &result_cmp) != 0) {
+            ret = -1;
+            SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
+            goto exit;
+        }
+        when_false(result_cmp == 0, exit);
+    }
+    ret = 0;
+exit:
+    amxc_var_clean(&hvar2);
+    amxc_var_clean(&hvar1);
+    return ret;
+}
+
+static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_var_t* data) {
+    ipvx_t ipvx = IPV4;
+    amxd_object_t* parent = NULL;
+    const cstring_t parent_name = NULL;
+
+    when_null_trace(data, exit, ERROR, "no valid variant was given");
+    when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(info->obj, exit, ERROR, "route_forwarding_info does not have an obj param");
+
+    amxd_object_get_params(info->obj, data, amxd_dm_access_protected);
+    routing_ipvforwarding_remove_unused_param_in_var(data);
+    amxc_var_add_key(cstring_t, data, "interface_name", info->intf_name);
+
+    parent = amxd_object_get_parent(info->obj);
+    when_null_trace(parent, exit, ERROR, "Could not find the parent");
+    parent_name = amxd_object_get_name(amxd_object_get_parent(info->obj), AMXD_OBJECT_NAMED);
+    when_null_trace(parent_name, exit, ERROR, "Could not find the parents name");
+    if(strncmp(parent_name, "IPv6", strlen("IPv6")) == 0) {
+        ipvx = IPV6;
+    }
+    amxc_var_add_key(uint32_t, data, "IPVx", ipvx);
 exit:
     return;
 }
 
-static amxd_status_t routing_ipvforwarding_enable_gw(amxd_object_t* obj, bool enable) {
+static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding_info_t* info, router_action_t action) {
     amxd_status_t status = amxd_status_unknown_error;
-    route_forwarding_info_t* route_forwarding_info = NULL;
-    int status_action = ROUTER_STATUS_ERROR;
-    cstring_t current_gw = NULL;
+    amxc_var_t data;
+    int ret = 0;
+    bool nothing_changed = false;
 
-    when_null_trace(obj, exit_ignore, ERROR, "no object found");
-    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
-    when_null_trace(route_forwarding_info, exit_ignore, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(route_forwarding_info->obj, exit_ignore, ERROR, "route_forwarding_info does not have an obj param");
+    amxc_var_init(&data);
 
-    if(enable) {
-        if(strncmp(amxd_object_get_name(amxd_object_get_parent(obj), AMXD_OBJECT_NAMED), "IPv6", strlen("IPv6")) == 0) {
-            current_gw = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "NextHop", NULL);
-            when_null_trace(current_gw, exit, ERROR, "Failed to get the param NextHop");
-        } else {
-            current_gw = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "GatewayIPAddress", NULL);
-            when_null_trace(current_gw, exit, ERROR, "Failed to get the param GatewayIPAddress");
-        }
+    when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(info->obj, exit, ERROR, "route_forwarding_info does not have an obj param");
 
-        status = routing_ipvforwarding_update_routing_table(route_forwarding_info->obj, (current_gw[0] == '\0' ? "0.0.0.0" : current_gw));
-        when_failed(status, exit);
-        status_action = ROUTER_STATUS_ENABLED;
-    } else {
-        status = routing_ipvforwarding_update_routing_table(route_forwarding_info->obj, NULL);
-        when_failed(status, exit);
-        status_action = ROUTER_STATUS_DISABLED;
-    }
-    SAH_TRACEZ_INFO(ME, "Successfully changed the state of an ipvforwarding route");
-exit:
-    routing_ipvforwarding_set_status(route_forwarding_info->obj, status_action);
-exit_ignore:
-    free(current_gw);
-    return status;
-}
+    get_variant_for_routing_table(info, &data);
+    nothing_changed = (action == action_add) && (compare_variant(&data, info->last_set_route) == 0);
+    nothing_changed |= (action == action_remove) && info->last_set_route == NULL;
+    when_true_status(nothing_changed, exit, status = amxd_status_ok);
 
-static amxd_status_t routing_ipvforwarding_set_gw(amxd_object_t* obj, const cstring_t default_route_gateway) {
-    amxd_status_t status = amxd_status_unknown_error;
-    route_forwarding_info_t* route_forwarding_info = NULL;
-    int status_action = ROUTER_STATUS_ERROR;
-    amxd_trans_t trans;
-
-    amxd_trans_init(&trans);
-
-    when_null_trace(obj, exit, ERROR, "no object found");
-    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(route_forwarding_info->obj, exit, ERROR, "route_forwarding_info does not have an obj param");
-
-    status = routing_ipvforwarding_update_routing_table(obj, default_route_gateway);
-    when_failed(status, exit);
-
-    amxd_trans_select_object(&trans, obj);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_set_value(cstring_t, &trans, "GatewayIPAddress", (default_route_gateway == NULL ? "" : default_route_gateway));
-    status = amxd_trans_apply(&trans, routing_manager_get_dm());
-    when_failed_trace(status, exit, ERROR, "Failed to apply the new value for the GatewayIPAddress param")
-
-    status_action = (default_route_gateway == NULL || default_route_gateway[0] == '\0') ? ROUTER_STATUS_DISABLED : ROUTER_STATUS_ENABLED;
-    SAH_TRACEZ_INFO(ME, "Successfully set the GatewayIPAddress to '%s'", (default_route_gateway == NULL ? "" : default_route_gateway));
-exit:
-    amxd_trans_clean(&trans);
-    routing_ipvforwarding_set_status(route_forwarding_info->obj, status_action);
-    return status;
-}
-
-static amxd_status_t routing_ipvforwarding_update_routing_table(amxd_object_t* obj, const cstring_t default_route_gateway) {
-    amxd_status_t status = amxd_status_unknown_error;
-    route_forwarding_info_t* route_forwarding_info = NULL;
-
-    when_null_trace(obj, exit, ERROR, "no object found");
-    route_forwarding_info = (route_forwarding_info_t*) obj->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    when_null_trace(route_forwarding_info->obj, exit, ERROR, "route_forwarding_info does not have an obj param");
-
-    if((default_route_gateway == NULL) || (default_route_gateway[0] == '\0')) {
-        if(route_forwarding_info->last_set_gateway == NULL) {
-            status = amxd_status_ok;
-            goto exit;
-        }
-        status = routing_manager_call_ctrl(route_forwarding_info->obj, ROUTING_ROUTER_ACTION_REMOVE);
-        free(route_forwarding_info->last_set_gateway);
-        route_forwarding_info->last_set_gateway = NULL;
-        when_failed_trace(status, exit, ERROR, "Failed to remove a route in the routing table");
-    } else {
-        if(route_forwarding_info->last_set_gateway != NULL) {
-            if((strcmp(route_forwarding_info->last_set_gateway, default_route_gateway) == 0)) {
-                status = amxd_status_ok;
-                goto exit;
-            } else {
-                status = routing_manager_call_ctrl(route_forwarding_info->obj, ROUTING_ROUTER_ACTION_REMOVE);
-                if(status != amxd_status_ok) {
-                    SAH_TRACEZ_ERROR(ME, "Failed to remove the previous route that is getting replaced");
-                }
-                free(route_forwarding_info->last_set_gateway);
-                route_forwarding_info->last_set_gateway = NULL;
-            }
-        }
-
-        route_forwarding_info->last_set_gateway = strdup(default_route_gateway);
-        status = routing_manager_call_ctrl(route_forwarding_info->obj, ROUTING_ROUTER_ACTION_ADD);
-        if(status != amxd_status_ok) {
-            free(route_forwarding_info->last_set_gateway);
-            route_forwarding_info->last_set_gateway = NULL;
-            SAH_TRACEZ_ERROR(ME, "Failed to add a route to the routing table");
-            goto exit;
-        }
+    if(info->last_set_route != NULL) {
+        status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_REMOVE, info->last_set_route);
+        amxc_var_delete(&info->last_set_route);
+        info->last_set_route = NULL;
     }
 
-    SAH_TRACEZ_INFO(ME, "Successfully handled the GatewayIPAddress '%s'", (default_route_gateway == NULL ? "" : default_route_gateway));
+    if(action == action_add) {
+        status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_ADD, &data);
+        if(status == amxd_status_ok) {
+            amxc_var_new(&info->last_set_route);
+            ret = amxc_var_copy(info->last_set_route, &data);
+            when_false_trace(ret == 0, exit, ERROR, "Failed to copy its var to the last set route");
+        }
+    }
 exit:
+    amxc_var_clean(&data);
     return status;
 }
 
 void routing_ipvforwarding_handle_netdev_add(amxd_object_t* const obj) {
-    bool instance_enabled = false;
-    bool parent_enabled = false;
     route_forwarding_info_t* info = NULL;
 
     when_null_trace(obj, exit, ERROR, "failed to get the obj");
-
-    instance_enabled = amxd_object_get_value(bool, obj, "Enable", NULL);
-    parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(obj)), "Enable", NULL);
-
     info = (route_forwarding_info_t*) obj->priv;
     when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    if(strncmp(amxd_object_get_name(amxd_object_get_parent(obj), AMXD_OBJECT_NAMED), "IPv6", strlen("IPv6")) == 0) {
-        info->last_set_gateway = amxd_object_get_value(cstring_t, obj, "NextHop", NULL);
-        when_null_trace(info->last_set_gateway, exit, ERROR, "Failed to get the param NextHop");
-    } else {
-        info->last_set_gateway = amxd_object_get_value(cstring_t, obj, "GatewayIPAddress", NULL);
-        when_null_trace(info->last_set_gateway, exit, ERROR, "Failed to get the param GatewayIPAddress");
+
+    if(info->last_set_route == NULL) {
+        amxc_var_new(&info->last_set_route);
+        get_variant_for_routing_table(info, info->last_set_route);
+        routing_ipvforwarding_set_status(obj, action_add);
     }
-    routing_ipvforwarding_set_status(obj, instance_enabled && parent_enabled ? ROUTER_STATUS_ENABLED : ROUTER_STATUS_ERROR);
 exit:
     return;
 }
@@ -486,28 +467,30 @@ void routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj) {
     route_forwarding_info_t* info = NULL;
 
     when_null_trace(obj, exit, ERROR, "failed to get the obj");
-    routing_ipvforwarding_set_status(obj, ROUTER_STATUS_ERROR);
-
     info = (route_forwarding_info_t*) obj->priv;
     when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
-    free(info->last_set_gateway);
-    info->last_set_gateway = NULL;
+
+    if(info->last_set_route != NULL) {
+        amxc_var_delete(&info->last_set_route);
+        info->last_set_route = NULL;
+        routing_ipvforwarding_set_status(obj, action_error);
+    }
 exit:
     return;
 }
 
-void routing_ipvforwarding_set_status(amxd_object_t* obj, int status) {
+void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status) {
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
 
     amxd_trans_select_object(&trans, obj);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    if(status == ROUTER_STATUS_ENABLED) {
+    if(status == action_add) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Enabled");
-    } else if(status == ROUTER_STATUS_DISABLED) {
+    } else if(status == action_remove) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Disabled");
-    } else if(status == ROUTER_STATUS_ERROR) {
+    } else if(status == action_error) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
     } else {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
@@ -525,14 +508,16 @@ void routing_ipvforwarding_init(void) {
     amxd_object_t* router_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
     route_forwarding_info_t* info = NULL;
     bool enable = false;
+    bool parent_enabled = false;
 
+    parent_enabled = amxd_object_get_value(bool, router_obj, "Enable", NULL);
     amxd_object_iterate(instance, it, router_obj) {
         amxd_object_t* router_inst = amxc_container_of(it, amxd_object_t, it);
         amxd_object_t* ipvforwarding_obj = NULL;
         amxd_object_t* ipvforwarding_inst = NULL;
 
         enable = amxd_object_get_value(bool, router_inst, "Enable", NULL);
-        routing_ipvforwarding_set_status(router_inst, (enable == 1 ? ROUTER_STATUS_ENABLED : ROUTER_STATUS_DISABLED));
+        routing_ipvforwarding_set_status(router_inst, (enable == 1 ? action_add : action_remove));
 
         ipvforwarding_obj = amxd_object_get(router_inst, "IPv4Forwarding");
         amxd_object_iterate(instance, it2, ipvforwarding_obj) {
@@ -540,7 +525,11 @@ void routing_ipvforwarding_init(void) {
             info = (route_forwarding_info_t*) ipvforwarding_inst->priv;
             if(info == NULL) {
                 when_failed_trace(route_forwarding_info_create(ipvforwarding_inst), exit, ERROR, "Failed to create a route forwarding instance");
-                routing_ipvforwarding_enable_query(ipvforwarding_inst);
+                if(parent_enabled && amxd_object_get_value(bool, ipvforwarding_inst, "Enable", NULL)) {
+                    routing_ipvforwarding_enable_query(ipvforwarding_inst);
+                } else {
+                    routing_ipvforwarding_reset_gw_value(ipvforwarding_inst);
+                }
             }
         }
 
@@ -550,7 +539,11 @@ void routing_ipvforwarding_init(void) {
             info = (route_forwarding_info_t*) ipvforwarding_inst->priv;
             if(info == NULL) {
                 when_failed_trace(route_forwarding_info_create(ipvforwarding_inst), exit, ERROR, "Failed to create a route forwarding instance");
-                routing_ipvforwarding_enable_query(ipvforwarding_inst);
+                if(parent_enabled && amxd_object_get_value(bool, ipvforwarding_inst, "Enable", NULL)) {
+                    routing_ipvforwarding_enable_query(ipvforwarding_inst);
+                } else {
+                    routing_ipvforwarding_reset_gw_value(ipvforwarding_inst);
+                }
             }
         }
     }
@@ -568,39 +561,23 @@ void routing_ipvforwarding_cleanup(void) {
         ipvforwarding_obj = amxd_object_get(router_inst, "IPv4Forwarding");
         amxd_object_iterate(instance, it2, ipvforwarding_obj) {
             ipvforwarding_inst = amxc_container_of(it2, amxd_object_t, it);
-            routing_ipvforwarding_disable_query(ipvforwarding_inst);
+            (void) routing_ipvforwarding_disable_query(ipvforwarding_inst);
             route_forwarding_info_clear(ipvforwarding_inst);
         }
 
         ipvforwarding_obj = amxd_object_get(router_inst, "IPv6Forwarding");
         amxd_object_iterate(instance, it2, ipvforwarding_obj) {
             ipvforwarding_inst = amxc_container_of(it2, amxd_object_t, it);
-            routing_ipvforwarding_disable_query(ipvforwarding_inst);
+            (void) routing_ipvforwarding_disable_query(ipvforwarding_inst);
             route_forwarding_info_clear(ipvforwarding_inst);
         }
     }
 }
 
-void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_name,
-                                                  const amxc_var_t* const data,
-                                                  UNUSED void* const priv) {
-    amxd_object_t* router_inst = NULL;
-    bool enable = false;
-
-    router_inst = amxd_dm_findf(routing_manager_get_dm(), "%s", GETP_CHAR(data, "path"));
-    when_null(router_inst, exit);
-
-    enable = amxd_object_get_value(bool, router_inst, "Enable", NULL);
-    update_childs_enable_param(amxd_object_get(router_inst, "IPv4Forwarding"), enable);
-    update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
-    routing_ipvforwarding_set_status(router_inst, (enable == 1 ? ROUTER_STATUS_ENABLED : ROUTER_STATUS_DISABLED));
-exit:
-    return;
-}
-
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled) {
     amxd_object_t* router_ipvX_forwarding_inst = NULL;
     bool instance_enable = false;
+    amxd_status_t status = amxd_status_ok;
 
     amxd_object_iterate(instance, it, router_ipvX_forwarding_obj) {
         router_ipvX_forwarding_inst = amxc_container_of(it, amxd_object_t, it);
@@ -609,64 +586,16 @@ static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj
             if(parent_enabled == true) {
                 routing_ipvforwarding_enable_query(router_ipvX_forwarding_inst);
             } else {
-                routing_ipvforwarding_disable_query(router_ipvX_forwarding_inst);
+                status = routing_ipvforwarding_disable_query(router_ipvX_forwarding_inst);//TODO set status on failure
+                if(status != amxd_status_ok) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to disable query for %s", router_ipvX_forwarding_inst->name);
+                    routing_ipvforwarding_set_status(router_ipvX_forwarding_inst, action_error);
+                } else {
+                    routing_ipvforwarding_reset_gw_value(router_ipvX_forwarding_inst);
+                }
             }
         }
     }
-}
-
-void _routing_ipvforwarding_enable_changed(UNUSED const char* const sig_name,
-                                           const amxc_var_t* const data,
-                                           UNUSED void* const priv) {
-    route_forwarding_info_t* info = NULL;
-    amxd_object_t* instance = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
-    bool is_enabled = false;
-    bool parent_enabled = false;
-
-    when_null_trace(instance, exit, ERROR, "Failed to find the changed instance");
-    info = (route_forwarding_info_t*) instance->priv;
-
-    if((info != NULL) && (info->changed_by_netdev == 1)) {
-        info->changed_by_netdev = false;
-        goto exit;
-    }
-    parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(instance)), "Enable", NULL);
-    is_enabled = amxd_object_get_value(bool, instance, "Enable", NULL);
-    if(is_enabled) {
-        routing_ipvforwarding_enable_query(instance);
-    } else if(parent_enabled) {
-        routing_ipvforwarding_disable_query(instance);
-    }
-exit:
-    return;
-}
-
-void _routing_ipvforwarding_added(UNUSED const char* const sig_name,
-                                  const amxc_var_t* const data,
-                                  UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
-    amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
-
-    when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
-    if(instance->priv == NULL) {
-        when_failed_trace(route_forwarding_info_create(instance), exit, ERROR, "Failed to create a route forwarding instance");
-        routing_ipvforwarding_enable_query(instance);
-    }
-exit:
-    return;
-}
-
-void _routing_ipvforwarding_changed_interface(UNUSED const char* const sig_name,
-                                              const amxc_var_t* const data,
-                                              UNUSED void* const priv) {
-    amxd_object_t* instance = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
-
-    when_null_trace(instance, exit, ERROR, "Failed to find the changed instance");
-
-    routing_ipvforwarding_disable_query(instance);
-    routing_ipvforwarding_enable_query(instance);
-exit:
-    return;
 }
 
 static void update_is_static_route_param(amxd_object_t* instance) {
@@ -695,7 +624,105 @@ static void update_is_static_route_param(amxd_object_t* instance) {
         }
         amxd_trans_clean(&trans);
     }
-
 exit:
     free(new_origin_value);
+}
+
+static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* parameters) {
+    amxc_var_t* to_delete = NULL;
+    bool changed = 0;
+
+    when_null_trace(parameters, exit, ERROR, "Bad input variable");
+
+    to_delete = amxc_var_take_key(parameters, "Status");
+    amxc_var_delete(&to_delete);
+    to_delete = amxc_var_take_key(parameters, "StaticRoute");
+    amxc_var_delete(&to_delete);
+
+    changed = (amxc_var_get_first(parameters) != NULL);
+exit:
+    return changed;
+}
+
+void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_name,
+                                                  const amxc_var_t* const data,
+                                                  UNUSED void* const priv) {
+    amxd_object_t* router_inst = NULL;
+    bool enable = false;
+
+    router_inst = amxd_dm_findf(routing_manager_get_dm(), "%s", GETP_CHAR(data, "path"));
+    when_null(router_inst, exit);
+
+    enable = amxd_object_get_value(bool, router_inst, "Enable", NULL);
+    update_childs_enable_param(amxd_object_get(router_inst, "IPv4Forwarding"), enable);
+    update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
+    routing_ipvforwarding_set_status(router_inst, (enable == 1 ? action_add : action_remove));
+exit:
+    return;
+}
+
+void _routing_ipvforwarding_added(UNUSED const char* const sig_name,
+                                  const amxc_var_t* const data,
+                                  UNUSED void* const priv) {
+    amxd_object_t* obj = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
+    amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
+    bool is_enabled = false;
+    bool parent_enabled = false;
+
+    when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
+    if(instance->priv == NULL) {
+        when_failed_trace(route_forwarding_info_create(instance), exit, ERROR, "Failed to create a route forwarding instance");
+
+        parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(instance)), "Enable", NULL);
+        is_enabled = amxd_object_get_value(bool, instance, "Enable", NULL);
+        if(is_enabled && parent_enabled) {
+            routing_ipvforwarding_enable_query(instance);
+        } else {
+            routing_ipvforwarding_reset_gw_value(instance);
+        }
+    }
+exit:
+    return;
+}
+
+void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    UNUSED void* const priv) {
+    amxd_object_t* instance = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
+    bool is_enabled = false;
+    bool parent_enabled = false;
+    route_forwarding_info_t* info = NULL;
+    amxc_var_t* params = NULL;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null_trace(instance, exit, ERROR, "Failed to find the changed instance");
+
+    info = (route_forwarding_info_t*) instance->priv;
+    when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
+
+    params = GET_ARG(data, "parameters");
+    when_false(routing_ipvforwarding_remove_unused_param_in_var(params), exit);
+
+    if(info->added_by_netdev == 1) {
+        routing_ipvforwarding_set_status(instance, action_error);
+        SAH_TRACEZ_ERROR(ME, "Cannot change IPvXForwarding instances added by netdev");
+        goto exit;
+    }
+
+    parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(instance)), "Enable", NULL);
+    is_enabled = amxd_object_get_value(bool, instance, "Enable", NULL);
+    if((GET_ARG(params, "Interface") != NULL) || (GET_ARG(params, "Enable") != NULL) || (GET_ARG(params, "Origin") != NULL)) {
+        status = routing_ipvforwarding_disable_query(instance);
+        when_failed_trace(status, exit, ERROR, "Failed to disable query for %s", instance->name);
+        if(is_enabled && parent_enabled) {
+            routing_ipvforwarding_enable_query(instance);
+        } else {
+            routing_ipvforwarding_reset_gw_value(instance);
+        }
+    } else if(is_enabled && parent_enabled) {
+        status = routing_ipvforwarding_update_routing_table(info, action_add);
+        routing_ipvforwarding_set_status(instance, status == amxd_status_ok ? action_add : action_error);
+    }
+exit:
+    return;
 }

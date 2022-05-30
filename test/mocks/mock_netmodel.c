@@ -69,6 +69,7 @@
 
 static amxp_slot_fn_t openQuery_isUp_callback;
 static void* getFirstParameter_userdata;
+static const char* return_value_netmodel_getFirstParameter = NULL;
 
 bool __wrap_netmodel_initialize(void) {
     return true;
@@ -76,6 +77,27 @@ bool __wrap_netmodel_initialize(void) {
 
 void __wrap_netmodel_cleanup(void) {
     return;
+}
+
+void set_return_value_netmodel_getFirstParameter(const char* return_value) {
+    return_value_netmodel_getFirstParameter = return_value;
+}
+
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
+                                              const char* name,
+                                              const char* flag,
+                                              const char* traverse) {
+    amxc_var_t* ret = NULL;
+
+    assert_non_null(intf);
+    assert_non_null(name);
+    assert_non_null(flag);
+    assert_non_null(traverse);
+
+    amxc_var_new(&ret);
+    amxc_var_set(cstring_t, ret, return_value_netmodel_getFirstParameter == NULL ? "" : return_value_netmodel_getFirstParameter);
+
+    return ret;
 }
 
 netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,

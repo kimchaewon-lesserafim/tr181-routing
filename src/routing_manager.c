@@ -92,12 +92,6 @@ static routing_manager_app_t app;
 static amxc_var_t* get_config(void);
 static void load_fw_module(void);
 static void unload_fw_module(void);
-static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser);
-static const char* routing_get_route_ctrl(amxd_object_t* routing);
-
-static void routing_build_route_data_struct(amxd_object_t* route, amxc_var_t* data, ipvx_t version);
-static void routing_build_route_data_struct_ipv4(amxd_object_t* const route, amxc_var_t* data);
-static void routing_build_route_data_struct_ipv6(amxd_object_t* const route, amxc_var_t* data);
 
 rmi_return_code_t routing_manager_init(void) {
     rmi_return_code_t rc = rmi_error;
@@ -122,7 +116,7 @@ rmi_return_code_t routing_manager_init(void) {
 
     when_false_l((rc = ipv6_routes_initial_route_population(&routing_manager.ipv6_routes)) == rmi_ok,
                  exit,
-                 "Unable to populate initial IPv4 forwarding");
+                 "Unable to populate initial IPv6 forwarding");
 
 exit:
     return rc;
@@ -142,8 +136,11 @@ amxo_parser_t* PRIVATE routing_manager_get_parser(void) {
     return app.parser;
 }
 
-amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void) {
-    return app.context;
+amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void) {
+    if(app.netdev_context == NULL) {
+        app.netdev_context = amxb_be_who_has("NetDev.");
+    }
+    return app.netdev_context;
 }
 
 const cstring_t routing_manager_get_prefix(void) {
@@ -210,7 +207,6 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     case AMXO_START:
         app.dm = dm;
         app.parser = parser;
-        app.context = resolve_context(parser);
         amxc_string_init(&app.prefix, 0);
 
         when_false_trace(netmodel_initialize() == 1, exit, ERROR, "Failed to init netmodel");
@@ -282,73 +278,30 @@ void _print_event(UNUSED const char* const sig_name,
 #endif
 }
 
-static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser) {
-    amxo_connection_t* context = NULL;
-
-    amxc_llist_iterate(it, parser->connections) {
-        context = amxc_llist_it_get_data(it, amxo_connection_t, it);
-        when_not_null(context, exit);
-    }
-
-exit:
-    return NULL != context ? (amxb_bus_ctx_t*) context->priv : NULL;
-}
-
-static const char* routing_get_route_ctrl(amxd_object_t* routing) {
-    const amxc_var_t* routeing_ctrl = amxd_object_get_param_value(routing, ROUTING_CTRL);
-
-    return GET_CHAR(routeing_ctrl, NULL);
-}
-
-static void routing_build_route_data_struct(amxd_object_t* route, amxc_var_t* data, ipvx_t version) {
-    when_null_l(route, exit, "Route is null");
-    when_null(data, exit);
-
-    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(uint32_t, data, "IPVx", version);
-    if(IPV4 == version) {
-        routing_build_route_data_struct_ipv4(route, data);
-    } else {
-        routing_build_route_data_struct_ipv6(route, data);
-    }
-
-exit:
-    return;
-}
-
-amxd_status_t routing_manager_call_ctrl(amxd_object_t* route,
-                                        const char* action) {
+amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action, amxc_var_t* data) {
     amxd_status_t status = amxd_status_invalid_function;
     amxd_object_t* instance = amxd_dm_findf(routing_manager_get_dm(), "Routing.");
-    const char* routing_ctrl = NULL;
-    amxc_var_t data;
     amxc_var_t ret;
+    const char* route_ctrl = NULL;
     int exec_succes = -1;
-    ipvx_t ipvx = IPV4;
 
-    amxc_var_init(&data);
     amxc_var_init(&ret);
     when_null_trace(instance, exit, ERROR, "Cannot find the Routing. object");
     when_null_trace(action, exit, ERROR, "Empty action parameter given");
     when_null_trace(route, exit, ERROR, "Empty route instance given");
 
-    if(strncmp(amxd_object_get_name(amxd_object_get_parent(route), AMXD_OBJECT_NAMED), "IPv6", strlen("IPv6")) == 0) {
-        ipvx = IPV6;
-    }
-    routing_build_route_data_struct(route, &data, ipvx);
-    routing_ctrl = routing_get_route_ctrl(instance);
-
     if(strcmp(action, ROUTING_ROUTER_ACTION_REMOVE) == 0) {
-        route_event_manager_remove_object((IPV4 == ipvx ? &routing_manager.ipv4_routes.route_event_manager : &routing_manager.ipv6_routes.route_event_manager), route);
+        route_event_manager_remove_object((IPV4 == (ipvx_t) GETP_UINT32(data, "IPVx") ? &routing_manager.ipv4_routes.route_event_manager : &routing_manager.ipv6_routes.route_event_manager), route);
     }
 
-    exec_succes = amxm_execute_function(routing_ctrl, MOD_BRIDGE_CTRL, action, &data, &ret);
+    route_ctrl = GET_CHAR(amxd_object_get_param_value(instance, ROUTING_CTRL), NULL);
+    when_null_trace(route_ctrl, exit, ERROR, "Could not find the route_ctrl");
+    exec_succes = amxm_execute_function(route_ctrl, MOD_BRIDGE_CTRL, action, data, &ret);
     if((exec_succes == 0) && (amxc_var_constcast(int32_t, &ret) != -1)) {
         status = amxd_status_ok;
     }
 exit:
     amxc_var_clean(&ret);
-    amxc_var_clean(&data);
     return status;
 }
 
@@ -369,59 +322,12 @@ amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
         netdev_unsubscribe_get_ip_path(object);
         goto exit;
     }
-    when_null(info->intf_name, exit);
 
     route_event_manager_remove_object((&routing_manager.ipv4_routes.route_event_manager), object);
-    routing_ipvforwarding_disable_query(object);
+    (void) routing_ipvforwarding_disable_query(object);
 exit:
     if(info != NULL) {
         route_forwarding_info_clear(object);
     }
     return status;
-}
-
-static void routing_build_route_data_struct_ipv4(amxd_object_t* const route, amxc_var_t* data) {
-    route_forwarding_info_t* route_forwarding_info = NULL;
-    amxc_var_t parameters;
-
-    amxc_var_init(&parameters);
-
-    when_null(data, exit);
-    when_null(route, exit);
-    route_forwarding_info = (route_forwarding_info_t*) route->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "Could not find the intf name");
-
-    amxd_object_get_params(route, &parameters, amxd_dm_access_protected);
-
-    amxc_var_add_key(cstring_t, data, "DestIPAddress", GETP_CHAR(&parameters, "DestIPAddress"));
-    amxc_var_add_key(cstring_t, data, "DestSubnetMask", GETP_CHAR(&parameters, "DestSubnetMask"));
-    amxc_var_add_key(cstring_t, data, "Alias", GETP_CHAR(&parameters, "Alias"));
-    amxc_var_add_key(cstring_t, data, "GatewayIPAddress", route_forwarding_info->last_set_gateway);
-    amxc_var_add_key(cstring_t, data, "Interface", route_forwarding_info->intf_name);
-exit:
-    amxc_var_clean(&parameters);
-    return;
-}
-
-static void routing_build_route_data_struct_ipv6(amxd_object_t* const route, amxc_var_t* data) {
-    amxc_var_t parameters;
-    route_forwarding_info_t* route_forwarding_info = NULL;
-
-    amxc_var_init(&parameters);
-
-    when_null(data, exit);
-    when_null(route, exit);
-    route_forwarding_info = (route_forwarding_info_t*) route->priv;
-    when_null_trace(route_forwarding_info, exit, ERROR, "Could not find the intf name");
-
-    amxd_object_get_params(route, &parameters, amxd_dm_access_protected);
-
-    amxc_var_add_key(cstring_t, data, "DestIPPrefix", GETP_CHAR(&parameters, "DestIPPrefix"));
-    amxc_var_add_key(cstring_t, data, "Type", GETP_CHAR(&parameters, "Type"));
-    amxc_var_add_key(cstring_t, data, "Alias", GETP_CHAR(&parameters, "Alias"));
-    amxc_var_add_key(cstring_t, data, "NextHop", GETP_CHAR(&parameters, "NextHop"));
-    amxc_var_add_key(cstring_t, data, "Interface", route_forwarding_info->intf_name);
-exit:
-    amxc_var_clean(&parameters);
-    return;
 }

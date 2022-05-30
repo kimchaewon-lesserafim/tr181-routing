@@ -138,7 +138,7 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
 
     for(int i = 0; i < NETDEV_SUBSCRIPTION_COUNT; ++i) {
         when_failed_l(amxb_subscription_new(&subscription,
-                                            routing_manager_get_context(),
+                                            routing_manager_get_netdev_context(),
                                             netdev_subscription[i].object_path,
                                             netdev_subscription[i].expression,
                                             netdev_subscription[i].cb_fn, rm),

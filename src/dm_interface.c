@@ -87,6 +87,7 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
     rc = amxd_object_add_instance(instance, root, NULL, 0, ivpx_route_data);
     when_false(amxd_status_ok == rc, exit)
     amxd_object_set_attr(*instance, amxd_oattr_persistent, false);
+    amxd_object_set_attr(*instance, amxd_oattr_read_only, true);
 
     route_forwarding_info_create(*instance);
     info = (route_forwarding_info_t*) (*instance)->priv;

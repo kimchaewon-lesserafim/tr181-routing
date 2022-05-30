@@ -94,25 +94,26 @@ typedef struct {
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
-    amxb_bus_ctx_t* context;
+    amxb_bus_ctx_t* netdev_context;
     amxc_string_t prefix;
     amxm_shared_object_t* so;
 } routing_manager_app_t;
 
-#define ROUTER_STATUS_ERROR -1
-#define ROUTER_STATUS_DISABLED 0
-#define ROUTER_STATUS_ENABLED 1
+typedef enum router_action {
+    action_add,
+    action_remove,
+    action_error
+} router_action_t;
 
 #define ROUTING_ROUTER_ACTION_ADD "add-route"
 #define ROUTING_ROUTER_ACTION_REMOVE "remove-route"
 
 amxd_dm_t * PRIVATE routing_manager_get_dm(void);
 amxo_parser_t* PRIVATE routing_manager_get_parser(void);
-amxb_bus_ctx_t* PRIVATE routing_manager_get_context(void);
+amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void);
 const cstring_t PRIVATE routing_manager_get_prefix(void);
 cstring_t PRIVATE routing_manager_get_prefix_with_value(const cstring_t value);
-amxd_status_t PRIVATE routing_manager_call_ctrl(amxd_object_t* route,
-                                                const char* action);
+amxd_status_t PRIVATE routing_manager_call_ctrl(amxd_object_t* route, const char* action, amxc_var_t* data);
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 

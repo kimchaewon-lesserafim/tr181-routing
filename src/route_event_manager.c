@@ -223,16 +223,8 @@ rmi_return_code_t route_event_manager_set_object_enable(route_event_manager_t* s
     amxc_htable_for_each(it, self->route_lut) {
         table_entry_t* entry = amxc_container_of(it, table_entry_t, it);
         const char* key = amxc_htable_it_get_key(it);
-        route_forwarding_info_t* info = NULL;
         if((NULL != strstr(key, link_str)) && (NULL != entry->instance)) {
-            info = (route_forwarding_info_t*) entry->instance->priv;
-            if(info == NULL) {
-                SAH_TRACEZ_ERROR(ME, "Private data should never be NULL, netdev otherwise would not change this instance");
-                goto exit;
-            } else {
-                info->changed_by_netdev = true;
-            }
-            routing_ipvforwarding_set_status(entry->instance, (enable ? ROUTER_STATUS_ENABLED : ROUTER_STATUS_DISABLED));
+            routing_ipvforwarding_set_status(entry->instance, (enable ? action_add : action_remove));
             amxd_object_set_value(bool, entry->instance, "Enable", enable);
         }
     }

@@ -73,8 +73,7 @@
 
 void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_added", AMXO_FUNC(_routing_ipvforwarding_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_changed_interface", AMXO_FUNC(_routing_ipvforwarding_changed_interface)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_enable_changed", AMXO_FUNC(_routing_ipvforwarding_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_changed", AMXO_FUNC(_routing_ipvforwarding_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_global_enable_changed", AMXO_FUNC(_routing_ipvforwarding_global_enable_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_forwarding_deleted_ipvx_route", AMXO_FUNC(_route_forwarding_deleted_ipvx_route)), 0);
 }

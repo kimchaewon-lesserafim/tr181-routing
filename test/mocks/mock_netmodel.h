@@ -65,9 +65,12 @@
 #include "netmodel/client.h"
 
 bool __wrap_netmodel_initialize(void);
-
 void __wrap_netmodel_cleanup(void);
-
+void set_return_value_netmodel_getFirstParameter(const char* return_value);
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
+                                              const char* name,
+                                              const char* flag,
+                                              const char* traverse);
 netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               const char* subscriber,
                                                               const char* name,
@@ -76,9 +79,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               amxp_slot_fn_t handler,
                                                               void* userdata);
 void trigger_getFirstParameter_callback(amxc_var_t* data);
-
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
-
 amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void);
 
 #endif // __MOCK_NETMODEL_H__

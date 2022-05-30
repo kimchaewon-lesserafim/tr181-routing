@@ -79,7 +79,6 @@
 #include <string.h>
 
 typedef enum {
-    Forwarding_StaticRoute = 0,
     Forwarding_DestIPAddress,
     Forwarding_DestSubnetMask,
     Forwarding_GatewayIPAddress,
@@ -88,17 +87,12 @@ typedef enum {
 } forwarding_param_t;
 
 static const char* forwarding_param_str[Forwarding_Nr_] = {
-    "StaticRoute",
     "DestIPAddress",
     "DestSubnetMask",
     "GatewayIPAddress",
     "ForwardingMetric"
 };
 
-static amxd_status_t static_route_param(int param,
-                                        const amxc_var_t* const netdev_params,
-                                        amxc_var_t* forwarding_params,
-                                        const ipvx_routes_config_t* config);
 static amxd_status_t dest_subnet_mask_param(int param,
                                             const amxc_var_t* const netdev_params,
                                             amxc_var_t* forwarding_params,
@@ -109,7 +103,6 @@ static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint
 static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params);
 
 static netdev_transform_t mapping[Forwarding_Nr_] = {
-    [Forwarding_StaticRoute] = {"Protocol", static_route_param},
     [Forwarding_DestIPAddress] = {"Dst", copy_parameter},
     [Forwarding_DestSubnetMask] = {"DstLen", dest_subnet_mask_param},
     [Forwarding_GatewayIPAddress] = {"Gateway", copy_parameter},
@@ -117,7 +110,7 @@ static netdev_transform_t mapping[Forwarding_Nr_] = {
 };
 
 static const ipvx_routes_config_t ipv4_config = {
-    .netdev_qurey = "NetDev.Link.*.IPv4Route.*",
+    .netdev_query = "NetDev.Link.*.IPv4Route.*",
     .object_template = "Routing.Router.main.IPv4Forwarding",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,
@@ -173,37 +166,8 @@ void ipv4_routes_cleanup(ipv4_routes_t* self) {
 }
 
 static const char* forwarding_param_to_str(int param) {
-    return ((Forwarding_StaticRoute <= param) && (Forwarding_Nr_ > param))
+    return ((Forwarding_DestIPAddress <= param) && (Forwarding_Nr_ > param))
            ? forwarding_param_str[param] : NULL;
-}
-
-static amxd_status_t static_route_param(int param,
-                                        const amxc_var_t* const netdev_params,
-                                        amxc_var_t* forwarding_params,
-                                        UNUSED const ipvx_routes_config_t* config) {
-    amxd_status_t rc = amxd_status_unknown_error;
-    amxc_var_t* item = NULL;
-    const char* protocol = NULL;
-
-    when_null(netdev_params, exit);
-    when_null(forwarding_params, exit);
-
-
-    item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
-    when_null(item, exit);
-
-    protocol = amxc_var_constcast(cstring_t, item);
-    when_null(protocol, exit);
-
-    if(NULL != amxc_var_add_key(bool,
-                                forwarding_params,
-                                forwarding_param_to_str(param),
-                                (0 == strcmp(protocol, "static")))) {
-        rc = amxd_status_ok;
-    }
-
-exit:
-    return rc;
 }
 
 static amxd_status_t dest_subnet_mask_param(int param,

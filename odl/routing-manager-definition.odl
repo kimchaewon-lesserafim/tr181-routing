@@ -856,16 +856,11 @@
     on event "dm:object-changed" call routing_ipvforwarding_global_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.$" and
                     contains("parameters.Enable")';
-
-    on event "dm:object-changed" call routing_ipvforwarding_enable_changed
-        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
-                    contains("parameters.Enable")';
                     
     on event "dm:instance-added" call routing_ipvforwarding_added
         filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.$" and
                     contains("parameters.Enable")';
 
-    on event "dm:object-changed" call routing_ipvforwarding_changed_interface
-        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
-                    contains("parameters.Interface")';
+    on event "dm:object-changed" call routing_ipvforwarding_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$"';
 }

@@ -75,14 +75,12 @@ extern "C" {
 **********************************************************/
 
 typedef struct route_forwarding_info {
-    netmodel_query_t* ip_query;
-    netmodel_query_t* intf_query;
+    netmodel_query_t* nm_query;
     amxd_object_t* obj;
     cstring_t intf_path;
     cstring_t intf_name;
-    cstring_t last_set_gateway;
+    amxc_var_t* last_set_route;
     bool added_by_netdev;
-    bool changed_by_netdev;
     bool removed_by_netdev;
 } route_forwarding_info_t;
 

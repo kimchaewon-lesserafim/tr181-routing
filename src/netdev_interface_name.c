@@ -111,7 +111,7 @@ static cstring_t netdev_get_interface(int link) {
     amxc_string_init(&path, 0);
 
     amxc_string_setf(&path, "NetDev.Link.%d.", link);
-    if(AMXB_STATUS_OK == amxb_get(routing_manager_get_context(), amxc_string_get(&path, 0), 0, &query, 10)) {
+    if(AMXB_STATUS_OK == amxb_get(routing_manager_get_netdev_context(), amxc_string_get(&path, 0), 0, &query, 10)) {
         const cstring_t name = GETP_CHAR(&query, "0.0.Name");
         if(name != NULL) {
             interface = strdup(name);
@@ -155,12 +155,12 @@ static void netmodel_path_created_cb(UNUSED const cstring_t const sig_name, cons
     when_null_trace(data, exit, ERROR, "Bad input parameter data");
     route_forwarding_info = (route_forwarding_info_t*) object->priv;
     when_null_trace(route_forwarding_info, exit, ERROR, "Object did not have a valid route_forwarding_info");
-    when_false_trace(route_forwarding_info->intf_query == NULL, exit, ERROR, "intf query should be empty");
+    when_false_trace(route_forwarding_info->nm_query == NULL, exit, ERROR, "netmodel query should be empty");
     obj_path = GET_CHAR(data, "path");
     when_str_empty_trace(obj_path, exit, ERROR, "Could not get the obj_path param from the event");
 
-    route_forwarding_info->intf_query = netmodel_openQuery_getFirstParameter(obj_path, "routing-manager", "InterfacePath", "ip", netmodel_traverse_up, netmodel_interface_path_changed_cb, (void*) route_forwarding_info);
-    when_null_trace(route_forwarding_info->intf_query, exit, ERROR, "Failed to create an netmodel openquery for %s", obj_path);
+    route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(obj_path, "routing-manager", "InterfacePath", "ip", netmodel_traverse_up, netmodel_interface_path_changed_cb, (void*) route_forwarding_info);
+    when_null_trace(route_forwarding_info->nm_query, exit, ERROR, "Failed to create an netmodel openquery for %s", obj_path);
     netdev_unsubscribe_get_ip_path(object);
 exit:
     return;
@@ -179,11 +179,12 @@ static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name
     when_null_trace(priv, exit, ERROR, "Bad input parameter priv");
     route_forwarding_info = (route_forwarding_info_t*) priv;
     when_null_trace(route_forwarding_info, exit, ERROR, "Event did not have a valid route_forwarding_info");
-    when_null_trace(route_forwarding_info->intf_query, exit, ERROR, "Event did not have a valid intf_query in route_forwarding_info");
+    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Event did not have a valid route_forwarding_info object");
 
-    netmodel_closeQuery(route_forwarding_info->intf_query);
-    route_forwarding_info->intf_query = NULL;
-
+    if(route_forwarding_info->nm_query != NULL) {
+        netmodel_closeQuery(route_forwarding_info->nm_query);
+        route_forwarding_info->nm_query = NULL;
+    }
     current_interface_name = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Interface", NULL);
     amxd_object_set_value(cstring_t, route_forwarding_info->obj, "Interface", new_interface_name);
     when_str_empty_trace(current_interface_name, exit, ERROR, "Could not get the current interface_name from the object");
