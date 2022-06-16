@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.2 - 2022-06-16(07:02:23 +0000)
+
+### Other
+
+- [amxrt] All amx plugins should start with the -D option
+
 ## Release v1.7.1 - 2022-05-31(06:04:02 +0000)
 
 ### Fixes

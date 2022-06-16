@@ -1,3 +1,9 @@
+routing-manager (1.7.2) unstable; urgency=medium
+
+  * [amxrt] All amx plugins should start with the -D option
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 16 Jun 2022 07:02:23 +0000
+
 routing-manager (1.7.1) unstable; urgency=medium
 
   * [TR181][Router] It must be possible to configure the default route based on the PPP(IPCP) Information
