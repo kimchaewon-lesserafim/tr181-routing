@@ -138,7 +138,7 @@ static void netmodel_path_created(const cstring_t interface, amxd_object_t* obje
     when_false_trace((ret == 0), exit, ERROR, "Could not create a Netmodel path with interface %s", interface);
     ret = amxb_subscribe(ctx,
                          amxc_string_get(&path, 0),
-                         "notification in ['dm:instance-added', 'dm:object-changed', 'dm:object-added']",
+                         "notification in ['dm:instance-added', 'dm:object-changed'] && path matches 'NetModel.Intf.[0-9]+.$'",
                          netmodel_path_created_cb,
                          object);
     when_false_trace(ret == 0, exit, ERROR, "Failed to subscribe to %s", amxc_string_get(&path, 0));
@@ -216,22 +216,16 @@ exit:
 
 void netdev_unsubscribe_get_ip_path(amxd_object_t* object) {
     amxb_bus_ctx_t* ctx = netmodel_get_amxb_bus();
-    amxc_string_t path;
-    cstring_t interface = NULL;
-
-    amxc_string_init(&path, 0);
+    int ret = 0;
 
     when_null_trace(object, exit, ERROR, "Bad input object variable");
 
-    interface = amxd_object_get_value(cstring_t, object, "Interface", NULL);
-    amxc_string_setf(&path, "NetModel.Intf.[ NetDevName == '%s' ]", interface);
-    amxb_unsubscribe(ctx,
-                     "NetModel.Intf.",
-                     netmodel_path_created_cb,
-                     object);
+    ret = amxb_unsubscribe(ctx,
+                           "NetModel.Intf.",
+                           netmodel_path_created_cb,
+                           object);
+    when_false_trace((ret == 0), exit, ERROR, "Could not remove a Netmodel path");
 exit:
-    free(interface);
-    amxc_string_clean(&path);
     return;
 }
 
