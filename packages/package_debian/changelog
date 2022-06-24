@@ -1,3 +1,9 @@
+routing-manager (1.7.3) unstable; urgency=medium
+
+  * [TR181][Router] subscribe on a more specific path
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 24 Jun 2022 08:39:14 +0000
+
 routing-manager (1.7.2) unstable; urgency=medium
 
   * [amxrt] All amx plugins should start with the -D option

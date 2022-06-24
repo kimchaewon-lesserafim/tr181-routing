@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.3 - 2022-06-24(08:39:14 +0000)
+
+### Fixes
+
+- [TR181][Router] subscribe on a more specific path
+
 ## Release v1.7.2 - 2022-06-16(07:02:23 +0000)
 
 ### Other
