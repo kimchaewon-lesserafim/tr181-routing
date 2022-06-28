@@ -1,3 +1,9 @@
+routing-manager (1.7.4) unstable; urgency=medium
+
+  * [TR181][Routing] Disable resolving the netdev name
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 28 Jun 2022 11:49:44 +0000
+
 routing-manager (1.7.3) unstable; urgency=medium
 
   * [TR181][Router] subscribe on a more specific path

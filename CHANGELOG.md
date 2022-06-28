@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.4 - 2022-06-28(11:49:44 +0000)
+
+### Fixes
+
+- [TR181][Routing] Disable resolving the netdev name
+
 ## Release v1.7.3 - 2022-06-24(08:39:14 +0000)
 
 ### Fixes
