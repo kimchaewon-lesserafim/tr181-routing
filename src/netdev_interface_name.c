@@ -243,8 +243,9 @@ rmi_return_code_t netdev_set_interface_name(const cstring_t path, amxd_object_t*
     when_false_trace(index != 0, exit, ERROR, "Failed to get the index for %s", path);
     interface = netdev_get_interface(index);
     when_null_trace(interface, exit, ERROR, "Failed to find the interface name for %s", path);
-    found_interface = GET_CHAR(&interfaces, interface);
-    if(NULL == found_interface) {
+    /*
+       found_interface = GET_CHAR(&interfaces, interface);
+       if(NULL == found_interface) {
         netmodel_path_created(interface, object);
         interface_name = netdev_get_ip_path(interface);
         if((interface_name == NULL) || (*interface_name == 0)) {
@@ -255,8 +256,13 @@ rmi_return_code_t netdev_set_interface_name(const cstring_t path, amxd_object_t*
             netdev_unsubscribe_get_ip_path(object);
             found_interface = interface_name;
         }
-    }
-    amxd_object_set_value(cstring_t, object, "Interface", found_interface);
+       }
+       amxd_object_set_value(cstring_t, object, "Interface", found_interface);
+     */
+    (void) netmodel_path_created;
+    (void) netdev_get_ip_path;
+    (void) found_interface;
+    amxd_object_set_value(cstring_t, object, "Interface", interface);
     rc = rmi_ok;
 exit:
     free(interface);
