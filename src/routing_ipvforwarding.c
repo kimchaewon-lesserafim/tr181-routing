@@ -115,7 +115,10 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(const char* const sig_name,
 static void routing_ipvforwarding_intf_changed_cb(const char* const sig_name,
                                                   const amxc_var_t* const data,
                                                   void* const priv);
-static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
+static void routing_ipvforwarding_ppp_name_changed_cb(const char* const sig_name,
+                                                      const amxc_var_t* const data,
+                                                      void* const priv);
+static void routing_ipvforwarding_ppp_ip_changed_cb(const char* const sig_name,
                                                     const amxc_var_t* const data,
                                                     void* const priv);
 static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, const cstring_t default_route_gateway);
@@ -251,8 +254,21 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
         route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
         success = (route_forwarding_info->nm_query != NULL);
     } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
-        route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "Name", "ppp-up", netmodel_traverse_up, routing_ipvforwarding_ppp_ip_changed_cb, (void*) route_forwarding_info);
-        success = (route_forwarding_info->nm_query != NULL);
+        route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
+                                                                               "routing-manager",
+                                                                               "Name",
+                                                                               "ppp-up",
+                                                                               netmodel_traverse_down,
+                                                                               routing_ipvforwarding_ppp_name_changed_cb,
+                                                                               (void*) route_forwarding_info);
+        route_forwarding_info->nm_query2 = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
+                                                                                "routing-manager",
+                                                                                "RemoteIPAddress",
+                                                                                "ppp-up",
+                                                                                netmodel_traverse_down,
+                                                                                routing_ipvforwarding_ppp_ip_changed_cb,
+                                                                                (void*) route_forwarding_info);
+        success = (route_forwarding_info->nm_query != NULL) && (route_forwarding_info->nm_query2 != NULL);
     } else {
         if(*(route_forwarding_info->intf_path) == 0) {//it is possible to add a route without an intf_path
             amxc_var_t var;
@@ -319,33 +335,38 @@ exit:
     free(default_route_gateway);
 }
 
-static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
-                                                    const amxc_var_t* const data,
-                                                    void* const priv) {
+static void routing_ipvforwarding_ppp_name_changed_cb(UNUSED const char* const sig_name,
+                                                      const amxc_var_t* const data,
+                                                      void* const priv) {
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
-    const cstring_t default_route_gateway = NULL;
-    amxc_var_t* netmodel_result = NULL;
     amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
-    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
-    when_null_trace(route_forwarding_info->intf_path, exit, ERROR, "Not able to find the interface path in the route info object");
 
     free(route_forwarding_info->intf_name);
     route_forwarding_info->intf_name = get_first_string_in_var(data);
-    if(!string_empty(route_forwarding_info->intf_name)) {
-        netmodel_result = netmodel_getFirstParameter(route_forwarding_info->intf_path, "RemoteIPAddress", "ppp-up", netmodel_traverse_up);
-        default_route_gateway = (netmodel_result == NULL) ? "" : amxc_var_constcast(cstring_t, netmodel_result);
-    }
-    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, default_route_gateway);
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+}
+
+static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
+                                                    const amxc_var_t* const data,
+                                                    void* const priv) {
+    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(data, exit, ERROR, "Invalid data parameter");
+
+    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, GETP_CHAR(data, ""));
     when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
     status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
-    if(netmodel_result != NULL) {
-        amxc_var_delete(&netmodel_result);
-    }
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
 }
 
@@ -483,6 +504,7 @@ void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
+    when_null_trace(obj, exit, ERROR, "Object can not be NULL");
 
     amxd_trans_select_object(&trans, obj);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
@@ -501,6 +523,7 @@ void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status
         SAH_TRACEZ_ERROR(ME, "Failed to apply the transaction for setting the status");
     }
 
+exit:
     amxd_trans_clean(&trans);
 }
 

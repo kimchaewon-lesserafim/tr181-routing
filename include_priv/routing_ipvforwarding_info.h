@@ -76,6 +76,7 @@ extern "C" {
 
 typedef struct route_forwarding_info {
     netmodel_query_t* nm_query;
+    netmodel_query_t* nm_query2;
     amxd_object_t* obj;
     cstring_t intf_path;
     cstring_t intf_name;

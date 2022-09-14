@@ -181,10 +181,11 @@ static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name
     when_null_trace(route_forwarding_info, exit, ERROR, "Event did not have a valid route_forwarding_info");
     when_null_trace(route_forwarding_info->obj, exit, ERROR, "Event did not have a valid route_forwarding_info object");
 
-    if(route_forwarding_info->nm_query != NULL) {
-        netmodel_closeQuery(route_forwarding_info->nm_query);
-        route_forwarding_info->nm_query = NULL;
-    }
+    netmodel_closeQuery(route_forwarding_info->nm_query);
+    route_forwarding_info->nm_query = NULL;
+    netmodel_closeQuery(route_forwarding_info->nm_query2);
+    route_forwarding_info->nm_query2 = NULL;
+
     current_interface_name = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Interface", NULL);
     amxd_object_set_value(cstring_t, route_forwarding_info->obj, "Interface", new_interface_name);
     when_str_empty_trace(current_interface_name, exit, ERROR, "Could not get the current interface_name from the object");

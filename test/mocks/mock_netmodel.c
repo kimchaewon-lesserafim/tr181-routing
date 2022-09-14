@@ -67,6 +67,8 @@
 #include <stdio.h>
 #include <string.h>
 
+static amxp_slot_fn_t openQuery2_callback;
+static void* getFirstParameter2_userdata;
 static amxp_slot_fn_t openQuery_isUp_callback;
 static void* getFirstParameter_userdata;
 static const char* return_value_netmodel_getFirstParameter = NULL;
@@ -112,9 +114,13 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
     assert_non_null(name);
     assert_true(strcmp(subscriber, "routing-manager") == 0);
     assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
-
-    openQuery_isUp_callback = handler;
-    getFirstParameter_userdata = userdata;
+    if(strcmp(name, "RemoteIPAddress") == 0) {
+        openQuery2_callback = handler;
+        getFirstParameter2_userdata = userdata;
+    } else {
+        openQuery_isUp_callback = handler;
+        getFirstParameter_userdata = userdata;
+    }
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
     return q;
@@ -124,6 +130,12 @@ void trigger_getFirstParameter_callback(amxc_var_t* data) {
     assert_non_null(openQuery_isUp_callback);
     assert_non_null(getFirstParameter_userdata);
     openQuery_isUp_callback(NULL, data, getFirstParameter_userdata);
+}
+
+void trigger_getFirstParameter2_callback(amxc_var_t* data) {
+    assert_non_null(openQuery2_callback);
+    assert_non_null(getFirstParameter2_userdata);
+    openQuery2_callback(NULL, data, getFirstParameter2_userdata);
 }
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {

@@ -185,12 +185,13 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     amxd_dm_t* dm = NULL;
     amxd_object_t* ip_route = NULL;
     amxc_var_t data_cb;
+    amxc_var_t data_cb2;
     cstring_t check_status = NULL;
     cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
-    const char* get_first_parameter_return_value = "192.168.0.2";
 
     amxc_var_init(&data_cb);
+    amxc_var_init(&data_cb2);
     dm = test_get_dm();
 
     //TEST ENABLE
@@ -199,16 +200,17 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestPpp1']");
     assert_non_null(ip_route);
 
-    set_return_value_netmodel_getFirstParameter(get_first_parameter_return_value);
     amxc_var_set(cstring_t, &data_cb, "eth0");
+    amxc_var_set(cstring_t, &data_cb2, "192.168.0.2");
     trigger_getFirstParameter_callback(&data_cb);
+    trigger_getFirstParameter2_callback(&data_cb2);
 
     //CHECK enabled
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
     check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
-    assert_string_equal(check_status, "Enabled");
     assert_string_equal(check_gw_ip, "192.168.0.2");
+    assert_string_equal(check_status, "Enabled");
     assert_false(check_static_route);
     free(check_status);
     free(check_gw_ip);
@@ -221,7 +223,10 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     assert_non_null(ip_route);
 
     amxc_var_set(cstring_t, &data_cb, "");
+    amxc_var_set(cstring_t, &data_cb2, "");
     trigger_getFirstParameter_callback(&data_cb);
+    trigger_getFirstParameter2_callback(&data_cb2);
+    test_handle_events();
 
     //CHECK
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
@@ -233,10 +238,10 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
 
 
     //TEST valid interface
-    get_first_parameter_return_value = "192.168.0.3";
-    set_return_value_netmodel_getFirstParameter(get_first_parameter_return_value);
     amxc_var_set(cstring_t, &data_cb, "eth0");
+    amxc_var_set(cstring_t, &data_cb2, "192.168.0.3");
     trigger_getFirstParameter_callback(&data_cb);
+    trigger_getFirstParameter2_callback(&data_cb2);
 
     //CHECK
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
@@ -249,7 +254,9 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
 
     //TEST invalid gw
     amxc_var_set(cstring_t, &data_cb, "");
+    amxc_var_set(cstring_t, &data_cb2, "");
     trigger_getFirstParameter_callback(&data_cb);
+    trigger_getFirstParameter2_callback(&data_cb2);
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
     check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     assert_string_equal(check_status, "Error");
@@ -258,6 +265,7 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     free(check_gw_ip);
 
     amxc_var_clean(&data_cb);
+    amxc_var_clean(&data_cb2);
 }
 
 void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {
@@ -545,8 +553,11 @@ void test_add_remove_ipv4_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
     assert_string_equal(GET_CHAR(&params, "GatewayIPAddress"), "192.168.1.1");
     assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.0.0");
-    assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    //Replace later when converting names is back enabled
+    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
 
     //CHECK able to delete
     netdev_del_route("eth1", "IPv4Route", netdev_route->index);
@@ -584,8 +595,11 @@ void test_add_remove_ipv6_route_netdev(UNUSED void** state) {
     assert_int_equal(amxd_object_get_params(ip_route, &params, amxd_dm_access_protected), 0);
     assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
     assert_string_equal(GET_CHAR(&params, "NextHop"), "fe85::1");
-    assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+
+    //Replace later when converting names is back enabled
+    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
+    assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
 
     //CHECK able to delete
     netdev_del_route("eth1", "IPv6Route", netdev_route->index);

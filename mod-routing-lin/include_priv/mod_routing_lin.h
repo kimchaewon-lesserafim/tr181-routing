@@ -78,4 +78,7 @@ extern "C" {
 }
 #endif
 
+int nl_route_add(const amxc_var_t* data);
+int nl_route_del(const amxc_var_t* data);
+
 #endif // __MOD_ROUTING_LIN_H__

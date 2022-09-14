@@ -79,6 +79,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               amxp_slot_fn_t handler,
                                                               void* userdata);
 void trigger_getFirstParameter_callback(amxc_var_t* data);
+void trigger_getFirstParameter2_callback(amxc_var_t* data);
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void);
 

@@ -78,6 +78,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#define STR_NOT_EMPTY(x) (x != NULL && *x != 0)
+
 typedef enum {
     Forwarding_DestIPAddress,
     Forwarding_DestSubnetMask,
@@ -231,23 +233,47 @@ static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv4Forwarding.");
     amxp_expr_t expression;
     amxc_string_t filter;
+    const char* dest_ip = GETP_CHAR(params, "DestIPAddress");
+    const char* dest_mask = GETP_CHAR(params, "DestSubnetMask");
+    const char* gw_ip = GETP_CHAR(params, "GatewayIPAddress");
+    bool has_gw_ip = false;
+    bool default_route = false;
 
     amxc_string_init(&filter, 0);
 
     when_null(params, exit);
     when_null(instances, exit);
+
     amxc_string_setf(&filter,
-                     "DestIPAddress==\"%s\" && DestSubnetMask==\"%s\" && GatewayIPAddress==\"%s\"",
-                     GETP_CHAR(params, "DestIPAddress"),
-                     GETP_CHAR(params, "DestSubnetMask"),
-                     GETP_CHAR(params, "GatewayIPAddress"));
+                     "DestIPAddress==\"%s\" && DestSubnetMask==\"%s\"",
+                     dest_ip, dest_mask);
+
+    if(STR_NOT_EMPTY(dest_ip) && STR_NOT_EMPTY(dest_mask) &&
+       ((strcmp(dest_ip, "0.0.0.0") == 0) && (strcmp(dest_mask, "0.0.0.0") == 0))) {
+        default_route = true;
+    }
+
+    if(STR_NOT_EMPTY(gw_ip)) {
+        has_gw_ip = true;
+        amxc_string_appendf(&filter, " && GatewayIPAddress==\"%s\"", gw_ip);
+    }
+
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
+
     while(route != NULL) {
-        if(ipvx_routes_table_contains_object(lut, route) == false) {
-            break;
+        char* origin = amxd_object_get_value(cstring_t, route, "Origin", NULL);
+        if(STR_NOT_EMPTY(origin)) {
+            if(!default_route || has_gw_ip || (strcmp(origin, "IPCP") == 0)) {
+                if(ipvx_routes_table_contains_object(lut, route) == false) {
+                    free(origin);
+                    break;
+                }
+            }
         }
+
         route = amxd_object_find_next_instance(route, &expression);
+        free(origin);
     }
     amxp_expr_clean(&expression);
 exit:

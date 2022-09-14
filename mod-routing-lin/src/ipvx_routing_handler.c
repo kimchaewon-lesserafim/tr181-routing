@@ -161,6 +161,7 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
     if(-1 == ioctl_rc) {
         SAH_TRACEZ_ERROR(ME, "Failed to perform an ipv4 action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
     }
+
     return ioctl_rc;
 }
 
