@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.5 - 2022-09-14(14:14:44 +0000)
+
+### Fixes
+
+- Fixes for PPP default route
+
 ## Release v1.7.4 - 2022-06-28(11:49:44 +0000)
 
 ### Fixes

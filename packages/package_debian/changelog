@@ -1,3 +1,9 @@
+routing-manager (1.7.5) unstable; urgency=medium
+
+  * Fixes for PPP default route
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 14 Sep 2022 14:14:44 +0000
+
 routing-manager (1.7.4) unstable; urgency=medium
 
   * [TR181][Routing] Disable resolving the netdev name
