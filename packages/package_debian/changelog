@@ -1,3 +1,9 @@
+routing-manager (1.7.6) unstable; urgency=medium
+
+  * [TR181][Router] enable parameter automatically goes to 0
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 14 Oct 2022 07:57:00 +0000
+
 routing-manager (1.7.5) unstable; urgency=medium
 
   * Fixes for PPP default route

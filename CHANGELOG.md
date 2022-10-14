@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.6 - 2022-10-14(07:57:00 +0000)
+
+### Fixes
+
+- [TR181][Router] enable parameter automatically goes to 0
+
 ## Release v1.7.5 - 2022-09-14(14:14:44 +0000)
 
 ### Fixes
