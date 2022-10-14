@@ -105,7 +105,6 @@ rmi_return_code_t route_event_manager_netdev_route_event_remove(route_event_mana
 rmi_return_code_t route_event_manager_init(route_event_manager_t* self);
 
 rmi_return_code_t route_event_manager_remove_object(route_event_manager_t* self, amxd_object_t* object);
-rmi_return_code_t route_event_manager_set_object_enable(route_event_manager_t* self, const char* netdev_path, bool enable);
 
 void route_event_manager_cleanup(route_event_manager_t* self);
 

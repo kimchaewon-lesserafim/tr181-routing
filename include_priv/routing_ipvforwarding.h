@@ -92,7 +92,6 @@ void PRIVATE routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj
 amxd_status_t PRIVATE routing_ipvforwarding_disable_query(amxd_object_t* obj);
 void PRIVATE routing_ipvforwarding_init(void);
 void PRIVATE routing_ipvforwarding_cleanup(void);
-void PRIVATE routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status);
 
 void _routing_ipvforwarding_added(const char* const sig_name,
                                   const amxc_var_t* const data,

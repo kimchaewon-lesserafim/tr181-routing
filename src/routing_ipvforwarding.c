@@ -125,6 +125,7 @@ static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, cons
 static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* parameters);
 static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj);
 static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_var_t* data);
+static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status);
 
 /**********************************************************
 * Functions
@@ -500,7 +501,7 @@ exit:
     return;
 }
 
-void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status) {
+static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status) {
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);

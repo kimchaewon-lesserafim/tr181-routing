@@ -64,8 +64,6 @@
 #include <amxb/amxb.h>
 #include <stdlib.h>
 
-#define NETDEV_SUBSCRIPTION_COUNT (6)
-
 typedef struct _subscription_data {
     const char* object_path;
     const char* expression;
@@ -84,14 +82,8 @@ static void callback_netdev_link_ipv6_route_added_event(const char* const sig_na
 static void callback_netdev_link_ipv6_route_removed_event(const char* const sig_name,
                                                           const amxc_var_t* const data,
                                                           void* const priv);
-static void callback_netdev_link_ipv4_addr_removed_event(UNUSED const char* const sig_name,
-                                                         const amxc_var_t* const data,
-                                                         void* const priv);
-static void callback_netdev_link_ipv4_addr_added_event(UNUSED const char* const sig_name,
-                                                       const amxc_var_t* const data,
-                                                       void* const priv);
 
-static const subscription_data_t netdev_subscription[NETDEV_SUBSCRIPTION_COUNT] = {
+static const subscription_data_t netdev_subscription[] = {
     {
         "NetDev.Link.",
         "notification == 'dm:instance-added' &&"
@@ -116,18 +108,6 @@ static const subscription_data_t netdev_subscription[NETDEV_SUBSCRIPTION_COUNT] 
         "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv6Route\\.'",
         callback_netdev_link_ipv6_route_removed_event
     },
-    {
-        "NetDev.Link.",
-        "notification == 'dm:instance-removed' &&"
-        "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv4Addr\\.'",
-        callback_netdev_link_ipv4_addr_removed_event
-    },
-    {
-        "NetDev.Link.",
-        "notification == 'dm:instance-added' &&"
-        "path matches 'NetDev\\.Link\\.[0-9]+\\.IPv4Addr\\.'",
-        callback_netdev_link_ipv4_addr_added_event
-    },
 };
 
 rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
@@ -135,8 +115,8 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
     amxb_subscription_t* subscription = NULL;
 
     when_null(rm, exit);
-
-    for(int i = 0; i < NETDEV_SUBSCRIPTION_COUNT; ++i) {
+    SAH_TRACEZ_ERROR(ME, "RUBEN SIZE = %d", (int) (sizeof(netdev_subscription) / sizeof(netdev_subscription[0])));
+    for(int i = 0; i < (int) (sizeof(netdev_subscription) / sizeof(netdev_subscription[0])); ++i) {
         when_failed_l(amxb_subscription_new(&subscription,
                                             routing_manager_get_netdev_context(),
                                             netdev_subscription[i].object_path,
@@ -182,34 +162,6 @@ static void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* con
         SAH_TRACEZ_ERROR(ME, "NetDev IPv4 Route removed event callback failed");
     }
 
-exit:
-    return;
-}
-
-static void callback_netdev_link_ipv4_addr_removed_event(UNUSED const char* const sig_name,
-                                                         const amxc_var_t* const data,
-                                                         void* const priv) {
-    routing_manager_t* manager = (routing_manager_t*) priv;
-    const char* netdev_path = GETP_CHAR(data, "path");
-
-    when_null(manager, exit);
-
-    SAH_TRACEZ_INFO(ME, "IPv4Address item removed %s", netdev_path);
-    route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, false);
-exit:
-    return;
-}
-
-static void callback_netdev_link_ipv4_addr_added_event(UNUSED const char* const sig_name,
-                                                       const amxc_var_t* const data,
-                                                       void* const priv) {
-    routing_manager_t* manager = (routing_manager_t*) priv;
-    const char* netdev_path = GETP_CHAR(data, "path");
-
-    when_null(manager, exit);
-
-    SAH_TRACEZ_INFO(ME, "IPv4Address item added %s", netdev_path);
-    route_event_manager_set_object_enable(&manager->ipv4_routes.route_event_manager, netdev_path, true);
 exit:
     return;
 }

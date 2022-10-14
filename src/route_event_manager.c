@@ -202,38 +202,6 @@ exit:
     return rc;
 }
 
-rmi_return_code_t route_event_manager_set_object_enable(route_event_manager_t* self,
-                                                        const char* netdev_path,
-                                                        bool enable) {
-    rmi_return_code_t rc = rmi_error;
-    amxc_string_t link;
-    const char* link_str = NULL;
-    int link_id = -1;
-
-    amxc_string_init(&link, 0);
-    when_null(self, exit);
-    when_null(netdev_path, exit);
-
-    link_id = netdev_link_from_path(netdev_path);
-
-    when_false_l(-1 != link_id, exit, "Unable to extract link ID from path %s", netdev_path);
-    amxc_string_setf(&link, "NetDev.Link.%d", link_id);
-    link_str = amxc_string_get(&link, 0);
-
-    amxc_htable_for_each(it, self->route_lut) {
-        table_entry_t* entry = amxc_container_of(it, table_entry_t, it);
-        const char* key = amxc_htable_it_get_key(it);
-        if((NULL != strstr(key, link_str)) && (NULL != entry->instance)) {
-            routing_ipvforwarding_set_status(entry->instance, (enable ? action_add : action_remove));
-            amxd_object_set_value(bool, entry->instance, "Enable", enable);
-        }
-    }
-
-exit:
-    amxc_string_clean(&link);
-    return rc;
-}
-
 static void delete_table_entry(UNUSED const char* key, amxc_htable_it_t* hit) {
     if(NULL != hit) {
         table_entry_t* entry = amxc_container_of(hit, table_entry_t, it);
