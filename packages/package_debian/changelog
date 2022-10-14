@@ -1,3 +1,9 @@
+routing-manager (1.7.7) unstable; urgency=medium
+
+  * [TR181][Routing] a 134 firewall rule is made by the routing-manager
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 14 Oct 2022 09:01:54 +0000
+
 routing-manager (1.7.6) unstable; urgency=medium
 
   * [TR181][Router] enable parameter automatically goes to 0
