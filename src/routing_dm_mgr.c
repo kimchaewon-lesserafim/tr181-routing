@@ -83,6 +83,11 @@
 
 
 static int dm_mngr_load_controllers(void);
+
+void routing_dm_mngr_cleanup(void) {
+    amxm_close_all();
+}
+
 int routing_dm_mngr_init(void) {
     int retval = -1;
     amxm_shared_object_t* so = amxm_get_so("self");

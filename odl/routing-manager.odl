@@ -13,10 +13,6 @@
         directory = "${storage-path}/odl"
     };
 
-    modules = {
-        fw-directory = "/usr/lib/amx/modules"
-    };
-
     // SAHTRACE
     sahtrace = {
         type = "syslog",

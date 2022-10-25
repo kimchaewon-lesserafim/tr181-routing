@@ -72,6 +72,7 @@ extern "C" {
 
 
 int PRIVATE routing_dm_mngr_init(void);
+void routing_dm_mngr_cleanup(void);
 
 // datamodel manager common functions
 int PRIVATE dm_mngr_create(amxd_object_t* object,
