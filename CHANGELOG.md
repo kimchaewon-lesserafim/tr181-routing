@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.1 - 2022-10-26(08:15:54 +0000)
+
+### Other
+
+- [TR181][Routing] a 134 firewall rule is made by the routing-manager
+
 ## Release v1.8.0 - 2022-10-14(12:09:21 +0000)
 
 ### New
