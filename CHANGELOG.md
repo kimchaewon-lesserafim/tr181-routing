@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.2 - 2022-11-24(14:43:52 +0000)
+
+### Fixes
+
+- Handle static routes differently in routing manager
+
 ## Release v1.8.1 - 2022-10-26(08:15:54 +0000)
 
 ### Other
