@@ -16,7 +16,8 @@ MOCK_WRAP = netmodel_openQuery_getFirstParameter \
             netmodel_initialize \
             netmodel_closeQuery \
             amxm_execute_function \
-						netmodel_getFirstParameter
+						netmodel_getFirstParameter \
+            netmodel_openQuery_getAddrs
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

@@ -71,6 +71,8 @@ static amxp_slot_fn_t openQuery2_callback;
 static void* getFirstParameter2_userdata;
 static amxp_slot_fn_t openQuery_isUp_callback;
 static void* getFirstParameter_userdata;
+static amxp_slot_fn_t openQuery_getAddrs_callback;
+static void* getAddrs_userdata;
 static const char* return_value_netmodel_getFirstParameter = NULL;
 
 bool __wrap_netmodel_initialize(void) {
@@ -126,6 +128,24 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
     return q;
 }
 
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     UNUSED const char* flag,
+                                                     const char* traverse,
+                                                     amxp_slot_fn_t handler,
+                                                     void* userdata) {
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_true(strcmp(subscriber, "routing-manager") == 0);
+    assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
+
+    openQuery_getAddrs_callback = handler;
+    getAddrs_userdata = userdata;
+
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+    return q;
+}
+
 void trigger_getFirstParameter_callback(amxc_var_t* data) {
     assert_non_null(openQuery_isUp_callback);
     assert_non_null(getFirstParameter_userdata);
@@ -136,6 +156,12 @@ void trigger_getFirstParameter2_callback(amxc_var_t* data) {
     assert_non_null(openQuery2_callback);
     assert_non_null(getFirstParameter2_userdata);
     openQuery2_callback(NULL, data, getFirstParameter2_userdata);
+}
+
+void trigger_getAddrs_callback(amxc_var_t* data) {
+    assert_non_null(openQuery_getAddrs_callback);
+    assert_non_null(getAddrs_userdata);
+    openQuery_getAddrs_callback(NULL, data, getAddrs_userdata);
 }
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
