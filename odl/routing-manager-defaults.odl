@@ -23,4 +23,15 @@
             parameter Origin = "DHCPv4";
         }
     }
+    object 'Routing.Router.main.IPv4Forwarding' {
+        instance add ("dslite-default") {
+            parameter Alias = "dslite-default";
+            parameter DestIPAddress = "0.0.0.0";
+            parameter DestSubnetMask = "0.0.0.0";
+            parameter Enable = true;
+            parameter Interface = "Device.IP.Interface.7.";
+            parameter GatewayIPAddress = "192.0.0.1";
+            parameter Origin = "Static";
+        }
+    }
 }
