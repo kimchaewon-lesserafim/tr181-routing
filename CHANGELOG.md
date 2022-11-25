@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.3 - 2022-11-25(07:42:00 +0000)
+
+### Other
+
+- [DSLite][Routing] When DSLite is enabled, a default route must be created as well
+
 ## Release v1.8.2 - 2022-11-24(14:43:52 +0000)
 
 ### Fixes
