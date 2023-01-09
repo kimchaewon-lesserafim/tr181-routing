@@ -4,7 +4,6 @@
     storage-path = "${rw_data_path}/${name}";
     prefix_ = "X_PRPL-COM_";
 
-    import-dbg = true;
     odl = {
         load-dm-events = true,
         dm-save = true,
