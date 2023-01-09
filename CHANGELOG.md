@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.9.0 - 2023-01-09(13:46:26 +0000)
+
+### New
+
+- [import-dbg] Disable import-dbg by default for all amxrt plugin
+
 ## Release v1.8.5 - 2023-01-09(11:29:56 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+routing-manager (1.9.0) unstable; urgency=medium
+
+  * [import-dbg] Disable import-dbg by default for all amxrt plugin
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 13:46:26 +0000
+
 routing-manager (1.8.5) unstable; urgency=medium
 
   * avoidable allocation with amxc_string_dup
