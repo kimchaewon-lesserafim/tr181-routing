@@ -1,3 +1,9 @@
+routing-manager (1.8.5) unstable; urgency=medium
+
+  * avoidable allocation with amxc_string_dup
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 11:29:56 +0000
+
 routing-manager (1.8.4) unstable; urgency=medium
 
   * [Config] coredump generation should be configurable

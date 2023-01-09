@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.5 - 2023-01-09(11:29:56 +0000)
+
+### Fixes
+
+- avoidable allocation with amxc_string_dup
+
 ## Release v1.8.4 - 2022-12-09(09:30:02 +0000)
 
 ### Fixes
