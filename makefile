@@ -36,11 +36,11 @@ install: all
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
@@ -48,6 +48,7 @@ package: all
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so

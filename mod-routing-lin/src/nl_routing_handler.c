@@ -1,6 +1,3 @@
-
-
-
 /****************************************************************************
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
@@ -130,13 +127,27 @@ static void rtnlmsg_initialize(rtnlmsg_t* msg, unsigned int buflen, unsigned sho
 
 static int rtnl_send(int fd, rtnlmsg_t* msg) {
     int rv = -1;
+    struct iovec iov;
+    struct msghdr msghdr;
+    struct sockaddr_nl addr;
+
+    when_null_trace(msg, exit, ERROR, "No rtnetlink message provided");
+    when_null_trace(msg->nlmsg, exit, ERROR, "Does not contain netlink message");
+
+    memset(&msghdr, 0, sizeof(struct msghdr));
+    memset(&addr, 0, sizeof(struct sockaddr_nl));
+
     msg->nlmsg->nlmsg_seq = ({static int nlmsg_seq = 0; ++nlmsg_seq;});
     msg->nlmsg->nlmsg_pid = 0;
-    struct sockaddr_nl addr;
-    memset(&addr, 0, sizeof(struct sockaddr_nl));
     addr.nl_family = AF_NETLINK;
-    struct iovec iov = {msg->nlmsg, msg->nlmsg->nlmsg_len};
-    struct msghdr msghdr = {&addr, sizeof(struct sockaddr_nl), &iov, 1, NULL, 0, 0};
+
+    iov.iov_base = msg->nlmsg;
+    iov.iov_len = msg->nlmsg->nlmsg_len;
+
+    msghdr.msg_name = &addr;
+    msghdr.msg_namelen = sizeof(struct sockaddr_nl);
+    msghdr.msg_iov = &iov;
+    msghdr.msg_iovlen = 1;
     when_false_trace(sendmsg(fd, &msghdr, 0) > 0, exit, ERROR, "Failed to send netlink message, '%s'", strerror(errno));
     rv = 0;
 

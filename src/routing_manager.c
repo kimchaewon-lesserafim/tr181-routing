@@ -152,7 +152,7 @@ cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
     when_str_empty(value, exit);
 
     amxc_string_setf(&prefix_with_value, "%s%s", routing_manager_get_prefix(), value);
-    ret = amxc_string_dup(&prefix_with_value, 0, amxc_string_text_length(&prefix_with_value));
+    ret = amxc_string_take_buffer(&prefix_with_value);
 exit:
     amxc_string_clean(&prefix_with_value);
     return ret;
