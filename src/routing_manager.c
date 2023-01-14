@@ -251,7 +251,6 @@ amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action
     if(strcmp(action, ROUTING_ROUTER_ACTION_REMOVE) == 0) {
         route_event_manager_remove_object((IPV4 == (ipvx_t) GETP_UINT32(data, "IPVx") ? &routing_manager.ipv4_routes.route_event_manager : &routing_manager.ipv6_routes.route_event_manager), route);
     }
-
     route_ctrl = GET_CHAR(amxd_object_get_param_value(instance, ROUTING_CTRL), NULL);
     when_null_trace(route_ctrl, exit, ERROR, "Could not find the route_ctrl");
     exec_succes = amxm_execute_function(route_ctrl, MOD_BRIDGE_CTRL, action, data, &ret);

@@ -67,6 +67,8 @@
 #include <stdio.h>
 #include <string.h>
 
+static amxp_slot_fn_t has_flag_callback;
+static void* has_flag_userdata;
 static amxp_slot_fn_t openQuery2_callback;
 static void* getFirstParameter2_userdata;
 static amxp_slot_fn_t openQuery_isUp_callback;
@@ -102,6 +104,26 @@ amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
     amxc_var_set(cstring_t, ret, return_value_netmodel_getFirstParameter == NULL ? "" : return_value_netmodel_getFirstParameter);
 
     return ret;
+}
+
+netmodel_query_t* __wrap_netmodel_openQuery_hasFlag(const char* intf,
+                                                    const char* subscriber,
+                                                    const char* flag,
+                                                    UNUSED const char* condition,
+                                                    const char* traverse,
+                                                    netmodel_callback_t handler,
+                                                    void* userdata) {
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_true(strcmp(subscriber, "routing-manager") == 0);
+    assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
+    assert_true(strcmp(flag, "ipv4-up") == 0);
+
+    has_flag_userdata = userdata;
+    has_flag_callback = handler;
+
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+    return q;
 }
 
 netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
@@ -144,6 +166,12 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
     return q;
+}
+
+void trigger_has_flag_callback(amxc_var_t* data) {
+    assert_non_null(has_flag_callback);
+    assert_non_null(has_flag_userdata);
+    has_flag_callback(NULL, data, has_flag_userdata);
 }
 
 void trigger_getFirstParameter_callback(amxc_var_t* data) {

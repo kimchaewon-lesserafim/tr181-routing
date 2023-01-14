@@ -110,7 +110,6 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
 static bool handle_dhcpv4_origin(route_forwarding_info_t* route_forwarding_info);
 static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info);
 static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info);
-static bool handle_remaining_origins(route_forwarding_info_t* route_forwarding_info);
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj);
 static void update_is_static_route_param(amxd_object_t* instance);
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled);
@@ -123,6 +122,9 @@ static void routing_ipvforwarding_intf_changed_cb(const char* const sig_name,
 static void routing_ipvforwarding_ppp_name_changed_cb(const char* const sig_name,
                                                       const amxc_var_t* const data,
                                                       void* const priv);
+static void routing_ipvforwarding_ppp_is_up_changed_cb(const char* const sig_name,
+                                                       const amxc_var_t* const data,
+                                                       void* const priv);
 static void routing_ipvforwarding_ppp_ip_changed_cb(const char* const sig_name,
                                                     const amxc_var_t* const data,
                                                     void* const priv);
@@ -263,7 +265,7 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
         success = handle_dhcpv4_origin(route_forwarding_info);
     } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
         success = handle_ipcp_origin(route_forwarding_info);
-    } else {
+    } else if(strcmp(origin, IPVFORWARDING_ORIGIN_STATIC) == 0) {
         if(*(route_forwarding_info->intf_path) == 0) {//it is possible to add a route without an intf_path
             amxc_var_t var;
             amxc_var_init(&var);
@@ -271,12 +273,10 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
             amxc_var_clean(&var);
             success = true;
         } else {
-            if(strcmp(origin, IPVFORWARDING_ORIGIN_STATIC) == 0) {
-                success = handle_static_origin(route_forwarding_info);
-            } else {
-                success = handle_remaining_origins(route_forwarding_info);
-            }
+            success = handle_static_origin(route_forwarding_info);
         }
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Invalid origin specified");
     }
 
     if(!success) {
@@ -301,9 +301,17 @@ static bool handle_dhcpv4_origin(route_forwarding_info_t* route_forwarding_info)
 
 static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info) {
     bool success = false;
+    route_forwarding_info->is_up = false;
+    route_forwarding_info->nm_query_is_up = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
+                                                                       "routing-manager",
+                                                                       "ipv4-up",
+                                                                       NULL,
+                                                                       netmodel_traverse_this,
+                                                                       routing_ipvforwarding_ppp_is_up_changed_cb,
+                                                                       (void*) route_forwarding_info);
     route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
                                                                            "routing-manager",
-                                                                           "Name",
+                                                                           "NetDevName",
                                                                            "ppp-up",
                                                                            netmodel_traverse_down,
                                                                            routing_ipvforwarding_ppp_name_changed_cb,
@@ -339,13 +347,6 @@ static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info)
                                                                   (void*) route_forwarding_info);
     success = (route_forwarding_info->nm_query != NULL);
 exit:
-    return success;
-}
-
-static bool handle_remaining_origins(route_forwarding_info_t* route_forwarding_info) {
-    bool success = false;
-    route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "NetDevName", "netdev-up", netmodel_traverse_down, routing_ipvforwarding_intf_changed_cb, (void*) route_forwarding_info);
-    success = (route_forwarding_info->nm_query != NULL);
     return success;
 }
 
@@ -387,6 +388,24 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const si
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     free(default_route_gateway);
+}
+
+static void routing_ipvforwarding_ppp_is_up_changed_cb(UNUSED const char* const sig_name,
+                                                       const amxc_var_t* const data,
+                                                       void* const priv) {
+    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    amxd_status_t status = amxd_status_unknown_error;
+    router_action_t action = action_add;
+
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(data, exit, ERROR, "Invalid data parameter");
+
+    route_forwarding_info->is_up = amxc_var_dyncast(bool, data);
+    action = route_forwarding_info->is_up ? action_add : action_remove;
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action : action_error);
 }
 
 static void routing_ipvforwarding_ppp_name_changed_cb(UNUSED const char* const sig_name,
@@ -550,15 +569,17 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
         status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_REMOVE, info->last_set_route);
         amxc_var_delete(&info->last_set_route);
         info->last_set_route = NULL;
+    } else {
+        status = amxd_status_ok;
     }
 
-    if(action == action_add) {
+    if((action == action_add) && info->is_up) {
         status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_ADD, &data);
-        if(status == amxd_status_ok) {
-            amxc_var_new(&info->last_set_route);
-            ret = amxc_var_copy(info->last_set_route, &data);
-            when_false_trace(ret == 0, exit, ERROR, "Failed to copy its var to the last set route");
-        }
+        when_failed(status, exit);
+
+        amxc_var_new(&info->last_set_route);
+        ret = amxc_var_copy(info->last_set_route, &data);
+        when_false_trace(ret == 0, exit, ERROR, "Failed to copy its var to the last set route");
     }
 exit:
     amxc_var_clean(&data);

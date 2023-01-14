@@ -305,7 +305,7 @@ static amxd_status_t dest_type_param(int param,
     } else if(strcmp(type_value, "prohibit") == 0) {
         amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_PROHIBIT);
     } else {
-        SAH_TRACEZ_ERROR(ME, "Unkown route type %s", type_value);
+        SAH_TRACEZ_WARNING(ME, "Unknown route type %s -> ignore route", type_value);
         goto exit;
     }
 

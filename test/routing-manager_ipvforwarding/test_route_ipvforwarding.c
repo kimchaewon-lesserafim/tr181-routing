@@ -186,12 +186,14 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     amxd_object_t* ip_route = NULL;
     amxc_var_t data_cb;
     amxc_var_t data_cb2;
+    amxc_var_t data_has_flag_cb;
     cstring_t check_status = NULL;
     cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
 
     amxc_var_init(&data_cb);
     amxc_var_init(&data_cb2);
+    amxc_var_init(&data_has_flag_cb);
     dm = test_get_dm();
 
     //TEST ENABLE
@@ -202,6 +204,8 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
 
     amxc_var_set(cstring_t, &data_cb, "eth0");
     amxc_var_set(cstring_t, &data_cb2, "192.168.0.2");
+    amxc_var_set(bool, &data_has_flag_cb, 1);
+    trigger_has_flag_callback(&data_has_flag_cb);
     trigger_getFirstParameter_callback(&data_cb);
     trigger_getFirstParameter2_callback(&data_cb2);
 
@@ -224,6 +228,8 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
 
     amxc_var_set(cstring_t, &data_cb, "");
     amxc_var_set(cstring_t, &data_cb2, "");
+    amxc_var_set(bool, &data_has_flag_cb, 1);
+    trigger_has_flag_callback(&data_has_flag_cb);
     trigger_getFirstParameter_callback(&data_cb);
     trigger_getFirstParameter2_callback(&data_cb2);
     test_handle_events();
@@ -266,6 +272,68 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
 
     amxc_var_clean(&data_cb);
     amxc_var_clean(&data_cb2);
+    amxc_var_clean(&data_has_flag_cb);
+}
+
+void test_ppp_ipvforwarding_is_up_route(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* ip_route = NULL;
+    amxc_var_t data_cb;
+    amxc_var_t data_cb2;
+    amxc_var_t data_has_flag_cb;
+    cstring_t check_status = NULL;
+    cstring_t check_gw_ip = NULL;
+    bool check_static_route = 0;
+
+    amxc_var_init(&data_cb);
+    amxc_var_init(&data_cb2);
+    amxc_var_init(&data_has_flag_cb);
+    dm = test_get_dm();
+
+    //TEST ENABLE
+    add_ipv4_route("TestPppIsUp", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "");
+    test_handle_events();
+    ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestPppIsUp']");
+    assert_non_null(ip_route);
+
+    amxc_var_set(cstring_t, &data_cb, "eth0");
+    amxc_var_set(cstring_t, &data_cb2, "192.168.0.2");
+    amxc_var_set(bool, &data_has_flag_cb, 1);
+    trigger_has_flag_callback(&data_has_flag_cb);
+    trigger_getFirstParameter_callback(&data_cb);
+    trigger_getFirstParameter2_callback(&data_cb2);
+
+    //CHECK enabled
+    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
+    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
+    check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
+    assert_string_equal(check_gw_ip, "192.168.0.2");
+    assert_string_equal(check_status, "Enabled");
+    assert_false(check_static_route);
+    free(check_status);
+    free(check_gw_ip);
+
+    //TEST DISABLE with is up
+    amxc_var_set(bool, &data_has_flag_cb, 0);
+    trigger_has_flag_callback(&data_has_flag_cb);
+
+    //CHECK disabled
+    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
+    assert_string_equal(check_status, "Disabled");
+    free(check_status);
+
+    //TEST ENABLE with is up
+    amxc_var_set(bool, &data_has_flag_cb, 1);
+    trigger_has_flag_callback(&data_has_flag_cb);
+
+    //CHECK enabled
+    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
+    assert_string_equal(check_status, "Enabled");
+    free(check_status);
+
+    amxc_var_clean(&data_cb);
+    amxc_var_clean(&data_cb2);
+    amxc_var_clean(&data_has_flag_cb);
 }
 
 void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {

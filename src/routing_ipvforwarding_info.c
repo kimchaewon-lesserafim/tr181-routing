@@ -99,8 +99,10 @@ amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
     route_forwarding_info->last_set_route = NULL;
     route_forwarding_info->nm_query = NULL;
     route_forwarding_info->nm_query2 = NULL;
+    route_forwarding_info->nm_query_is_up = NULL;
     route_forwarding_info->added_by_netdev = false;
     route_forwarding_info->removed_by_netdev = false;
+    route_forwarding_info->is_up = true;
 
     status = amxd_status_ok;
 exit:
@@ -123,10 +125,18 @@ exit:
 
 void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
     when_null_trace(info, exit, ERROR, "no valid route_forwarding_info_t given");
-    netmodel_closeQuery(info->nm_query);
-    info->nm_query = NULL;
-    netmodel_closeQuery(info->nm_query2);
-    info->nm_query2 = NULL;
+    if(info->nm_query != NULL) {
+        netmodel_closeQuery(info->nm_query);
+        info->nm_query = NULL;
+    }
+    if(info->nm_query2 != NULL) {
+        netmodel_closeQuery(info->nm_query2);
+        info->nm_query2 = NULL;
+    }
+    if(info->nm_query_is_up != NULL) {
+        netmodel_closeQuery(info->nm_query_is_up);
+        info->nm_query_is_up = NULL;
+    }
 
     amxc_var_delete(&info->last_set_route);
     info->last_set_route = NULL;

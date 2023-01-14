@@ -63,6 +63,7 @@
 
 void test_dhcp_ipvforwarding_route(void** state);
 void test_ppp_ipvforwarding_route(void** state);
+void test_ppp_ipvforwarding_is_up_route(void** state);
 void test_static_ipv4_ipvforwarding_route(void** state);
 void test_static_ipv6_ipvforwarding_route(void** state);
 void test_enable_trigger(void** state);

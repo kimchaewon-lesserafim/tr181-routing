@@ -115,7 +115,6 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
     amxb_subscription_t* subscription = NULL;
 
     when_null(rm, exit);
-    SAH_TRACEZ_ERROR(ME, "RUBEN SIZE = %d", (int) (sizeof(netdev_subscription) / sizeof(netdev_subscription[0])));
     for(int i = 0; i < (int) (sizeof(netdev_subscription) / sizeof(netdev_subscription[0])); ++i) {
         when_failed_l(amxb_subscription_new(&subscription,
                                             routing_manager_get_netdev_context(),

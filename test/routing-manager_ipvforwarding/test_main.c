@@ -70,6 +70,7 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_dhcp_ipvforwarding_route),
         cmocka_unit_test(test_ppp_ipvforwarding_route),
+        cmocka_unit_test(test_ppp_ipvforwarding_is_up_route),
         cmocka_unit_test(test_static_ipv4_ipvforwarding_route),
         cmocka_unit_test(test_static_ipv6_ipvforwarding_route),
         cmocka_unit_test(test_enable_trigger),
