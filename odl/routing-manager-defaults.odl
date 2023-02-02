@@ -34,4 +34,14 @@
             parameter Origin = "Static";
         }
     }
+    object 'Routing.Router.main.IPv6Forwarding' {
+        instance add ("prefix_blackhole-default") {
+            parameter Alias = "prefix_blackhole-default";
+            parameter Type = "Blackhole";
+            parameter Enable = false;
+            parameter Interface = "Device.IP.Interface.1.";
+            parameter DestIPPrefix = "";
+            parameter Origin = "Static";
+        }
+    }
 }
