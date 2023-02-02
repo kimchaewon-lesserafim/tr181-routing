@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.0 - 2023-02-02(14:58:24 +0000)
+
+### New
+
+- [amx][routing]Create a null route for IPv6 prefix delegation
+
 ## Release v1.9.1 - 2023-01-14(08:34:41 +0000)
 
 ### Fixes
