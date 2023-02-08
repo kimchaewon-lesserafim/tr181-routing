@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.1 - 2023-02-08(11:05:04 +0000)
+
+### Fixes
+
+- Fails to set default route when switching from ppp mode
+
 ## Release v1.10.0 - 2023-02-02(14:58:24 +0000)
 
 ### New

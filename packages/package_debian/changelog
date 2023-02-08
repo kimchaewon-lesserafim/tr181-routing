@@ -1,3 +1,9 @@
+routing-manager (1.10.1) unstable; urgency=medium
+
+  * Fails to set default route when switching from ppp mode
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 08 Feb 2023 11:05:04 +0000
+
 routing-manager (1.10.0) unstable; urgency=medium
 
   * [amx][routing]Create a null route for IPv6 prefix delegation
