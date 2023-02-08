@@ -5,7 +5,7 @@ OBJDIR = $(realpath ../../../output/$(MACHINE)/coverage)
 INCDIR = $(realpath ../../../include ../../include_priv ../include)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)
-SOURCES = $(wildcard $(SRCDIR)/*.c) 
+SOURCES = $(wildcard $(SRCDIR)/*.c)
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 		  --std=gnu99 -fPIC -g3 -Wmissing-declarations \

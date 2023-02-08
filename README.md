@@ -37,7 +37,7 @@ sudo apt install sah-lib-sahtrace-dev libamxc libamxp libamxj libamxd libamxb li
     mkdir ~/workspace/amx/plugins
     cd ~/workspace/amx/plugins
     git clone git@gitlab.com:prpl-foundation/components/core/plugins/tr181-routing.git
-    ``` 
+    ```
 
 1. Build it
 

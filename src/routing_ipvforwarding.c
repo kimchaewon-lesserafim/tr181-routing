@@ -383,6 +383,7 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const si
     default_route_gateway = get_first_string_in_var(data);
     status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, default_route_gateway);
     when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
+    route_forwarding_info->is_up = true;
     status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
