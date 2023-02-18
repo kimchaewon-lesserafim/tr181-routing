@@ -86,11 +86,8 @@ extern "C" {
 /**********************************************************
 * Function Prototypes
 **********************************************************/
-
-void PRIVATE routing_prefix_blackhole_update(const char* prefix);
-void _route_information_prefix_changed(const char* const event_name,
-                                       const amxc_var_t* const event_data,
-                                       void* const priv);
+void open_blackhole_prefix_query(void);
+void close_blackhole_prefix_query(void);
 
 #ifdef __cplusplus
 }

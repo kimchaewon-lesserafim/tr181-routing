@@ -90,7 +90,7 @@
 #define TIME_NOT_KNOWN "0001-01-01T00:00:00Z"
 #define TIME_INFINITE "9999-12-31T23:59:59Z"
 
-#define MAX_ROUTER_ADVERTISMENT_MSG_LENGTH 1500
+#define MAX_ROUTER_ADVERTISEMENT_MSG_LENGTH 1500
 
 /**********************************************************
 * Variable declarations
@@ -121,7 +121,7 @@ static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* o
 static void socket_write_cb(int fd, void* priv) {
     SAH_TRACEZ_IN(ME);
     static union {
-        uint8_t raw[MAX_ROUTER_ADVERTISMENT_MSG_LENGTH];
+        uint8_t raw[MAX_ROUTER_ADVERTISEMENT_MSG_LENGTH];
         uint32_t align;
         struct nd_router_advert hdr;
     } buf;
@@ -556,7 +556,7 @@ amxd_status_t open_socket(intf_info_t* intf) {
     ret = amxo_connection_add(routing_manager_get_parser(), intf->socket_fd, socket_write_cb, NULL, AMXO_CUSTOM, (void*) intf);
     when_false_trace((ret == 0), exit, ERROR, "Failed to execute 'amxo_connection_add'");
 
-    SAH_TRACEZ_INFO(ME, "Successfully opened a socket for intferface: %s", intf->intf_name);
+    SAH_TRACEZ_INFO(ME, "Successfully opened a socket for interface: %s", intf->intf_name);
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_FORWARD);
 
     status = amxd_status_ok;
@@ -597,7 +597,7 @@ amxd_status_t close_socket(intf_info_t* intf) {
     intf->socket_fd = -1;
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_NO_FORWARD);
-    SAH_TRACEZ_INFO(ME, "Successfully closed the socket, for intferface with path: %s", intf->intf_path);
+    SAH_TRACEZ_INFO(ME, "Successfully closed the socket, for interface with path: %s", intf->intf_path);
 exit:
     if(status != amxd_status_ok) {
         set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_ERROR);

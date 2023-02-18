@@ -239,4 +239,3 @@ static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data
 exit:
     return path;
 }
-

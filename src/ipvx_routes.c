@@ -65,6 +65,7 @@
 #include "routing_ipvforwarding_info.h"
 #include "netdev_interface_name.h"
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -138,7 +139,7 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
 
     when_null(route_event_manager, exit);
     when_null(config, exit);
-    when_null_l(netdev_parameters, exit, "parameters not available in NetDev data");
+    when_null_trace(netdev_parameters, exit, ERROR, "parameters not available in NetDev data");
     when_false((amxd_status_ok == netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config)), exit);
 
     amxc_var_add_key(cstring_t, ipvx_forwarding, "Status", "Enabled");

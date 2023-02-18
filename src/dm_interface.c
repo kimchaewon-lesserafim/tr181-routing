@@ -73,7 +73,7 @@
 #include <stdlib.h>
 
 amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
-                                                      amxc_var_t* ivpx_route_data,
+                                                      amxc_var_t* ipvx_route_data,
                                                       amxd_object_t** instance) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* root = NULL;
@@ -84,7 +84,7 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
     root = amxd_dm_findf(routing_manager_get_dm(), "%s", base_object);
     when_null(root, exit);
 
-    rc = amxd_object_add_instance(instance, root, NULL, 0, ivpx_route_data);
+    rc = amxd_object_add_instance(instance, root, NULL, 0, ipvx_route_data);
     when_false(amxd_status_ok == rc, exit)
     amxd_object_set_attr(*instance, amxd_oattr_persistent, false);
     amxd_object_set_attr(*instance, amxd_oattr_read_only, true);

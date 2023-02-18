@@ -777,10 +777,6 @@
         filter 'path matches "Routing\.RouteInformation\.$" and
                     contains("parameters.Enable")';
 
-    on event "dm:object-changed" call route_information_prefix_changed
-        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.[0-9]+\.$" and
-                    contains("parameters.Prefix")';
-
     on event "dm:object-changed" call routing_ipvforwarding_global_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.$" and
                     contains("parameters.Enable")';

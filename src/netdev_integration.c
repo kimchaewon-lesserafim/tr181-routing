@@ -57,12 +57,14 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#include "netdev_integration.h"
+#include <stdlib.h>
 
 #include <amxc/amxc.h>
-#include <amxb/amxb.h>
-#include <stdlib.h>
+#include <amxp/amxp.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include "netdev_integration.h"
 
 typedef struct _subscription_data {
     const char* object_path;
@@ -116,15 +118,15 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
 
     when_null(rm, exit);
     for(int i = 0; i < (int) (sizeof(netdev_subscription) / sizeof(netdev_subscription[0])); ++i) {
-        when_failed_l(amxb_subscription_new(&subscription,
-                                            routing_manager_get_netdev_context(),
-                                            netdev_subscription[i].object_path,
-                                            netdev_subscription[i].expression,
-                                            netdev_subscription[i].cb_fn, rm),
-                      exit,
-                      "Cannot subscribe  for NetDev event: [path=%s,expression=%s]",
-                      netdev_subscription[i].object_path,
-                      netdev_subscription[i].expression);
+        int rv = amxb_subscription_new(&subscription,
+                                       routing_manager_get_netdev_context(),
+                                       netdev_subscription[i].object_path,
+                                       netdev_subscription[i].expression,
+                                       netdev_subscription[i].cb_fn, rm);
+        when_failed_trace(rv, exit, ERROR,
+                          "Cannot subscribe for NetDev event: [path=%s,expression=%s]",
+                          netdev_subscription[i].object_path,
+                          netdev_subscription[i].expression);
 
         when_failed(subscription_manager_add(&rm->subscription_manager, subscription), exit);
     }

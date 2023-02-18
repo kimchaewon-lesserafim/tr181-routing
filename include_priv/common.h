@@ -80,19 +80,6 @@ extern "C" {
 
 #define ME "routing"
 
-#ifndef when_null_l
-#define when_null_l(cond, label, ...) if(NULL == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#endif
-
-#ifndef when_false_l
-#define when_false_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#endif
-
-#ifndef when_failed_l
-#define when_failed_l(cond, label, ...) if(0 != (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#endif
-
-
 typedef enum {
     rmi_ok = 0,
     rmi_error = -1,

@@ -57,34 +57,25 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <string.h>
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
-
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_types.h>
 #include <amxd/amxd_action.h>
 #include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-#include <amxm/amxm.h>
-
-#include "common.h"
-#include "routing_manager.h"
-#include "subscription_manager.h"
-#include "dm_interface.h"
 #include "netdev_integration.h"
 #include "netdev_interface_name.h"
 #include "routing_dm_manager.h"
 #include "routing_ipvforwarding_info.h"
 #include "routing_ipvforwarding.h"
 #include "routing_route_information_netmodel.h"
-#include "netmodel/client.h"
-
-#include <stddef.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
+#include "routing_prefix_blackhole.h"
 
 static routing_manager_t routing_manager;
 static routing_manager_app_t app;
@@ -94,25 +85,20 @@ rmi_return_code_t routing_manager_init(void) {
 
     subscription_manager_init(&routing_manager.subscription_manager);
 
-    when_false_l((rc = ipv4_routes_init(&routing_manager.ipv4_routes)) == rmi_ok,
-                 exit,
-                 "IPv4Routes initialization failed");
+    rc = ipv4_routes_init(&routing_manager.ipv4_routes);
+    when_failed_trace(rc, exit, ERROR, "IPv4Routes initialization failed");
 
-    when_false_l((rc = ipv6_routes_init(&routing_manager.ipv6_routes)) == rmi_ok,
-                 exit,
-                 "IPv6Routes initialization failed");
+    rc = ipv6_routes_init(&routing_manager.ipv6_routes);
+    when_failed_trace(rc, exit, ERROR, "IPv6Routes initialization failed");
 
-    when_false_l((rc = netdev_subscribe_events(&routing_manager)) == rmi_ok,
-                 exit,
-                 "Failed to subscribe for NetDev evnets");
+    rc = netdev_subscribe_events(&routing_manager);
+    when_failed_trace(rc, exit, ERROR, "Failed to subscribe for NetDev events");
 
-    when_false_l((rc = ipv4_routes_initial_route_population(&routing_manager.ipv4_routes)) == rmi_ok,
-                 exit,
-                 "Unable to populate initial IPv4 forwarding");
+    rc = ipv4_routes_initial_route_population(&routing_manager.ipv4_routes);
+    when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv4 forwarding");
 
-    when_false_l((rc = ipv6_routes_initial_route_population(&routing_manager.ipv6_routes)) == rmi_ok,
-                 exit,
-                 "Unable to populate initial IPv6 forwarding");
+    rc = ipv6_routes_initial_route_population(&routing_manager.ipv6_routes);
+    when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv6 forwarding");
 
 exit:
     return rc;
@@ -180,8 +166,10 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         when_null(prefix, exit);
         amxc_string_setf(&app.prefix, "%s", prefix);
         routing_ipvforwarding_init();
+        open_blackhole_prefix_query();
         break;
     case AMXO_STOP:
+        close_blackhole_prefix_query();
         routing_manager_cleanup();
         routing_route_information_cleanup();
         routing_ipvforwarding_cleanup();
@@ -241,7 +229,7 @@ amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action
     amxd_object_t* instance = amxd_dm_findf(routing_manager_get_dm(), "Routing.");
     amxc_var_t ret;
     const char* route_ctrl = NULL;
-    int exec_succes = -1;
+    int exec_success = -1;
 
     amxc_var_init(&ret);
     when_null_trace(instance, exit, ERROR, "Cannot find the Routing. object");
@@ -253,8 +241,8 @@ amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action
     }
     route_ctrl = GET_CHAR(amxd_object_get_param_value(instance, ROUTING_CTRL), NULL);
     when_null_trace(route_ctrl, exit, ERROR, "Could not find the route_ctrl");
-    exec_succes = amxm_execute_function(route_ctrl, MOD_BRIDGE_CTRL, action, data, &ret);
-    if((exec_succes == 0) && (amxc_var_constcast(int32_t, &ret) != -1)) {
+    exec_success = amxm_execute_function(route_ctrl, MOD_BRIDGE_CTRL, action, data, &ret);
+    if((exec_success == 0) && (amxc_var_constcast(int32_t, &ret) != -1)) {
         status = amxd_status_ok;
     }
 exit:

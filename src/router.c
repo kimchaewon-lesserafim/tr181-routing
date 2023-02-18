@@ -69,5 +69,3 @@ rmi_return_code_t router_init(const char* router_name) {
 
     return rmi_ok;
 }
-
-

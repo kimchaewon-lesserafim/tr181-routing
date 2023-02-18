@@ -65,6 +65,7 @@
 #include "routing_ipvforwarding_info.h"
 
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc_variant.h>
@@ -153,9 +154,9 @@ rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self) {
     rmi_return_code_t rc = rmi_error;
 
     when_null(self, exit);
-    when_false_l((rc = route_event_manager_init(&self->route_event_manager)) == rmi_ok,
-                 exit,
-                 "Failed to init ipv4_routes object");
+    rc = route_event_manager_init(&self->route_event_manager);
+    when_failed_trace(rc, exit, ERROR, "Failed to init ipv4_routes object");
+
     self->route_event_manager.finder = find_ipv4_route;
 exit:
     return rc;

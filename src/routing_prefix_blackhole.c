@@ -59,14 +59,19 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#include "routing_prefix_blackhole.h"
-
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "netmodel/client.h"
+#include "routing_prefix_blackhole.h"
 
 /**********************************************************
 * Type definitions
@@ -78,6 +83,7 @@
 /**********************************************************
 * Variable declarations
 **********************************************************/
+static netmodel_query_t* blackhole_query = NULL;
 
 /**********************************************************
 * Function Prototypes
@@ -87,7 +93,7 @@
 * Functions
 **********************************************************/
 
-void routing_prefix_blackhole_update(const char* prefix) {
+static void routing_prefix_blackhole_update(const char* prefix, uint32_t prefix_len) {
     amxd_trans_t trans;
     amxd_object_t* prefix_blackhole_instance = NULL;
     amxd_status_t status = amxd_status_unknown_error;
@@ -102,27 +108,50 @@ void routing_prefix_blackhole_update(const char* prefix) {
     when_null_trace(prefix_blackhole_instance, exit, ERROR, "Could not find the default prefix blackhole instance '%s'", amxc_string_get(&prefix_blackhole_path, 0));
     amxd_trans_select_object(&trans, prefix_blackhole_instance);
 
-    if(string_empty(prefix)) {
+    if(string_empty(prefix) || (prefix_len == 0)) {
+        SAH_TRACEZ_INFO(ME, "Disabling blackhole prefix");
         amxd_trans_set_value(bool, &trans, "Enable", false);
         amxd_trans_set_value(cstring_t, &trans, "DestIPPrefix", "");
     } else {
+        amxc_string_t blackhole_prefix;
+        amxc_string_init(&blackhole_prefix, 0);
+        amxc_string_setf(&blackhole_prefix, "%s/%u", prefix, prefix_len);
+
+        SAH_TRACEZ_INFO(ME, "Blackhole prefix: %s/%u", prefix, prefix_len);
         amxd_trans_set_value(bool, &trans, "Enable", true);
-        amxd_trans_set_value(cstring_t, &trans, "DestIPPrefix", prefix);
+        amxd_trans_set_value(cstring_t, &trans, "DestIPPrefix", amxc_string_get(&blackhole_prefix, 0));
         amxd_trans_set_value(cstring_t, &trans, "Type", "Blackhole");
         amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.1.");
         amxd_trans_set_value(cstring_t, &trans, "NextHop", "");
+
+        amxc_string_clean(&blackhole_prefix);
     }
 
     status = amxd_trans_apply(&trans, routing_manager_get_dm());
-    when_failed_trace(status, exit, ERROR, "Failed to excute transaction for %s", amxc_string_get(&prefix_blackhole_path, 0));
+    when_failed_trace(status, exit, ERROR, "Failed to execute transaction for %s", amxc_string_get(&prefix_blackhole_path, 0));
 
 exit:
     amxd_trans_clean(&trans);
     amxc_string_clean(&prefix_blackhole_path);
 }
 
-void _route_information_prefix_changed(UNUSED const char* const event_name,
-                                       const amxc_var_t* const event_data,
-                                       UNUSED void* const priv) {
-    routing_prefix_blackhole_update(GETP_CHAR(event_data, "parameters.Prefix.to"));
+static void blackhole_prefix_changed_cb(UNUSED const cstring_t const sig_name,
+                                        const amxc_var_t* const data,
+                                        UNUSED void* const priv) {
+    const char* prefix = GETP_CHAR(data, "0.Options.0.Value.Prefix");
+    uint32_t prefix_len = GETP_UINT32(data, "0.Options.0.Value.PrefixLen");
+
+    when_true_trace(prefix_len == 64, exit, INFO, "No blackhole required for this prefix '%s/%d'", prefix, prefix_len);
+    routing_prefix_blackhole_update(prefix, prefix_len);
+
+exit:
+    return;
+}
+
+void open_blackhole_prefix_query(void) {
+    blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1.", ME, "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
+}
+
+void close_blackhole_prefix_query(void) {
+    netmodel_closeQuery(blackhole_query);
 }
