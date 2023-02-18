@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.4 - 2023-02-18(07:34:05 +0000)
+
+### Fixes
+
+- [routing] When switching WANModes, Routing.RouteInformation sometimes goes into an unrecoverable error state
+
 ## Release v1.10.3 - 2023-02-18(07:26:36 +0000)
 
 ### Fixes

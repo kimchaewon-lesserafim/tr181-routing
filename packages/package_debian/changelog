@@ -1,3 +1,9 @@
+routing-manager (1.10.4) unstable; urgency=medium
+
+  * [routing] When switching WANModes, Routing.RouteInformation sometimes goes into an unrecoverable error state
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 18 Feb 2023 07:34:05 +0000
+
 routing-manager (1.10.3) unstable; urgency=medium
 
   * blackhole should in some cases not be made
