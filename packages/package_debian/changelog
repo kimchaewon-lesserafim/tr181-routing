@@ -1,3 +1,9 @@
+routing-manager (1.10.3) unstable; urgency=medium
+
+  * blackhole should in some cases not be made
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 18 Feb 2023 07:26:37 +0000
+
 routing-manager (1.10.2) unstable; urgency=medium
 
   * Fails to set default route when switching from ppp mode

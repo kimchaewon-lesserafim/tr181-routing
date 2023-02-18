@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.3 - 2023-02-18(07:26:36 +0000)
+
+### Fixes
+
+- blackhole should in some cases not be made
+
 ## Release v1.10.2 - 2023-02-13(15:39:03 +0000)
 
 ### Fixes
