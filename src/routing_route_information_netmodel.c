@@ -192,9 +192,9 @@ static void interface_setting_state_changed_cb(UNUSED const char* const sig_name
     }
 
     if(status == amxd_status_ok) {
-        SAH_TRACEZ_INFO(ME, "Changed intf object state, with path %s to %d", info->intf_path, state);
+        SAH_TRACEZ_INFO(ME, "Changed intf object state, with path %s and name %s to %d", info->intf_path, info->intf_name, state);
     } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to change intf object state, with path %s to %d", info->intf_path, state);
+        SAH_TRACEZ_ERROR(ME, "Failed to change intf object state, with path %s and name %s to %d", info->intf_path, info->intf_name, state);
     }
 exit:
     return;

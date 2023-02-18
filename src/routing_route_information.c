@@ -565,6 +565,7 @@ exit:
         set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_ERROR);
         if(intf->socket_fd > 0) {
             close(intf->socket_fd);
+            intf->socket_fd = -1;
         }
     }
     return status;
@@ -593,8 +594,8 @@ amxd_status_t close_socket(intf_info_t* intf) {
     when_false_status((ret == 0), exit, status = amxd_status_invalid_arg);
 
     ret = close(intf->socket_fd);
-    when_false_status((ret != -1), exit, status = amxd_status_invalid_arg);
     intf->socket_fd = -1;
+    when_false_status((ret != -1), exit, status = amxd_status_invalid_arg);
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_NO_FORWARD);
     SAH_TRACEZ_INFO(ME, "Successfully closed the socket, for interface with path: %s", intf->intf_path);
