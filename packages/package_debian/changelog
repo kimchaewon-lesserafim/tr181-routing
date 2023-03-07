@@ -1,3 +1,10 @@
+routing-manager (1.10.5) unstable; urgency=medium
+
+  * [wan-manager] DSLite static default route is incorrectly modified when switching WANModes
+  * Add missing runtime dependency on rpcd
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 07 Mar 2023 10:03:37 +0000
+
 routing-manager (1.10.4) unstable; urgency=medium
 
   * [routing] When switching WANModes, Routing.RouteInformation sometimes goes into an unrecoverable error state

@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.5 - 2023-03-07(10:03:37 +0000)
+
+### Fixes
+
+- [wan-manager] DSLite static default route is incorrectly modified when switching WANModes
+
+### Other
+
+- Add missing runtime dependency on rpcd
+
 ## Release v1.10.4 - 2023-02-18(07:34:05 +0000)
 
 ### Fixes
