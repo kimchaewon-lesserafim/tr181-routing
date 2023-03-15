@@ -1,3 +1,9 @@
+routing-manager (1.10.7) unstable; urgency=medium
+
+  * Add in/out traces to all the functions
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 15 Mar 2023 10:44:55 +0000
+
 routing-manager (1.10.6) unstable; urgency=medium
 
   * [Config] enable configurable coredump generation

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.7 - 2023-03-15(10:44:55 +0000)
+
+### Fixes
+
+- Add in/out traces to all the functions
+
 ## Release v1.10.6 - 2023-03-09(09:16:36 +0000)
 
 ### Other
