@@ -65,7 +65,7 @@
 
 #include "uci_ctrl.h"
 
-#define ME "uci-ctrl"
+#define ME "mod-routing"
 
 int uci_call(const char* method,
              const char* config,

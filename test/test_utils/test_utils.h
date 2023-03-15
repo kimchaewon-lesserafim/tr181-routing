@@ -70,7 +70,6 @@
 #include <amxd/amxd_action.h>
 #include <amxo/amxo.h>
 
-
 int test_routing_manager_setup(void** state);
 int test_routing_manager_teardown(void** state);
 
@@ -79,6 +78,5 @@ amxo_parser_t* test_get_parser(void);
 const char* test_get_prefix(void);
 
 void test_handle_events(void);
-
 
 #endif //__TR181_ROUTING_TEST_UTILS_H__

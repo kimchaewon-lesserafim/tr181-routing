@@ -142,6 +142,7 @@ static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t
 **********************************************************/
 
 static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     cstring_t origin = NULL;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -157,9 +158,11 @@ static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj) {
 exit:
     routing_ipvforwarding_set_status(obj, status == amxd_status_ok ? action_remove : action_error);
     free(origin);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, const cstring_t default_route_gateway) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     amxd_trans_t trans;
 
@@ -176,10 +179,12 @@ static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, cons
     SAH_TRACEZ_INFO(ME, "Successfully set the GatewayIPAddress to '%s'", (default_route_gateway == NULL ? "" : default_route_gateway));
 exit:
     amxd_trans_clean(&trans);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static cstring_t get_first_string_in_var(const amxc_var_t* const data) {
+    SAH_TRACEZ_IN(ME);
     cstring_t first_string = NULL;
     amxc_var_t string_list_var;
 
@@ -192,10 +197,12 @@ static cstring_t get_first_string_in_var(const amxc_var_t* const data) {
     first_string = amxc_var_dyncast(cstring_t, amxc_var_get_first(&string_list_var));
 exit:
     amxc_var_clean(&string_list_var);
+    SAH_TRACEZ_OUT(ME);
     return first_string;
 }
 
 amxd_status_t routing_ipvforwarding_disable_query(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     cstring_t origin = NULL;
     route_forwarding_info_t* route_forwarding_info = NULL;
@@ -213,10 +220,12 @@ amxd_status_t routing_ipvforwarding_disable_query(amxd_object_t* obj) {
 exit:
     route_forwarding_info_clear_content((route_forwarding_info_t*) obj->priv);
     free(origin);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     bool instance_enabled = false;
     bool parent_enabled = false;
     cstring_t origin = NULL;
@@ -255,9 +264,11 @@ exit:
         routing_ipvforwarding_set_status(route_forwarding_info->obj, action_error);
     }
     free(origin);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin) {
+    SAH_TRACEZ_IN(ME);
     bool success = false;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -290,17 +301,21 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
         status = amxd_status_ok;
         SAH_TRACEZ_INFO(ME, "Successfully added a dhcp query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
     }
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static bool handle_dhcpv4_origin(route_forwarding_info_t* route_forwarding_info) {
+    SAH_TRACEZ_IN(ME);
     bool success = false;
     route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
     success = (route_forwarding_info->nm_query != NULL);
+    SAH_TRACEZ_OUT(ME);
     return success;
 }
 
 static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info) {
+    SAH_TRACEZ_IN(ME);
     bool success = false;
     route_forwarding_info->is_up = false;
     route_forwarding_info->nm_query_is_up = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
@@ -325,10 +340,12 @@ static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info) {
                                                                             routing_ipvforwarding_ppp_ip_changed_cb,
                                                                             (void*) route_forwarding_info);
     success = (route_forwarding_info->nm_query != NULL) && (route_forwarding_info->nm_query2 != NULL);
+    SAH_TRACEZ_OUT(ME);
     return success;
 }
 
 static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info) {
+    SAH_TRACEZ_IN(ME);
     const char* flag = NULL;
     bool success = false;
 
@@ -348,12 +365,14 @@ static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info)
                                                                   (void*) route_forwarding_info);
     success = (route_forwarding_info->nm_query != NULL);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return success;
 }
 
 static void routing_ipvforwarding_intf_changed_cb(UNUSED const char* const sig_name,
                                                   const amxc_var_t* const data,
                                                   void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -368,11 +387,13 @@ static void routing_ipvforwarding_intf_changed_cb(UNUSED const char* const sig_n
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const sig_name,
                                                      const amxc_var_t* const data,
                                                      void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     cstring_t default_route_gateway = NULL;
     amxd_status_t status = amxd_status_unknown_error;
@@ -389,11 +410,13 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const si
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     free(default_route_gateway);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void routing_ipvforwarding_ppp_is_up_changed_cb(UNUSED const char* const sig_name,
                                                        const amxc_var_t* const data,
                                                        void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
     router_action_t action = action_add;
@@ -407,11 +430,13 @@ static void routing_ipvforwarding_ppp_is_up_changed_cb(UNUSED const char* const 
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action : action_error);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void routing_ipvforwarding_ppp_name_changed_cb(UNUSED const char* const sig_name,
                                                       const amxc_var_t* const data,
                                                       void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -425,11 +450,13 @@ static void routing_ipvforwarding_ppp_name_changed_cb(UNUSED const char* const s
 
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
                                                     const amxc_var_t* const data,
                                                     void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -442,11 +469,13 @@ static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void routing_ipvforwarding_static_addr_changed_cb(UNUSED const char* const sig_name,
                                                          UNUSED const amxc_var_t* const data,
                                                          void* const priv) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -459,9 +488,11 @@ static void routing_ipvforwarding_static_addr_changed_cb(UNUSED const char* cons
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2) {
+    SAH_TRACEZ_IN(ME);
     int ret = 1;
     int result_cmp = -1;
     amxc_var_t hvar1;
@@ -496,6 +527,7 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
 exit:
     amxc_var_clean(&hvar2);
     amxc_var_clean(&hvar1);
+    SAH_TRACEZ_OUT(ME);
     return ret;
 }
 
@@ -507,6 +539,7 @@ exit:
  *      - -1 otherwise
  */
 static int is_ipv4_forwarding(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     char* obj_name = NULL;
     bool rv = -1;
 
@@ -522,10 +555,12 @@ static int is_ipv4_forwarding(amxd_object_t* obj) {
 
 exit:
     free(obj_name);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_var_t* data) {
+    SAH_TRACEZ_IN(ME);
     ipvx_t ipvx = IPV4;
     amxd_object_t* parent = NULL;
     const cstring_t parent_name = NULL;
@@ -547,10 +582,12 @@ static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_va
     }
     amxc_var_add_key(uint32_t, data, "IPVx", ipvx);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding_info_t* info, router_action_t action) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t data;
     int ret = 0;
@@ -584,10 +621,12 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
     }
 exit:
     amxc_var_clean(&data);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 void routing_ipvforwarding_handle_netdev_add(amxd_object_t* const obj) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* info = NULL;
 
     when_null_trace(obj, exit, ERROR, "failed to get the obj");
@@ -600,10 +639,12 @@ void routing_ipvforwarding_handle_netdev_add(amxd_object_t* const obj) {
         routing_ipvforwarding_set_status(obj, action_add);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* info = NULL;
 
     when_null_trace(obj, exit, ERROR, "failed to get the obj");
@@ -616,10 +657,12 @@ void routing_ipvforwarding_handle_netdev_remove(amxd_object_t* const obj) {
         routing_ipvforwarding_set_status(obj, action_error);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
@@ -643,10 +686,12 @@ static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     amxd_trans_clean(&trans);
 }
 
 void routing_ipvforwarding_init(void) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* router_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
     route_forwarding_info_t* info = NULL;
     bool parent_enabled = false;
@@ -688,10 +733,12 @@ void routing_ipvforwarding_init(void) {
         }
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void routing_ipvforwarding_cleanup(void) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* router_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
     amxd_object_iterate(instance, it, router_obj) {
         amxd_object_t* router_inst = amxc_container_of(it, amxd_object_t, it);
@@ -712,9 +759,11 @@ void routing_ipvforwarding_cleanup(void) {
             route_forwarding_info_clear(ipvforwarding_inst);
         }
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* router_ipvX_forwarding_inst = NULL;
     bool instance_enable = false;
     amxd_status_t status = amxd_status_ok;
@@ -736,9 +785,11 @@ static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj
             }
         }
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void update_is_static_route_param(amxd_object_t* instance) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
     bool static_route_value = false;
     cstring_t new_origin_value = NULL;
@@ -765,10 +816,12 @@ static void update_is_static_route_param(amxd_object_t* instance) {
         amxd_trans_clean(&trans);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     free(new_origin_value);
 }
 
 static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* parameters) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t* to_delete = NULL;
     bool changed = 0;
 
@@ -781,12 +834,14 @@ static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* paramet
 
     changed = (amxc_var_get_first(parameters) != NULL);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return changed;
 }
 
 void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_name,
                                                   const amxc_var_t* const data,
                                                   UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* router_inst = NULL;
     bool enable = false;
 
@@ -798,12 +853,14 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
     update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
     routing_ipvforwarding_set_status(router_inst, (enable == 1 ? action_add : action_remove));
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void _routing_ipvforwarding_added(UNUSED const char* const sig_name,
                                   const amxc_var_t* const data,
                                   UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* obj = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
     amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
     bool is_enabled = false;
@@ -822,12 +879,14 @@ void _routing_ipvforwarding_added(UNUSED const char* const sig_name,
         }
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
                                     const amxc_var_t* const data,
                                     UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* instance = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
     bool is_enabled = false;
     bool parent_enabled = false;
@@ -864,5 +923,6 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
         routing_ipvforwarding_set_status(instance, status == amxd_status_ok ? action_add : action_error);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }

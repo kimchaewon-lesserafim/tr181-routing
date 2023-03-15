@@ -77,19 +77,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "common.h"
 #include "routing_dm_manager.h"
-
-
 
 int PRIVATE dm_mngr_add_route(UNUSED const char* alias,
                               UNUSED amxc_var_t* args,
                               UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return 1;
 }
-
 
 int PRIVATE dm_mngr_remove_route(UNUSED const char* alias,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return 1;
 }

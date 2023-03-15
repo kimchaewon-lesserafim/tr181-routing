@@ -11,7 +11,6 @@ TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 # directories
 # source directories
 SRCDIR = .
-SRV_SRCDIR = ./server
 INCDIR_PRIV = ../include_priv
 INCDIR_PUB = ../../include
 
@@ -19,7 +18,7 @@ INCDIRS = $(INCDIR_PRIV) $(INCDIR_PUB) $(if $(STAGINGDIR), $(STAGINGDIR)/include
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 # files
-SRC = $(wildcard $(SRCDIR)/*.c $(SRV_SRCDIR)/*.c)
+SRC = $(wildcard $(SRCDIR)/*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SRC:.c=.o)))
 
 # compilation and linking flags
@@ -49,10 +48,6 @@ $(TARGET_SO): $(OBJECTS)
 -include $(OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
-	$(CC) $(CFLAGS) -c -o $@ $<
-	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
-
-$(OBJDIR)/%.o: $(SRV_SRCDIR)/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 

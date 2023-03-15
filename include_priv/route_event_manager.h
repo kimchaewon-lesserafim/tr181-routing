@@ -108,7 +108,6 @@ rmi_return_code_t route_event_manager_remove_object(route_event_manager_t* self,
 
 void route_event_manager_cleanup(route_event_manager_t* self);
 
-
 #ifdef __cplusplus
 }
 #endif

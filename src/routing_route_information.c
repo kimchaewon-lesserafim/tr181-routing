@@ -166,6 +166,7 @@ exit:
 }
 
 static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t* trans) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     char addrstr[INET6_ADDRSTRLEN];
 
@@ -174,10 +175,12 @@ static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t*
 
     status = amxd_status_ok;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* trans) {
+    SAH_TRACEZ_IN(ME);
     cstring_t prefix_with_value = NULL;
 
     prefix_with_value = routing_manager_get_prefix_with_value("Managed");
@@ -195,9 +198,11 @@ static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* tr
     prefix_with_value = routing_manager_get_prefix_with_value("RetransTimer");
     amxd_trans_set_value(uint32_t, trans, prefix_with_value, ntohl(hdr->nd_ra_retransmit));
     free(prefix_with_value);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option, ssize_t len, amxd_object_t* obj, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_invalid_value;
     uint32_t option_length = 0;
     amxc_var_t existing_options;
@@ -234,10 +239,12 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
     status = remove_expired_options(options_obj, &existing_options);
 exit:
     amxc_var_clean(&existing_options);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static amxd_status_t get_existing_options(amxd_object_t* options_obj, amxc_var_t* existing_options) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_ok;
     uint8_t option_tag = 0;
 
@@ -261,10 +268,12 @@ static amxd_status_t get_existing_options(amxd_object_t* options_obj, amxc_var_t
         free(option_value);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, amxd_trans_t* trans_to_add, amxc_var_t* existing_options, uint32_t option_length) {
+    SAH_TRACEZ_IN(ME);
     char* dataptr = NULL;
     amxc_string_t option_value;
     const cstring_t value_option = 0;
@@ -306,10 +315,12 @@ static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, am
 exit:
     amxc_var_clean(&var_value);
     amxc_string_clean(&option_value);
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static amxd_status_t remove_expired_options(amxd_object_t* options_obj, amxc_var_t* expired_options) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans_rm_options;
     amxd_status_t status = amxd_status_unknown_error;
     const amxc_htable_t* ht_params = NULL;
@@ -329,10 +340,12 @@ static amxd_status_t remove_expired_options(amxd_object_t* options_obj, amxc_var
     when_failed_trace(status, exit, ERROR, "Failed to apply transaction, to clear options");
 exit:
     amxd_trans_clean(&trans_rm_options);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t ret_values;
     uint32_t seconds_to_add = 0;
     uint8_t prefix_length = 0;
@@ -368,11 +381,12 @@ static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint
 exit:
     amxc_string_clean(&prefix_string);
     amxc_var_clean(&ret_values);
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds) {
-
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_invalid_value;
     intf_info_t* intf = NULL;
 
@@ -392,10 +406,12 @@ static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* tran
         status = set_timeout(intf, lifetime_seconds);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_invalid_value;
     amxd_trans_t trans;
     amxc_ts_t ts;
@@ -441,10 +457,12 @@ static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
     intf->ts_last_message = NULL;
 exit:
     amxd_trans_clean(&trans);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     cstring_t prefix_with_value = NULL;
     amxd_object_t* options_obj = NULL;
 
@@ -460,10 +478,12 @@ static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* o
         amxd_trans_del_inst(trans, amxd_object_get_index(del_option), NULL);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void set_status_route_information(amxd_object_t* obj, int status) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
@@ -487,10 +507,12 @@ void set_status_route_information(amxd_object_t* obj, int status) {
         SAH_TRACEZ_ERROR(ME, "Failed to set the status of an intf");
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     amxd_trans_clean(&trans);
 }
 
 static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     int ret = -1;
     uint32_t msec = sec * 1000;
@@ -510,10 +532,12 @@ static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec) {
     when_false_trace(ret == 0, exit, ERROR, "Failed to start the timer");
     status = amxd_status_ok;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void timeout_cb(UNUSED amxp_timer_t* timer, void* priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
 
     intf_info_t* intf = (intf_info_t*) priv;
@@ -524,10 +548,12 @@ static void timeout_cb(UNUSED amxp_timer_t* timer, void* priv) {
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 amxd_status_t open_socket(intf_info_t* intf) {
+    SAH_TRACEZ_IN(ME);
     int ret = -1;
     struct icmp6_filter filter;
     struct ifreq ifr;
@@ -568,10 +594,12 @@ exit:
             intf->socket_fd = -1;
         }
     }
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 amxd_status_t close_socket(intf_info_t* intf) {
+    SAH_TRACEZ_IN(ME);
     int ret = -1;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -603,6 +631,7 @@ exit:
     if(status != amxd_status_ok) {
         set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_ERROR);
     }
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
@@ -612,6 +641,7 @@ amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
                                          UNUSED const amxc_var_t* const args,
                                          amxc_var_t* const retval,
                                          UNUSED void* priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     int ret = -1;
     intf_info_t* intf = NULL;
@@ -635,5 +665,6 @@ amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
 
     status = amxd_status_ok;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }

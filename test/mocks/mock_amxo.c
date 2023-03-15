@@ -69,7 +69,6 @@
 
 static amxo_fd_read_t write_data_socket_cb;
 
-
 int __wrap_amxo_connection_remove(amxo_parser_t* parser, int fd) {
     assert_true(fd != -1);
     assert_non_null(parser);
@@ -94,5 +93,3 @@ int __wrap_amxo_connection_add(amxo_parser_t* parser,
 amxo_fd_read_t get_write_data_socket_cb(void) {
     return write_data_socket_cb;
 }
-
-

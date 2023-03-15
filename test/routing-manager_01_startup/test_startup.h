@@ -61,7 +61,6 @@
 #ifndef __TEST_START_STOP_H__
 #define __TEST_START_STOP_H__
 
-
 void test_startup(void** state);
 
 #endif // __TEST_START_STOP_H__

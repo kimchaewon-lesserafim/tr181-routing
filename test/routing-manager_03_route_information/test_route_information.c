@@ -194,7 +194,6 @@ void test_start_stop_socket(UNUSED void** state) {
     free(status);
 }
 
-
 void test_write_to_socket(UNUSED void** state) {
     amxo_fd_read_t write_data_socket;
     char* src_router = "ff00ff00ff00ff00"; // = 6666:3030:6666:3030:6666:3030:6666:3030

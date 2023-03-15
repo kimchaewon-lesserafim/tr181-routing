@@ -122,6 +122,7 @@ static const ipvx_routes_config_t ipv4_config = {
 };
 
 static inline void tr181_map(const char* item, amxc_var_t* const forwarding_params) {
+    SAH_TRACEZ_IN(ME);
     const char* parameter = GETP_CHAR(forwarding_params, item);
 
     SAH_TRACEZ_INFO(ME, "Parameter %s Key %s", parameter, item);
@@ -134,23 +135,38 @@ static inline void tr181_map(const char* item, amxc_var_t* const forwarding_para
         amxc_var_set_key(forwarding_params, item, &param, AMXC_VAR_FLAG_COPY);
         amxc_var_clean(&param);
     }
+    SAH_TRACEZ_OUT(ME);
 }
 rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
                                         const amxc_var_t* const data) {
-    return ipvx_routes_add_route(&self->route_event_manager, data, &ipv4_config);
+    SAH_TRACEZ_IN(ME);
+    rmi_return_code_t rv = ipvx_routes_add_route(&self->route_event_manager, data, &ipv4_config);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 rmi_return_code_t ipv4_routes_remove_route(ipv4_routes_t* self,
                                            const amxc_var_t* const data) {
-    return route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
+    SAH_TRACEZ_IN(ME);
+    rmi_return_code_t rv = route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self) {
-    return NULL == self ? rmi_error : ipvx_routes_initial_route_population(&self->route_event_manager,
-                                                                           &ipv4_config);
+    SAH_TRACEZ_IN(ME);
+    rmi_return_code_t rv = rmi_error;
+
+    when_null(self, exit);
+    rv = ipvx_routes_initial_route_population(&self->route_event_manager, &ipv4_config);
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
 
     when_null(self, exit);
@@ -159,16 +175,21 @@ rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self) {
 
     self->route_event_manager.finder = find_ipv4_route;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 void ipv4_routes_cleanup(ipv4_routes_t* self) {
+    SAH_TRACEZ_IN(ME);
     if(NULL != self) {
         route_event_manager_cleanup(&self->route_event_manager);
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static const char* forwarding_param_to_str(int param) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return ((Forwarding_DestIPAddress <= param) && (Forwarding_Nr_ > param))
            ? forwarding_param_str[param] : NULL;
 }
@@ -177,6 +198,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
                                             const amxc_var_t* const netdev_params,
                                             amxc_var_t* forwarding_params,
                                             UNUSED const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* item = NULL;
     char subnetmask[16] = { 0 };
@@ -186,7 +208,6 @@ static amxd_status_t dest_subnet_mask_param(int param,
 
     item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
     when_null(item, exit);
-
 
     when_false((0 == bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), amxc_var_dyncast(uint8_t, item))),
                exit);
@@ -199,11 +220,13 @@ static amxd_status_t dest_subnet_mask_param(int param,
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
-
 static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint8_t bit_length) {
+    SAH_TRACEZ_IN(ME);
+    rmi_return_code_t rv = rmi_error;
     const uint8_t num_zeroes = 32 - bit_length;
     const uint32_t mask = 0xFFFFFFFF << num_zeroes;
     const char* mask_substr = NULL;
@@ -216,20 +239,25 @@ static rmi_return_code_t bitlength_to_subnetmask(char* buffer, size_t size, uint
         mask_substr = (idx == 0) ? "%u" : "%u.";
         return_value = snprintf(buffer, size, mask_substr, mask_byte);
         if((return_value < 0) || ((size_t) return_value > size)) {
-            return rmi_error;
+            goto exit;
         }
         buffer += return_value;
 
         if(size < (size_t) return_value) {
-            return rmi_error;
+            goto exit;
         }
         size -= return_value;
     }
 
-    return rmi_ok;
+    rv = rmi_ok;
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* route = NULL;
     amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv4Forwarding.");
     amxp_expr_t expression;
@@ -279,11 +307,12 @@ static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxp_expr_clean(&expression);
 exit:
     amxc_string_clean(&filter);
+    SAH_TRACEZ_OUT(ME);
     return route;
 }
 
-
 static amxd_status_t tr181_mapper(amxc_var_t* forwarding_params) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
 
     when_null(forwarding_params, exit);
@@ -294,5 +323,6 @@ static amxd_status_t tr181_mapper(amxc_var_t* forwarding_params) {
     rc = amxd_status_ok;
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }

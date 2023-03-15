@@ -79,7 +79,7 @@
 #include "ipvx_route_handler.h"
 
 #include "mod_routing_lin.h"
-#define ME "routing_nl"
+#define ME "mod-routing"
 
 struct _rtnlmsg {
     unsigned int buflen;
@@ -96,15 +96,18 @@ static union {
 } static_rtnlmsg_buffer = {.msg = {.buflen = 8192, .hdrlen = 0, .nlmsg = (struct nlmsghdr*) static_rtnlmsg_buffer.msg.buf}};
 
 static rtnlmsg_t* rtnlmsg_instance(void) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return &static_rtnlmsg_buffer.msg;
 }
 
 static void rtnlmsg_addAttr(rtnlmsg_t* msg, unsigned short type, unsigned short len, const void* data) {
+    SAH_TRACEZ_IN(ME);
     unsigned short rtalen = RTA_LENGTH(len);
     if(NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen + ((char*) msg->nlmsg - (char*) msg) > msg->buflen) {
         SAH_TRACEZ_ERROR(ME, "Not enough room to add attribute %d to netlink message (%lu bytes short)", type,
                          (unsigned long) (NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen + ((char*) msg->nlmsg - (char*) msg) - msg->buflen));
-        return;
+        goto exit;
     }
     struct rtattr* rta = (struct rtattr*) (((char*) msg->nlmsg) + NLMSG_ALIGN(msg->nlmsg->nlmsg_len));
     rta->rta_type = type;
@@ -113,9 +116,12 @@ static void rtnlmsg_addAttr(rtnlmsg_t* msg, unsigned short type, unsigned short 
         memcpy(RTA_DATA(rta), data, len);
     }
     msg->nlmsg->nlmsg_len = NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen;
+exit:
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void rtnlmsg_initialize(rtnlmsg_t* msg, unsigned int buflen, unsigned short type, unsigned short hdrlen, unsigned short flags) {
+    SAH_TRACEZ_IN(ME);
     memset(msg, 0, buflen);
     msg->buflen = buflen;
     msg->hdrlen = hdrlen;
@@ -123,9 +129,11 @@ static void rtnlmsg_initialize(rtnlmsg_t* msg, unsigned int buflen, unsigned sho
     msg->nlmsg->nlmsg_len = NLMSG_LENGTH(hdrlen);
     msg->nlmsg->nlmsg_type = type;
     msg->nlmsg->nlmsg_flags = flags;
+    SAH_TRACEZ_OUT(ME);
 }
 
 static int rtnl_send(int fd, rtnlmsg_t* msg) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     struct iovec iov;
     struct msghdr msghdr;
@@ -152,10 +160,12 @@ static int rtnl_send(int fd, rtnlmsg_t* msg) {
     rv = 0;
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static int nl_routing_action(const amxc_var_t* data, unsigned short action_type) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     rtnlmsg_t* msg = rtnlmsg_instance();
     const char* interface_name = GETP_CHAR(data, "interface_name");
@@ -183,10 +193,12 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
 
 exit:
     close(fd);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 int nl_route_add(const amxc_var_t* data) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     ipvx_t version = IPV4;
     version = (ipvx_t) GETP_UINT32(data, "IPVx");
@@ -195,10 +207,12 @@ int nl_route_add(const amxc_var_t* data) {
     } else {
         SAH_TRACEZ_ERROR(ME, "IPv6 is not yet supported with Origin IPCP");
     }
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 int nl_route_del(const amxc_var_t* data) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     ipvx_t version = IPV4;
     version = (ipvx_t) GETP_UINT32(data, "IPVx");
@@ -207,5 +221,6 @@ int nl_route_del(const amxc_var_t* data) {
     } else {
         SAH_TRACEZ_ERROR(ME, "IPv6 is not yet supported with Origin IPCP");
     }
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }

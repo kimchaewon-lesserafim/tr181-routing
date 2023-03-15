@@ -104,6 +104,7 @@ static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name
 **********************************************************/
 
 static cstring_t netdev_get_interface(int link) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t query;
     amxc_string_t path;
     cstring_t interface = NULL;
@@ -120,10 +121,12 @@ static cstring_t netdev_get_interface(int link) {
 
     amxc_string_clean(&path);
     amxc_var_clean(&query);
+    SAH_TRACEZ_OUT(ME);
     return interface;
 }
 
 static void netmodel_path_created(const cstring_t interface, amxd_object_t* object) {
+    SAH_TRACEZ_IN(ME);
     amxb_bus_ctx_t* ctx = netmodel_get_amxb_bus();
     amxc_string_t path;
     int ret = -1;
@@ -143,10 +146,12 @@ static void netmodel_path_created(const cstring_t interface, amxd_object_t* obje
                          object);
     when_false_trace(ret == 0, exit, ERROR, "Failed to subscribe to %s", amxc_string_get(&path, 0));
 exit:
+    SAH_TRACEZ_OUT(ME);
     amxc_string_clean(&path);
 }
 
 static void netmodel_path_created_cb(UNUSED const cstring_t const sig_name, const amxc_var_t* const data, void* const priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* object = (amxd_object_t*) priv;
     const cstring_t obj_path = NULL;
     route_forwarding_info_t* route_forwarding_info = NULL;
@@ -163,12 +168,14 @@ static void netmodel_path_created_cb(UNUSED const cstring_t const sig_name, cons
     when_null_trace(route_forwarding_info->nm_query, exit, ERROR, "Failed to create an netmodel openquery for %s", obj_path);
     netdev_unsubscribe_get_ip_path(object);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name,
                                                const amxc_var_t* const data,
                                                void* const priv) {
+    SAH_TRACEZ_IN(ME);
     const cstring_t new_interface_name = NULL;
     route_forwarding_info_t* route_forwarding_info = NULL;
     cstring_t current_interface_name = NULL;
@@ -192,10 +199,12 @@ static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name
     amxc_var_add_key(cstring_t, &interfaces, current_interface_name, new_interface_name);
 exit:
     free(current_interface_name);
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static cstring_t netdev_get_ip_path(const cstring_t interface) {
+    SAH_TRACEZ_IN(ME);
     cstring_t ip_path = NULL;
     int ret = 0;
     amxc_string_t interface_path;
@@ -212,10 +221,12 @@ static cstring_t netdev_get_ip_path(const cstring_t interface) {
 exit:
     amxc_string_clean(&interface_path);
     amxc_var_delete(&netmodel_result);
+    SAH_TRACEZ_OUT(ME);
     return ip_path;
 }
 
 void netdev_unsubscribe_get_ip_path(amxd_object_t* object) {
+    SAH_TRACEZ_IN(ME);
     amxb_bus_ctx_t* ctx = netmodel_get_amxb_bus();
     int ret = 0;
 
@@ -227,10 +238,12 @@ void netdev_unsubscribe_get_ip_path(amxd_object_t* object) {
                            object);
     when_false_trace((ret == 0), exit, ERROR, "Could not remove a Netmodel path");
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 rmi_return_code_t netdev_set_interface_name(const cstring_t path, amxd_object_t* object) {
+    SAH_TRACEZ_IN(ME);
     cstring_t interface = NULL;
     cstring_t interface_name = NULL;
     rmi_return_code_t rc = rmi_error;
@@ -268,10 +281,12 @@ rmi_return_code_t netdev_set_interface_name(const cstring_t path, amxd_object_t*
 exit:
     free(interface);
     free(interface_name);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 int netdev_link_from_path(const cstring_t path) {
+    SAH_TRACEZ_IN(ME);
     int index = 0;
     amxc_string_t str;
     amxc_llist_t words;
@@ -291,14 +306,19 @@ int netdev_link_from_path(const cstring_t path) {
 exit:
     amxc_llist_clean(&words, amxc_string_list_it_free);
     amxc_string_clean(&str);
+    SAH_TRACEZ_OUT(ME);
     return index;
 }
 
 void netdev_interface_name_init(void) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_init(&interfaces);
     amxc_var_set_type(&interfaces, AMXC_VAR_ID_HTABLE);
+    SAH_TRACEZ_OUT(ME);
 }
 
 void netdev_interface_name_cleanup(void) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_clean(&interfaces);
+    SAH_TRACEZ_OUT(ME);
 }

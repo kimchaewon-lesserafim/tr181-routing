@@ -72,7 +72,6 @@
 
 #include <amxo/amxo.h>
 
-
 #include "routing_manager.h"
 #include "test_startup.h"
 #include "test_utils.h"
@@ -83,4 +82,3 @@ void test_startup(UNUSED void** state) {
     assert_non_null(main_router);
     assert_string_equal(main_router->name, "main");
 }
-

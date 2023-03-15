@@ -61,28 +61,33 @@
 #include "common.h"
 #include "subscription_manager.h"
 
-
 int subscription_manager_add(amxc_llist_t* subscription_manager, amxb_subscription_t* subscription) {
+    SAH_TRACEZ_IN(ME);
     int retval = (int) rmi_error;
     when_null(subscription_manager, leave);
     when_null(subscription, leave);
     retval = amxc_llist_append(subscription_manager, &subscription->it);
 
 leave:
+    SAH_TRACEZ_OUT(ME);
     return retval;
 }
 
 void subscription_manager_init(amxc_llist_t* subscription_manager) {
+    SAH_TRACEZ_IN(ME);
     when_null(subscription_manager, leave);
     amxc_llist_init(subscription_manager);
 leave:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void subscription_manager_cleanup(amxc_llist_t* subscription_manager) {
+    SAH_TRACEZ_IN(ME);
     when_null(subscription_manager, leave);
     amxc_llist_clean(subscription_manager, amxb_subscription_remove_it);
 
 leave:
+    SAH_TRACEZ_OUT(ME);
     return;
 }

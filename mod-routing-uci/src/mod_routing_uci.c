@@ -68,9 +68,9 @@
 #include "mod_routing_uci.h"
 #include "ipvx_route_handler.h"
 
-#define ME "routing_uci"
+#define ME "mod-routing"
 
-typedef struct  {
+typedef struct {
     amxm_shared_object_t* so;
 } _mod_routing_uci_t;
 

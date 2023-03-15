@@ -78,13 +78,11 @@
 #include "ipvx.h"
 #include "uci_ctrl.h"
 
-#define ME "routing_uci"
-
+#define ME "mod-routing"
 
 static bool ipv4_route_add(const amxc_var_t* data);
 static bool ipv6_route_add(const amxc_var_t* data);
 static bool ipvx_route_uci_remove(const amxc_var_t* data);
-
 
 bool ipvx_route_add(const amxc_var_t* const data) {
     ipvx_t version = IPV4;
@@ -112,7 +110,6 @@ exit:
 bool ipvx_route_remove(const amxc_var_t* const data) {
     return ipvx_route_uci_remove(data);
 }
-
 
 static bool ipv4_route_add(const amxc_var_t* data) {
     bool rc = false;
@@ -184,5 +181,3 @@ exit:
     amxc_var_clean(&ret);
     return rc;
 }
-
-

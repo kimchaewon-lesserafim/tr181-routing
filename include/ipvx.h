@@ -70,7 +70,6 @@ typedef enum {
     IPV6,
 } ipvx_t;
 
-
 #ifdef __cplusplus
 }
 #endif

@@ -18,10 +18,7 @@
         level = 200
     };
     trace-zones = { "routing" = 200,
-                    "routing-manager" = 200,
-                    "routing_lin" = 200,
-                    "routing_uci" = 200,
-                    "uci-ctrl" = 200 };
+                    "mod-routing" = 200};
 
     definition_file = "${name}-definition.odl";
     defaults_file = "${name}-defaults.odl";

@@ -79,6 +79,4 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
 
 void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance);
 
-amxd_status_t dm_interface_add_router(const char* name);
-
 #endif // __DATA_MODEL_INTERFACE_H__

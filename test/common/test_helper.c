@@ -66,7 +66,6 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
-
 void setup_odl_with_mock_netdev_odl(const char* odl_file_path,
                                     amxd_dm_t* dm,
                                     amxo_parser_t* parser,

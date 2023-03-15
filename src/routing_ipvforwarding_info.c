@@ -83,6 +83,7 @@
 **********************************************************/
 
 amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = NULL;
     amxd_status_t status = amxd_status_unknown_error;
 
@@ -106,10 +107,12 @@ amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
 
     status = amxd_status_ok;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 void route_forwarding_info_clear(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* info = NULL;
     when_null_trace(obj, exit, ERROR, "no valid object given");
     info = (route_forwarding_info_t*) obj->priv;
@@ -120,10 +123,12 @@ void route_forwarding_info_clear(amxd_object_t* obj) {
     free(info);
     obj->priv = NULL;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
+    SAH_TRACEZ_IN(ME);
     when_null_trace(info, exit, ERROR, "no valid route_forwarding_info_t given");
     if(info->nm_query != NULL) {
         netmodel_closeQuery(info->nm_query);
@@ -147,5 +152,6 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
     free(info->intf_path);
     info->intf_path = NULL;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }

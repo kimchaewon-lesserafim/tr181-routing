@@ -69,9 +69,9 @@
 #include "mod_routing_lin.h"
 #include "ipvx_route_handler.h"
 
-#define ME "routing_lin"
+#define ME "mod-routing"
 
-typedef struct  {
+typedef struct {
     amxm_shared_object_t* so;
 } _mod_routing_lin_t;
 
@@ -80,6 +80,7 @@ static _mod_routing_lin_t lin;
 static int lin_add_route(UNUSED const char* function_name,
                          amxc_var_t* args,
                          amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
     int ret_val = -1;
     const char* origin = GETP_CHAR(args, "Origin");
 
@@ -92,13 +93,14 @@ static int lin_add_route(UNUSED const char* function_name,
 
 exit:
     amxc_var_set(int32_t, ret, ret_val);
+    SAH_TRACEZ_OUT(ME);
     return 0;
 }
-
 
 static int lin_remove_route(UNUSED const char* function_name,
                             amxc_var_t* args,
                             amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
     int ret_val = -1;
     const char* origin = GETP_CHAR(args, "Origin");
 
@@ -111,10 +113,12 @@ static int lin_remove_route(UNUSED const char* function_name,
 
 exit:
     amxc_var_set(int32_t, ret, ret_val);
+    SAH_TRACEZ_OUT(ME);
     return 0;
 }
 
 static AMXM_CONSTRUCTOR routing_lin_start(void) {
+    SAH_TRACEZ_IN(ME);
     amxm_module_t* mod = NULL;
     lin.so = amxm_so_get_current();
 
@@ -122,10 +126,12 @@ static AMXM_CONSTRUCTOR routing_lin_start(void) {
     amxm_module_add_function(mod, "add-route", lin_add_route);
     amxm_module_add_function(mod, "remove-route", lin_remove_route);
 
+    SAH_TRACEZ_OUT(ME);
     return 0;
 }
 
 static AMXM_DESTRUCTOR routing_lin_stop(void) {
-
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return 0;
 }

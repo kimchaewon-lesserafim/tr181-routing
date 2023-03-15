@@ -78,7 +78,7 @@
 
 #include "ipvx_route_handler.h"
 
-#define ME "routing_lin"
+#define ME "mod-routing"
 
 #define IPVX_TYPE_NORMAL "Normal"
 #define IPVX_TYPE_RECEIVE "Receive"
@@ -93,20 +93,26 @@
         addr->sin_addr.s_addr = (address);                                 \
 } while(0)
 
-
 static int ipv4_route_action(const amxc_var_t* data, int fd, int action);
 static int ipv6_route_action(const amxc_var_t* data, int fd, int action);
 static int ipvx_route_action(const amxc_var_t* const data, int action);
 
 int ipvx_route_add(const amxc_var_t* const data) {
-    return ipvx_route_action(data, SIOCADDRT);
+    SAH_TRACEZ_IN(ME);
+    int rv = ipvx_route_action(data, SIOCADDRT);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 int ipvx_route_remove(const amxc_var_t* const data) {
-    return ipvx_route_action(data, SIOCDELRT);
+    SAH_TRACEZ_IN(ME);
+    int rv = ipvx_route_action(data, SIOCDELRT);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 static int ipvx_route_action(const amxc_var_t* const data, int action) {
+    SAH_TRACEZ_IN(ME);
     int ret = -1;
     ipvx_t version = IPV4;
     int fd = -1;
@@ -125,10 +131,12 @@ exit:
     if(-1 != fd) {
         close(fd);
     }
+    SAH_TRACEZ_OUT(ME);
     return ret;
 }
 
 static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
+    SAH_TRACEZ_IN(ME);
     int ioctl_rc = -1;
     struct rtentry route;
     const cstring_t gateway = NULL;
@@ -162,10 +170,12 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
         SAH_TRACEZ_ERROR(ME, "Failed to perform an ipv4 action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
     }
 
+    SAH_TRACEZ_OUT(ME);
     return ioctl_rc;
 }
 
 static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
+    SAH_TRACEZ_IN(ME);
     int ioctl_rc = -1;
     struct in6_rtmsg route;
     uint8_t ipv6_length = 0;
@@ -230,6 +240,6 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
     }
 exit:
     amxc_string_clean(&ipv6_with_length);
+    SAH_TRACEZ_OUT(ME);
     return ioctl_rc;
 }
-

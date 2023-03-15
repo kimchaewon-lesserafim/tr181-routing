@@ -75,6 +75,7 @@
 amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
                                                       amxc_var_t* ipvx_route_data,
                                                       amxd_object_t** instance) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* root = NULL;
     route_forwarding_info_t* info = NULL;
@@ -95,10 +96,12 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
 
     amxd_object_emit_add_inst(*instance);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance) {
+    SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* info = NULL;
 
     when_null(instance, exit);
@@ -111,20 +114,6 @@ void dm_interface_remove_ip_forwarding_instance(amxd_object_t** instance) {
     amxd_object_emit_del_inst(*instance);
     amxd_object_delete(instance);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
-}
-
-amxd_status_t dm_interface_add_router(const char* name) {
-    amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* root = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.");
-    amxd_object_t* instance = NULL;
-
-    when_null(root, exit);
-
-    rc = amxd_object_add_instance(&instance, root, name, 0, NULL);
-    when_false(amxd_status_ok == rc, exit)
-
-    amxd_object_emit_add_inst(instance);
-exit:
-    return rc;
 }

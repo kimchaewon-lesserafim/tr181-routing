@@ -80,7 +80,6 @@ extern "C" {
 
 #include "subscription_manager.h"
 #include "dm_interface.h"
-#include "router.h"
 #include "ipv4_routes.h"
 #include "ipv6_routes.h"
 #include "ipvx.h"
@@ -94,7 +93,6 @@ typedef struct {
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
-    amxb_bus_ctx_t* netdev_context;
     amxc_string_t prefix;
     amxm_shared_object_t* so;
 } routing_manager_app_t;

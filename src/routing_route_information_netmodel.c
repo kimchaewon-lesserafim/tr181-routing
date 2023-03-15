@@ -102,6 +102,7 @@ static bool get_route_information_enable_status(void);
 **********************************************************/
 
 static void subscribe_all_interfaces_netmodel(bool subscribe_enable) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* interfaces = amxd_dm_findf(routing_manager_get_dm(), "Routing.RouteInformation.InterfaceSetting.");
 
     amxd_object_for_each(instance, it, interfaces) {
@@ -115,9 +116,11 @@ static void subscribe_all_interfaces_netmodel(bool subscribe_enable) {
             interface->priv = NULL;
         }
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static bool get_route_information_enable_status(void) {
+    SAH_TRACEZ_IN(ME);
     bool enable = false;
     amxd_object_t* location_enable_param = amxd_dm_findf(routing_manager_get_dm(), "Routing.RouteInformation.");
 
@@ -125,10 +128,12 @@ static bool get_route_information_enable_status(void) {
 
     enable = amxd_object_get_value(bool, location_enable_param, "Enable", NULL);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return enable;
 }
 
 static amxd_status_t create_intf_info(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     intf_info_t* info = NULL;
     amxd_status_t status = amxd_status_object_not_found;
     cstring_t intf_path = NULL;
@@ -162,12 +167,14 @@ static amxd_status_t create_intf_info(amxd_object_t* obj) {
         status = amxd_status_unknown_error;
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 static void interface_setting_state_changed_cb(UNUSED const char* const sig_name,
                                                const amxc_var_t* const data,
                                                void* const priv) {
+    SAH_TRACEZ_IN(ME);
     intf_info_t* info = (intf_info_t*) priv;
     amxd_status_t status = amxd_status_ok;
     bool state = false;
@@ -197,10 +204,12 @@ static void interface_setting_state_changed_cb(UNUSED const char* const sig_name
         SAH_TRACEZ_ERROR(ME, "Failed to change intf object state, with path %s and name %s to %d", info->intf_path, info->intf_name, state);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void clear_intf_info(intf_info_t* info) {
+    SAH_TRACEZ_IN(ME);
     when_null(info, exit);
 
     if(info->socket_fd != -1) {
@@ -225,20 +234,26 @@ static void clear_intf_info(intf_info_t* info) {
 
     free(info);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void routing_route_information_init(void) {
+    SAH_TRACEZ_IN(ME);
     subscribe_all_interfaces_netmodel(true);
+    SAH_TRACEZ_OUT(ME);
 }
 
 void routing_route_information_cleanup(void) {
+    SAH_TRACEZ_IN(ME);
     subscribe_all_interfaces_netmodel(false);
+    SAH_TRACEZ_OUT(ME);
 }
 
 void _route_information_interface_added(UNUSED const char* const event_name,
                                         const amxc_var_t* const event_data,
                                         UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* intf_object = NULL;
     amxd_object_t* intf_instance = NULL;
     int instance_index = 0;
@@ -256,6 +271,7 @@ void _route_information_interface_added(UNUSED const char* const event_name,
         (void) create_intf_info(intf_instance);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
@@ -265,6 +281,7 @@ amxd_status_t _route_information_deleted(amxd_object_t* object,
                                          const amxc_var_t* const args,
                                          amxc_var_t* const retval,
                                          void* priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
 
     if(object != NULL) {
@@ -273,13 +290,14 @@ amxd_status_t _route_information_deleted(amxd_object_t* object,
     }
 
     status = amxd_action_object_destroy(object, param, reason, args, retval, priv);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
 void _route_information_object_changed(UNUSED const char* const event_name,
                                        const amxc_var_t* const event_data,
                                        UNUSED void* const priv) {
-    SAH_TRACE_IN();
+    SAH_TRACEZ_IN(ME);
 
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
     amxd_object_t* interface = amxd_dm_findf(routing_manager_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
@@ -291,12 +309,14 @@ void _route_information_object_changed(UNUSED const char* const event_name,
     (void) create_intf_info(interface);
 
 exit:
-    SAH_TRACE_OUT();
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void _route_information_enable_changed(UNUSED const char* const event_name,
                                        UNUSED const amxc_var_t* const event_data,
                                        UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     subscribe_all_interfaces_netmodel(get_route_information_enable_status());
+    SAH_TRACEZ_OUT(ME);
 }

@@ -219,7 +219,6 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     free(check_status);
     free(check_gw_ip);
 
-
     //TEST Invalid intf
     add_ipv4_route("TestPpp2", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "192.179.3.1");
     test_handle_events();
@@ -242,7 +241,6 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     free(check_status);
     free(check_gw_ip);
 
-
     //TEST valid interface
     amxc_var_set(cstring_t, &data_cb, "eth0");
     amxc_var_set(cstring_t, &data_cb2, "192.168.0.3");
@@ -256,7 +254,6 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     assert_string_equal(check_gw_ip, "192.168.0.3");
     free(check_status);
     free(check_gw_ip);
-
 
     //TEST invalid gw
     amxc_var_set(cstring_t, &data_cb, "");
@@ -552,7 +549,6 @@ void test_add_startup_ipv4_route_netdev(UNUSED void** state) {
 
     amxc_var_clean(&params);
 
-
     //Check if the second object is copied
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[DestIPAddress == '192.168.11.0']");
     assert_non_null(ip_route);
@@ -592,7 +588,6 @@ void test_add_startup_ipv6_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
 
     amxc_var_clean(&params);
-
 
     //Check if the first object is copied
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[DestIPPrefix == 'fe82::/128']");

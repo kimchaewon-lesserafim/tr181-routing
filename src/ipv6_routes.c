@@ -126,7 +126,6 @@ static netdev_transform_t mapping[Forwarding_Nr_] = {
     [Forwarding_Type] = {"Type", dest_type_param},
 };
 
-
 static const ipvx_routes_config_t ipv6_config = {
     .netdev_query = "NetDev.Link.*.IPv6Route.*",
     .object_template = "Routing.Router.main.IPv6Forwarding",
@@ -136,24 +135,36 @@ static const ipvx_routes_config_t ipv6_config = {
     .size = Forwarding_Nr_
 };
 
-
 int ipv6_routes_add_route(ipv6_routes_t* self,
                           const amxc_var_t* const data) {
-    return ipvx_routes_add_route(&self->route_event_manager, data, &ipv6_config);
+    SAH_TRACEZ_IN(ME);
+    int rv = ipvx_routes_add_route(&self->route_event_manager, data, &ipv6_config);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 int ipv6_routes_remove_route(ipv6_routes_t* self,
                              const amxc_var_t* const data) {
-    return route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
+    SAH_TRACEZ_IN(ME);
+    int rv = route_event_manager_netdev_route_event_remove(&(self->route_event_manager), data);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 rmi_return_code_t ipv6_routes_initial_route_population(ipv6_routes_t* self) {
-    return NULL == self ? rmi_error : ipvx_routes_initial_route_population(&self->route_event_manager,
-                                                                           &ipv6_config);
+    SAH_TRACEZ_IN(ME);
+    rmi_return_code_t rv = rmi_error;
+    when_null(self, exit);
+    rv = ipvx_routes_initial_route_population(&self->route_event_manager, &ipv6_config);
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 
 }
 
 rmi_return_code_t ipv6_routes_init(ipv6_routes_t* self) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
 
     when_null(self, exit);
@@ -162,27 +173,29 @@ rmi_return_code_t ipv6_routes_init(ipv6_routes_t* self) {
     self->route_event_manager.finder = find_ipv6_route;
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 void ipv6_routes_cleanup(ipv6_routes_t* self) {
+    SAH_TRACEZ_IN(ME);
     if(NULL != self) {
         route_event_manager_cleanup(&self->route_event_manager);
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static amxd_status_t protocol_to_origin(int param,
                                         const amxc_var_t* const netdev_params,
                                         amxc_var_t* forwarding_params,
                                         UNUSED const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* item = NULL;
     const char* protocol = NULL;
 
-
     when_null(netdev_params, exit);
     when_null(forwarding_params, exit);
-
 
     item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
     when_null(item, exit);
@@ -203,16 +216,20 @@ static amxd_status_t protocol_to_origin(int param,
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 
 }
 
 static const char* forwarding_param_to_str(int param) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return ((Forwarding_DestIPPrefix <= param) && (Forwarding_Nr_ > param))
            ? forwarding_param_str[param] : NULL;
 }
 
 static amxd_object_t* find_ipv6_route(amxc_htable_t* lut, amxc_var_t* params) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* route = NULL;
     amxd_object_t* instances = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.main.IPv6Forwarding.");
     amxp_expr_t expression;
@@ -238,6 +255,7 @@ static amxd_object_t* find_ipv6_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxp_expr_clean(&expression);
 exit:
     amxc_string_clean(&filter);
+    SAH_TRACEZ_OUT(ME);
     return route;
 }
 
@@ -245,6 +263,7 @@ static amxd_status_t dest_ip_prefix_param(int param,
                                           const amxc_var_t* const netdev_params,
                                           amxc_var_t* forwarding_params,
                                           const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* dest_ip_prefix_to_add = NULL;
     amxc_string_t dst;
@@ -275,6 +294,7 @@ static amxd_status_t dest_ip_prefix_param(int param,
 exit:
     amxc_var_delete(&dest_ip_prefix_to_add);
     amxc_string_clean(&dst);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
@@ -282,6 +302,7 @@ static amxd_status_t dest_type_param(int param,
                                      const amxc_var_t* const netdev_params,
                                      amxc_var_t* forwarding_params,
                                      const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* dest_type_to_add = NULL;
     const cstring_t type_value = NULL;
@@ -317,5 +338,6 @@ static amxd_status_t dest_type_param(int param,
     }
 exit:
     amxc_var_delete(&dest_type_to_add);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }

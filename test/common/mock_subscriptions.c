@@ -132,7 +132,6 @@ static void mock_subscription_entry_delete(amxc_llist_it_t* it) {
     free(entry);
 }
 
-
 int __wrap_amxb_subscription_new(UNUSED amxb_subscription_t** subscription,
                                  UNUSED amxb_bus_ctx_t* bus_ctx,
                                  UNUSED const char* object,
@@ -172,7 +171,6 @@ error_exit:
     return -1;
 }
 
-
 int __wrap_amxb_subscription_delete(UNUSED amxb_subscription_t** subscription) {
     //assert(0);
     //printf("Called subscription delete\n");
@@ -205,7 +203,6 @@ void __wrap_amxb_subscription_remove_it(amxc_llist_it_t* it) {
     amxb_subscription_t* subscription = amxc_container_of(it, amxb_subscription_t, it);
     __wrap_amxb_subscription_delete(&subscription);
 }
-
 
 int mock_subscriptions_init() {
     amxc_llist_init(&subscriptions);

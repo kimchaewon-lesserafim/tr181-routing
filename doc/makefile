@@ -29,7 +29,6 @@ confluence: xml
 				-o sub-titel=$(DOC_SUB_TITLE) \
 				$(DOC_OUTPUT_DIR)/xml/*.xml
 
-
 clean:
 	rm -rf $(DOC_OUTPUT_DIR)
 

@@ -80,12 +80,12 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
                                                       route_event_manager_t* mgr,
                                                       const ipvx_routes_config_t* config);
 static amxd_status_t netdev_parameters_transform(const amxc_var_t* const netdev_params,
-                                                 amxc_var_t** forwarding_parameters,
+                                                 amxc_var_t* forwarding_parameters,
                                                  const ipvx_routes_config_t* config);
-
 
 rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* route_event_manager,
                                                        const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t query;
     const amxc_llist_t* query_items = NULL;
     rmi_return_code_t rc = rmi_ok;
@@ -111,10 +111,12 @@ rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* ro
 
 exit:
     amxc_var_clean(&query);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 bool ipvx_routes_table_contains_object(amxc_htable_t* lut, amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     bool found_obj = false;
 
     amxc_htable_for_each(iter, lut) {
@@ -126,37 +128,42 @@ bool ipvx_routes_table_contains_object(amxc_htable_t* lut, amxd_object_t* obj) {
         }
     }
 
+    SAH_TRACEZ_OUT(ME);
     return found_obj;
 }
 
 rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manager,
                                         const amxc_var_t* const event_data,
                                         const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
     amxc_var_t* netdev_parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
-    amxc_var_t* ipvx_forwarding = NULL;
+    amxc_var_t ipvx_forwarding;
     amxd_object_t* object = NULL;
 
-    when_null(route_event_manager, exit);
-    when_null(config, exit);
-    when_null_trace(netdev_parameters, exit, ERROR, "parameters not available in NetDev data");
-    when_false((amxd_status_ok == netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config)), exit);
+    amxc_var_init(&ipvx_forwarding);
 
-    amxc_var_add_key(cstring_t, ipvx_forwarding, "Status", "Enabled");
-    amxc_var_add_key(bool, ipvx_forwarding, "Enable", true);
-    amxc_var_add_key(cstring_t, ipvx_forwarding, "Origin", "Automatic");
+    when_null_trace(route_event_manager, exit, ERROR, "No route event manager provided");
+    when_null_trace(config, exit, ERROR, "No route config provided");
+    when_null_trace(netdev_parameters, exit, ERROR, "parameters not available in NetDev data");
+    when_failed(netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config), exit);
+
+    amxc_var_add_key(cstring_t, &ipvx_forwarding, "Status", "Enabled");
+    amxc_var_add_key(bool, &ipvx_forwarding, "Enable", true);
+    amxc_var_add_key(cstring_t, &ipvx_forwarding, "Origin", "Automatic");
 
     rc = route_event_manager_netdev_route_event_add(route_event_manager,
                                                     config->object_template,
                                                     event_data,
-                                                    ipvx_forwarding,
+                                                    &ipvx_forwarding,
                                                     &object);
-    when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
+    when_failed_trace(rc, exit, ERROR, "Failed to create forwarding instance");
     if((object->priv != NULL) && ((route_forwarding_info_t*) object->priv)->added_by_netdev) {
         rc = netdev_set_interface_name(GETP_CHAR(event_data, "path"), object);
     }
 exit:
-    amxc_var_delete(&ipvx_forwarding);
+    amxc_var_clean(&ipvx_forwarding);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
@@ -164,6 +171,7 @@ amxd_status_t copy_parameter(int param,
                              const amxc_var_t* const netdev_params,
                              amxc_var_t* forwarding_params,
                              const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* item = NULL;
 
@@ -183,12 +191,14 @@ amxd_status_t copy_parameter(int param,
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 static rmi_return_code_t ipvx_routes_handle_initial_routes(const amxc_htable_t* routes,
                                                            route_event_manager_t* mgr,
                                                            const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_ok;
 
     when_null(routes, exit);
@@ -201,6 +211,7 @@ static rmi_return_code_t ipvx_routes_handle_initial_routes(const amxc_htable_t* 
         when_false(((rc = ipvx_routes_add_netdev_route(route, amxc_htable_it_get_key(route_it), mgr, config)) == rmi_ok), exit);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
@@ -208,56 +219,58 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
                                                       const char* key,
                                                       route_event_manager_t* mgr,
                                                       const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_ok;
-    amxc_var_t* route = NULL;
+    amxc_var_t route;
     amxd_object_t* object = NULL;
+
+    amxc_var_init(&route);
 
     when_null(netdev_route, exit);
     when_null(mgr, exit);
-    when_false((amxd_status_ok == netdev_parameters_transform(netdev_route, &route, config)), exit);
+    when_failed(netdev_parameters_transform(netdev_route, &route, config), exit);
 
-    amxc_var_add_key(cstring_t, route, "Status", "Enabled");
-    amxc_var_add_key(bool, route, "Enable", true);
-    amxc_var_add_key(cstring_t, route, "Origin", "Automatic");
+    amxc_var_add_key(cstring_t, &route, "Status", "Enabled");
+    amxc_var_add_key(bool, &route, "Enable", true);
+    amxc_var_add_key(cstring_t, &route, "Origin", "Automatic");
     rc = route_event_manager_add_forwarding_instance(mgr,
                                                      config->object_template,
                                                      key,
-                                                     route,
+                                                     &route,
                                                      &object);
     when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
     if((object->priv != NULL) && ((route_forwarding_info_t*) object->priv)->added_by_netdev) {
         rc = netdev_set_interface_name(key, object);
     }
 exit:
-    amxc_var_delete(&route);
+    amxc_var_clean(&route);
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 static amxd_status_t netdev_parameters_transform(const amxc_var_t* const netdev_params,
-                                                 amxc_var_t** forwarding_parameters,
+                                                 amxc_var_t* forwarding_parameters,
                                                  const ipvx_routes_config_t* config) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
 
-    when_null(netdev_params, exit);
-    when_null(forwarding_parameters, exit);
-    when_failed(amxc_var_new(forwarding_parameters), exit);
-    when_failed(amxc_var_set_type(*forwarding_parameters, AMXC_VAR_ID_HTABLE), exit);
+    when_null_trace(netdev_params, exit, ERROR, "No variant provided");
+    when_null_trace(forwarding_parameters, exit, ERROR, "No forwarding variant provided");
+    when_null_trace(config, exit, ERROR, "No route config provided");
+    when_failed_trace(amxc_var_set_type(forwarding_parameters, AMXC_VAR_ID_HTABLE), exit, ERROR, "Failed to set variant type");
 
     for(uint32_t item = 0; item < config->size; ++item) {
         if(NULL != config->mapping[item].transform) {
-            rc = config->mapping[item].transform(item, netdev_params, *forwarding_parameters, config);
-            when_false((amxd_status_ok == rc), error);
+            rc = config->mapping[item].transform(item, netdev_params, forwarding_parameters, config);
+            when_failed(rc, exit);
         }
     }
 
     if(NULL != config->tr181_compl_transform) {
-        rc = config->tr181_compl_transform(*forwarding_parameters);
+        rc = config->tr181_compl_transform(forwarding_parameters);
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
-
-error:
-    amxc_var_delete(forwarding_parameters);
-    return amxd_status_unknown_error;
 }

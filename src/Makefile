@@ -26,7 +26,7 @@ CFLAGS += -Werror -Wall -Wextra \
           -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
-          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=400 \
+          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=500 \
 		  -D_DEFAULT_SOURCE
 
 ifeq ($(CC_NAME),g++)

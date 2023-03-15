@@ -70,7 +70,6 @@ extern "C" {
 #define MOD_DM_MNGR     "dm-mngr"
 #define MOD_BRIDGE_CTRL "routing-ctrl"
 
-
 int PRIVATE routing_dm_mngr_init(void);
 void routing_dm_mngr_cleanup(void);
 
@@ -91,7 +90,6 @@ int PRIVATE dm_mngr_remove(amxd_object_t* object,
 int PRIVATE dm_mngr_add_route(const char* alias,
                               amxc_var_t* args,
                               amxc_var_t* ret);
-
 
 int PRIVATE dm_mngr_remove_route(const char* alias,
                                  amxc_var_t* args,

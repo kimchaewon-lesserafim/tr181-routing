@@ -63,7 +63,6 @@
 #if !defined(__MOCK_AMXM_H__)
 #define __MOCK_AMXM_H__
 
-
 #include "common.h"
 
 #include <amxc/amxc.h>

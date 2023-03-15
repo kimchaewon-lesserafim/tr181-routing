@@ -86,7 +86,6 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 
-
 static void handle_events(void) {
     while(amxp_signal_read() == 0) {
     }

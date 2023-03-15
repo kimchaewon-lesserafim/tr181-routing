@@ -81,6 +81,7 @@ static routing_manager_t routing_manager;
 static routing_manager_app_t app;
 
 rmi_return_code_t routing_manager_init(void) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
 
     subscription_manager_init(&routing_manager.subscription_manager);
@@ -101,35 +102,45 @@ rmi_return_code_t routing_manager_init(void) {
     when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv6 forwarding");
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 void routing_manager_cleanup(void) {
+    SAH_TRACEZ_IN(ME);
     subscription_manager_cleanup(&routing_manager.subscription_manager);
     ipv4_routes_cleanup(&routing_manager.ipv4_routes);
     ipv6_routes_cleanup(&routing_manager.ipv6_routes);
+    SAH_TRACEZ_OUT(ME);
 }
 
 amxd_dm_t* PRIVATE routing_manager_get_dm(void) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return app.dm;
 }
 
 amxo_parser_t* PRIVATE routing_manager_get_parser(void) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
     return app.parser;
 }
 
 amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void) {
-    if(app.netdev_context == NULL) {
-        app.netdev_context = amxb_be_who_has("NetDev.");
-    }
-    return app.netdev_context;
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_OUT(ME);
+    return amxb_be_who_has("NetDev.");
 }
 
 const cstring_t routing_manager_get_prefix(void) {
-    return amxc_string_get(&app.prefix, 0);
+    SAH_TRACEZ_IN(ME);
+    const cstring_t rv = amxc_string_get(&app.prefix, 0);
+    SAH_TRACEZ_OUT(ME);
+    return rv;
 }
 
 cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
+    SAH_TRACEZ_IN(ME);
     cstring_t ret = NULL;
     amxc_string_t prefix_with_value;
 
@@ -141,10 +152,12 @@ cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
     ret = amxc_string_take_buffer(&prefix_with_value);
 exit:
     amxc_string_clean(&prefix_with_value);
+    SAH_TRACEZ_OUT(ME);
     return ret;
 }
 
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
+    SAH_TRACEZ_IN(ME);
     int retval = -1;
     const cstring_t prefix = NULL;
 
@@ -186,6 +199,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     }
     retval = 0;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return retval;
 }
 
@@ -195,6 +209,7 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
 
     status = amxd_action_param_check_is_in(object, param, reason,
@@ -208,6 +223,7 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
         free(input);
     }
 
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
@@ -225,6 +241,7 @@ void _print_event(UNUSED const char* const sig_name,
 }
 
 amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action, amxc_var_t* data) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_invalid_function;
     amxd_object_t* instance = amxd_dm_findf(routing_manager_get_dm(), "Routing.");
     amxc_var_t ret;
@@ -247,6 +264,7 @@ amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action
     }
 exit:
     amxc_var_clean(&ret);
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
@@ -256,6 +274,7 @@ amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
                                                    const amxc_var_t* const args,
                                                    amxc_var_t* const retval,
                                                    void* priv) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_action_object_destroy(object, param, reason, args, retval, priv);
     route_forwarding_info_t* info = NULL;
 
@@ -274,5 +293,6 @@ exit:
     if(info != NULL) {
         route_forwarding_info_clear(object);
     }
+    SAH_TRACEZ_OUT(ME);
     return status;
 }

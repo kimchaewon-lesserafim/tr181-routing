@@ -81,14 +81,16 @@
 #include "routing_dm_manager.h"
 #include "routing_manager.h"
 
-
 static int dm_mngr_load_controllers(void);
 
 void routing_dm_mngr_cleanup(void) {
+    SAH_TRACEZ_IN(ME);
     amxm_close_all();
+    SAH_TRACEZ_OUT(ME);
 }
 
 int routing_dm_mngr_init(void) {
+    SAH_TRACEZ_IN(ME);
     int retval = -1;
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
@@ -102,10 +104,12 @@ int routing_dm_mngr_init(void) {
     retval = dm_mngr_load_controllers();
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return retval;
 }
 
 static int dm_mngr_load_controllers(void) {
+    SAH_TRACEZ_IN(ME);
     int retval = 0;
     amxd_dm_t* dm = routing_manager_get_dm();
     amxd_object_t* routing = amxd_dm_findf(dm, "Routing");
@@ -130,5 +134,6 @@ static int dm_mngr_load_controllers(void) {
 exit:
     amxc_string_clean(&mod_path);
     amxc_var_clean(&lcontrollers);
+    SAH_TRACEZ_OUT(ME);
     return retval;
 }

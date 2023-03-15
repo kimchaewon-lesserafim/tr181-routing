@@ -91,8 +91,6 @@ rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self);
 rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self);
 void ipv4_routes_cleanup(ipv4_routes_t* self);
 
-
-
 #ifdef __cplusplus
 }
 #endif

@@ -94,6 +94,7 @@ static netmodel_query_t* blackhole_query = NULL;
 **********************************************************/
 
 static void routing_prefix_blackhole_update(const char* prefix, uint32_t prefix_len) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
     amxd_object_t* prefix_blackhole_instance = NULL;
     amxd_status_t status = amxd_status_unknown_error;
@@ -133,11 +134,13 @@ static void routing_prefix_blackhole_update(const char* prefix, uint32_t prefix_
 exit:
     amxd_trans_clean(&trans);
     amxc_string_clean(&prefix_blackhole_path);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void blackhole_prefix_changed_cb(UNUSED const cstring_t const sig_name,
                                         const amxc_var_t* const data,
                                         UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     const char* prefix = GETP_CHAR(data, "0.Options.0.Value.Prefix");
     uint32_t prefix_len = GETP_UINT32(data, "0.Options.0.Value.PrefixLen");
 
@@ -145,13 +148,18 @@ static void blackhole_prefix_changed_cb(UNUSED const cstring_t const sig_name,
     routing_prefix_blackhole_update(prefix, prefix_len);
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 void open_blackhole_prefix_query(void) {
+    SAH_TRACEZ_IN(ME);
     blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1.", ME, "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
+    SAH_TRACEZ_OUT(ME);
 }
 
 void close_blackhole_prefix_query(void) {
+    SAH_TRACEZ_IN(ME);
     netmodel_closeQuery(blackhole_query);
+    SAH_TRACEZ_OUT(ME);
 }

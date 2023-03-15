@@ -113,6 +113,7 @@ static const subscription_data_t netdev_subscription[] = {
 };
 
 rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
+    SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
     amxb_subscription_t* subscription = NULL;
 
@@ -132,12 +133,14 @@ rmi_return_code_t netdev_subscribe_events(routing_manager_t* rm) {
     }
     rc = rmi_ok;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rc;
 }
 
 static void callback_netdev_link_ipv4_route_added_event(UNUSED const char* const sig_name,
                                                         const amxc_var_t* const data,
                                                         void* const priv) {
+    SAH_TRACEZ_IN(ME);
     routing_manager_t* manager = (routing_manager_t*) priv;
 
     when_null(manager, exit);
@@ -148,12 +151,14 @@ static void callback_netdev_link_ipv4_route_added_event(UNUSED const char* const
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* const sig_name,
                                                           const amxc_var_t* const data,
                                                           void* const priv) {
+    SAH_TRACEZ_IN(ME);
     routing_manager_t* manager = (routing_manager_t*) priv;
 
     when_null(manager, exit);
@@ -164,12 +169,14 @@ static void callback_netdev_link_ipv4_route_removed_event(UNUSED const char* con
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void callback_netdev_link_ipv6_route_added_event(UNUSED const char* const sig_name,
                                                         const amxc_var_t* const data,
                                                         void* const priv) {
+    SAH_TRACEZ_IN(ME);
     routing_manager_t* manager = (routing_manager_t*) priv;
 
     when_null(manager, exit);
@@ -180,12 +187,14 @@ static void callback_netdev_link_ipv6_route_added_event(UNUSED const char* const
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 static void callback_netdev_link_ipv6_route_removed_event(UNUSED const char* const sig_name,
                                                           const amxc_var_t* const data,
                                                           void* const priv) {
+    SAH_TRACEZ_IN(ME);
     routing_manager_t* manager = (routing_manager_t*) priv;
 
     when_null(manager, exit);
@@ -196,5 +205,6 @@ static void callback_netdev_link_ipv6_route_removed_event(UNUSED const char* con
     }
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
