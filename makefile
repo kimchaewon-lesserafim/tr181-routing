@@ -32,7 +32,22 @@ clean:
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
-	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-ap.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-ap.odl
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-ap.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+endif
+endif
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
@@ -44,7 +59,22 @@ install: all
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
-	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-ap.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-ap.odl
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-ap.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
+endif
+endif
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
@@ -64,7 +94,12 @@ doc:
 	$(MAKE) -C doc doc
 
 	$(eval ODLFILES += odl/routing-manager-definition.odl)
-	$(eval ODLFILES += odl/routing-manager-defaults.odl)
+ifeq ($(CONFIG_GATEWAY),y)
+	$(eval ODLFILES += odl/routing-manager-defaults-gw.odl)
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+	$(eval ODLFILES += odl/routing-manager-defaults-ap.odl)
+endif
 	$(eval ODLFILES += odl/routing-manager.odl)
 
 	mkdir -p output/xml
