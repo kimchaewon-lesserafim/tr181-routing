@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.10 - 2023-03-20(14:44:07 +0000)
+
+### Other
+
+- Use DHCP for setting default route on AP
+
 ## Release v1.10.9 - 2023-03-17(18:38:14 +0000)
 
 ### Other
