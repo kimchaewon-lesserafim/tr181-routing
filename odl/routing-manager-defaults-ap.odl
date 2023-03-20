@@ -16,11 +16,11 @@
     object 'Routing.Router.main.IPv4Forwarding' {
         instance add ("cpe-default") {
             parameter Alias = "cpe-default";
-            parameter DestIPAddress = "192.168.1.1";
-            parameter DestSubnetMask = "255.255.255.0";
+            parameter DestIPAddress = "0.0.0.0";
+            parameter DestSubnetMask = "0.0.0.0";
             parameter Enable = true;
             parameter Interface = "Device.IP.Interface.2.";
-            parameter Origin = "Static";
+            parameter Origin = "DHCPv4";
         }
     }
 }
