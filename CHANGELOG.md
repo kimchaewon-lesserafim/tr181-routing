@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.11 - 2023-03-23(09:53:44 +0000)
+
+### Fixes
+
+- Get for initial routes no longer works
+
 ## Release v1.10.10 - 2023-03-20(14:44:07 +0000)
 
 ### Other

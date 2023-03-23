@@ -1,3 +1,9 @@
+routing-manager (1.10.11) unstable; urgency=medium
+
+  * Get for initial routes no longer works
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 23 Mar 2023 09:53:44 +0000
+
 routing-manager (1.10.10) unstable; urgency=medium
 
   * Use DHCP for setting default route on AP
