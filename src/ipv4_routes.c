@@ -206,7 +206,7 @@ static amxd_status_t dest_subnet_mask_param(int param,
     when_null(netdev_params, exit);
     when_null(forwarding_params, exit);
 
-    item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
+    item = GETP_ARG(netdev_params, mapping[param].netdev_param);
     when_null(item, exit);
 
     when_false((0 == bitlength_to_subnetmask(subnetmask, sizeof(subnetmask), amxc_var_dyncast(uint8_t, item))),

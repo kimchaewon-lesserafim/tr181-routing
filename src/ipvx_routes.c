@@ -137,7 +137,7 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
                                         const ipvx_routes_config_t* config) {
     SAH_TRACEZ_IN(ME);
     rmi_return_code_t rc = rmi_error;
-    amxc_var_t* netdev_parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
+    amxc_var_t* netdev_parameters = GET_ARG(event_data, "parameters");
     amxc_var_t ipvx_forwarding;
     amxd_object_t* object = NULL;
 
@@ -146,7 +146,7 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
     when_null_trace(route_event_manager, exit, ERROR, "No route event manager provided");
     when_null_trace(config, exit, ERROR, "No route config provided");
     when_null_trace(netdev_parameters, exit, ERROR, "parameters not available in NetDev data");
-    when_failed(netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config), exit);
+    when_failed_trace(netdev_parameters_transform(netdev_parameters, &ipvx_forwarding, config), exit, ERROR, "Failed to transform data");
 
     amxc_var_add_key(cstring_t, &ipvx_forwarding, "Status", "Enabled");
     amxc_var_add_key(bool, &ipvx_forwarding, "Enable", true);
@@ -180,7 +180,7 @@ amxd_status_t copy_parameter(int param,
     when_null(config, exit);
     when_null(config->to_str, exit);
 
-    item = amxc_var_get_path(netdev_params, config->mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
+    item = GET_ARG(netdev_params, config->mapping[param].netdev_param);
     when_null(item, exit);
 
     if(0 == amxc_var_set_key(forwarding_params,

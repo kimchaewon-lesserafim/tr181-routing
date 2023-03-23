@@ -85,6 +85,8 @@
 #define IPV6_ROUTE_TYPE_BLACKHOLE "Blackhole"
 #define IPV6_ROUTE_TYPE_UNREACHABLE "Unreachable"
 #define IPV6_ROUTE_TYPE_PROHIBIT "Prohibit"
+#define IPV6_ROUTE_TYPE_ANYCAST "Anycast"
+#define IPV6_ROUTE_TYPE_MULTICAST "Multicast"
 
 typedef enum {
     Forwarding_DestIPPrefix,
@@ -197,7 +199,7 @@ static amxd_status_t protocol_to_origin(int param,
     when_null(netdev_params, exit);
     when_null(forwarding_params, exit);
 
-    item = amxc_var_get_path(netdev_params, mapping[param].netdev_param, AMXC_VAR_FLAG_DEFAULT);
+    item = GETP_ARG(netdev_params, mapping[param].netdev_param);
     when_null(item, exit);
 
     protocol = amxc_var_constcast(cstring_t, item);
@@ -278,7 +280,7 @@ static amxd_status_t dest_ip_prefix_param(int param,
     when_null(config, exit);
     when_null(config->to_str, exit);
 
-    dst_length_var = amxc_var_get_path(netdev_params, "DstLen", AMXC_VAR_FLAG_DEFAULT);
+    dst_length_var = GET_ARG(netdev_params, "DstLen");
     when_null(dst_length_var, exit);
     dst_length = amxc_var_dyncast(uint8_t, dst_length_var);
 
@@ -325,6 +327,10 @@ static amxd_status_t dest_type_param(int param,
         amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_UNREACHABLE);
     } else if(strcmp(type_value, "prohibit") == 0) {
         amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_PROHIBIT);
+    } else if(strcmp(type_value, "anycast") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_ANYCAST);
+    } else if(strcmp(type_value, "multicast") == 0) {
+        amxc_var_set_cstring_t(dest_type_to_add, IPV6_ROUTE_TYPE_MULTICAST);
     } else {
         SAH_TRACEZ_WARNING(ME, "Unknown route type %s -> ignore route", type_value);
         goto exit;

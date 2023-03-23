@@ -541,7 +541,7 @@ exit:
 static int is_ipv4_forwarding(amxd_object_t* obj) {
     SAH_TRACEZ_IN(ME);
     char* obj_name = NULL;
-    bool rv = -1;
+    int rv = -1;
 
     when_null_trace(obj, exit, ERROR, "Object is NULL, can't determine if it's and IPv4 forwarding instance");
     obj_name = amxd_object_get_path(obj, AMXD_OBJECT_INDEXED);
@@ -559,6 +559,12 @@ exit:
     return rv;
 }
 
+/**
+ * @brief generates a variant containing route information, datamodel data
+ * extended with the interface name and the IP version
+ * @param info route forwarding info object for which the data should be generated
+ * @param data variant where the information should be stored
+ */
 static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_var_t* data) {
     SAH_TRACEZ_IN(ME);
     ipvx_t ipvx = IPV4;
@@ -625,6 +631,13 @@ exit:
     return status;
 }
 
+/**
+ * @brief This function will fetch the available information for the forwarding object
+ * and store it in the last_set_route part of the info struct linked to this object
+ * It will also set the status for this object to "Enabled"
+ * If the object already has data stored in the last_set_route data, nothing will be done
+ * @param obj IPv4/6Forwarding object which we want to handle
+ */
 void routing_ipvforwarding_handle_netdev_add(amxd_object_t* const obj) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* info = NULL;
@@ -661,6 +674,12 @@ exit:
     return;
 }
 
+/**
+ * @brief Sets the status parameter in the datamodel
+ * @param obj The ipv4/6Forwarding object for which the status should be set
+ * @param status router action that controls which status will be set
+ *               action_add = Enabled, action_remove = Disabled, action_error = Error
+ */
 static void routing_ipvforwarding_set_status(amxd_object_t* obj, router_action_t status) {
     SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
@@ -702,7 +721,7 @@ void routing_ipvforwarding_init(void) {
         amxd_object_t* ipvforwarding_inst = NULL;
 
         parent_enabled = amxd_object_get_value(bool, router_inst, "Enable", NULL);
-        routing_ipvforwarding_set_status(router_inst, (parent_enabled == 1 ? action_add : action_remove));
+        routing_ipvforwarding_set_status(router_inst, (parent_enabled ? action_add : action_remove));
 
         ipvforwarding_obj = amxd_object_get(router_inst, "IPv4Forwarding");
         amxd_object_iterate(instance, it2, ipvforwarding_obj) {
@@ -845,13 +864,13 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
     amxd_object_t* router_inst = NULL;
     bool enable = false;
 
-    router_inst = amxd_dm_findf(routing_manager_get_dm(), "%s", GETP_CHAR(data, "path"));
-    when_null(router_inst, exit);
+    router_inst = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
+    when_null_trace(router_inst, exit, ERROR, "Failed to get router instance");
 
     enable = amxd_object_get_value(bool, router_inst, "Enable", NULL);
     update_childs_enable_param(amxd_object_get(router_inst, "IPv4Forwarding"), enable);
     update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
-    routing_ipvforwarding_set_status(router_inst, (enable == 1 ? action_add : action_remove));
+    routing_ipvforwarding_set_status(router_inst, (enable ? action_add : action_remove));
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
@@ -902,7 +921,7 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
     params = GET_ARG(data, "parameters");
     when_false(routing_ipvforwarding_remove_unused_param_in_var(params), exit);
 
-    if(info->added_by_netdev == 1) {
+    if(info->added_by_netdev) {
         routing_ipvforwarding_set_status(instance, action_error);
         SAH_TRACEZ_ERROR(ME, "Cannot change IPvXForwarding instances added by netdev");
         goto exit;

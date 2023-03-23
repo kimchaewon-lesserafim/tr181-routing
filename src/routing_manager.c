@@ -167,7 +167,7 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         app.parser = parser;
         amxc_string_init(&app.prefix, 0);
 
-        when_false_trace(netmodel_initialize() == 1, exit, ERROR, "Failed to init netmodel");
+        when_false_trace(netmodel_initialize(), exit, ERROR, "Failed to init netmodel");
 
         netdev_interface_name_init();
         routing_dm_mngr_init();
@@ -282,7 +282,7 @@ amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
     when_null(object, exit);
     info = (route_forwarding_info_t*) object->priv;
     when_null(info, exit);
-    if(info->removed_by_netdev == 1) {
+    if(info->removed_by_netdev) {
         netdev_unsubscribe_get_ip_path(object);
         goto exit;
     }

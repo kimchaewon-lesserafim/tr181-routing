@@ -80,11 +80,13 @@
 
 #define ME "mod-routing"
 
-#define IPVX_TYPE_NORMAL "Normal"
-#define IPVX_TYPE_RECEIVE "Receive"
-#define IPVX_TYPE_BLACKHOLE "Blackhole"
-#define IPVX_TYPE_UNREACHABLE "Unreachable"
-#define IPVX_TYPE_PROHIBIT "Prohibit"
+#define IPV6_ROUTE_TYPE_NORMAL "Normal"
+#define IPV6_ROUTE_TYPE_RECEIVE "Receive"
+#define IPV6_ROUTE_TYPE_BLACKHOLE "Blackhole"
+#define IPV6_ROUTE_TYPE_UNREACHABLE "Unreachable"
+#define IPV6_ROUTE_TYPE_PROHIBIT "Prohibit"
+#define IPV6_ROUTE_TYPE_ANYCAST "Anycast"
+#define IPV6_ROUTE_TYPE_MULTICAST "Multicast"
 
 #define set_ipv4_address(route_item, address)  do {                        \
         struct sockaddr_in* addr = NULL;                                   \
@@ -219,17 +221,21 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
         route.rtmsg_flags |= RTF_GATEWAY;
     }
 
-    if(strcmp(type, IPVX_TYPE_UNREACHABLE) == 0) {
+    if(strcmp(type, IPV6_ROUTE_TYPE_UNREACHABLE) == 0) {
         route.rtmsg_flags |= RTF_REJECT;
         route.rtmsg_type = RTN_UNREACHABLE;
-    } else if(strcmp(type, IPVX_TYPE_BLACKHOLE) == 0) {
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_BLACKHOLE) == 0) {
         route.rtmsg_type = RTN_BLACKHOLE;
-    } else if(strcmp(type, IPVX_TYPE_PROHIBIT) == 0) {
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_PROHIBIT) == 0) {
         route.rtmsg_type = RTN_PROHIBIT;
-    } else if(strcmp(type, IPVX_TYPE_RECEIVE) == 0) {
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_RECEIVE) == 0) {
         route.rtmsg_type = RTN_LOCAL;
-    } else if(strcmp(type, IPVX_TYPE_NORMAL) == 0) {
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_NORMAL) == 0) {
         route.rtmsg_type = RTN_UNICAST;
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_ANYCAST) == 0) {
+        route.rtmsg_type = RTN_ANYCAST;
+    } else if(strcmp(type, IPV6_ROUTE_TYPE_MULTICAST) == 0) {
+        route.rtmsg_type = RTN_MULTICAST;
     } else {
         SAH_TRACEZ_ERROR(ME, "Failed to find a valid type %s", type);
     }

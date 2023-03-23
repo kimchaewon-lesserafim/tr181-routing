@@ -299,8 +299,7 @@ void _route_information_object_changed(UNUSED const char* const event_name,
                                        UNUSED void* const priv) {
     SAH_TRACEZ_IN(ME);
 
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    amxd_object_t* interface = amxd_dm_findf(routing_manager_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
+    amxd_object_t* interface = amxd_dm_signal_get_object(routing_manager_get_dm(), event_data);
     when_null(interface, exit);
 
     if(interface->priv != NULL) {

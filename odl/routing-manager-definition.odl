@@ -455,11 +455,12 @@
                  *    Blackhole (The specified destinations are considered unreachable. Packets are silently discarded)
                  *    Unreachable (The specified destinations are considered unreachable. Packets are discarded and an ICMP message "host unreachable message" is sent)
                  *    Prohibit (The specified destinations are considered unreachable. Packets are discarded and an ICMP message "communication administratively prohibited" is sent)
-                 *
+                 * Extended with two additional values supported by linux
+                 *    Anycast and Multicast
                  * @version 1.0
                  */
                 %persistent string Type {
-                   on action validate call check_enum ["Normal", "Receive", "Blackhole", "Unreachable", "Prohibit"];
+                   on action validate call check_enum ["Normal", "Receive", "Blackhole", "Unreachable", "Prohibit", "Anycast", "Multicast"];
                    default "Normal";
                 }
             }
