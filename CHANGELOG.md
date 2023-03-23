@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.12 - 2023-03-23(12:51:22 +0000)
+
+### Fixes
+
+- Unhandled IPv6Route types
+
 ## Release v1.10.11 - 2023-03-23(09:53:44 +0000)
 
 ### Fixes
