@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.11.0 - 2023-04-03(08:59:51 +0000)
+
+### New
+
+- Create an event when a renew is received
+
 ## Release v1.10.12 - 2023-03-23(12:51:22 +0000)
 
 ### Fixes
