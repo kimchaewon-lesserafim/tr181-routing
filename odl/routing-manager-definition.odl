@@ -753,11 +753,17 @@
                     /**
                      * options given in the last RouterAdvertisment packet.
                      * @version 1.0
-                     */	
+                     */
                     %read-only string Value {
                         on action validate call check_maximum_length 256;
                         default "";
                     }
+
+                    /**
+                     * Timestamp for when this option last received an update
+                     * @version 1.0
+                     */
+                    %protected %read-only datetime LastUpdate;
                 }
             }
         }

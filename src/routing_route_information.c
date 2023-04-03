@@ -280,6 +280,7 @@ static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, am
     amxd_object_t* options_instance = NULL;
     char tag_str[UINT8T_MAX_STRING_SIZE];
     amxc_var_t var_value;
+    amxc_ts_t ts;
 
     amxc_var_init(&var_value);
     amxc_string_init(&option_value, option_length * 2 + 1);
@@ -299,19 +300,22 @@ static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, am
         amxd_trans_add_inst(trans_to_add, option->nd_opt_type, NULL);
         amxd_trans_set_value(cstring_t, trans_to_add, "Value", amxc_string_get(&option_value, 0));
         amxd_trans_set_value(uint8_t, trans_to_add, "Tag", option->nd_opt_type);
-        amxd_trans_select_object(trans_to_add, amxd_object_get_parent(options_obj));
     } else {
+        options_instance = amxd_object_get_instance(options_obj, NULL, option->nd_opt_type);
+        when_null_trace(options_instance, exit, ERROR, "Could not find the instance");
+        amxd_trans_select_object(trans_to_add, options_instance);
         if(strcmp(value_option, amxc_string_get(&option_value, 0)) != 0) {
-            options_instance = amxd_object_get_instance(options_obj, NULL, option->nd_opt_type);
-            when_null_trace(options_instance, exit, ERROR, "Could not find the instance");
-            amxd_trans_select_object(trans_to_add, options_instance);
             amxc_var_set(cstring_t, &var_value, amxc_string_get(&option_value, 0));
             amxd_trans_set_param(trans_to_add, "Value", &var_value);
-            amxd_trans_select_object(trans_to_add, amxd_object_get_parent(options_obj));
         }
         amxc_var_t* rm_key = amxc_var_take_key(existing_options, tag_str);
         amxc_var_delete(&rm_key);
     }
+
+    amxc_ts_now(&ts);
+    amxd_trans_set_value(amxc_ts_t, trans_to_add, "LastUpdate", &ts);
+    amxd_trans_select_object(trans_to_add, amxd_object_get_parent(options_obj));
+
 exit:
     amxc_var_clean(&var_value);
     amxc_string_clean(&option_value);
