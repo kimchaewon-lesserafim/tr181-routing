@@ -18,7 +18,8 @@
         level = 200
     };
     trace-zones = { "routing" = 200,
-                    "mod-routing" = 200};
+                    "mod-routing" = 200,
+                    "mod-routing-dhcp" = 200};
 
     definition_file = "${name}-definition.odl";
     defaults_file = "${name}-defaults.odl";
@@ -52,6 +53,7 @@ import "mod-netmodel.so" as "mod_nm";
 #include "mod_sahtrace.odl";
 
 include "${definition_file}";
+#include "mod-routing-dhcp.odl";
 ?include "${odl.directory}":"${defaults_file}";
 
 requires "NetModel.Intf.";
