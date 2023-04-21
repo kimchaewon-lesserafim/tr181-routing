@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.12.0 - 2023-04-21(17:33:50 +0000)
+
+### New
+
+- [DHCPv4Client][option 121] Dynamically create routes based on option121
+
 ## Release v1.11.0 - 2023-04-03(08:59:51 +0000)
 
 ### New
