@@ -708,41 +708,41 @@
                 }
 
                 /**
-                 * true if the Managed Flag is set in the RouterAdvertisment packet
+                 * true if the ManagedAddressConfiguration Flag is set in the RouterAdvertisment packet
                  * @version 1.0
                  */
-                %read-only bool '${prefix_}Managed';
+                %read-only bool 'ManagedAddressConfiguration';
 
                 /**
-                 * true if the Other Flag is set in the RouterAdvertisment packet
+                 * true if the OtherConfiguration Flag is set in the RouterAdvertisment packet
                  * @version 1.0
                  */
-                 %read-only bool '${prefix_}Other';
+                 %read-only bool 'OtherConfiguration';
 
                 /**
                  * true if the HomeAgent Flag is set in the RouterAdvertisment packet
                  * @version 1.0
                  */
-                %read-only bool '${prefix_}HomeAgent';
+                %read-only bool 'HomeAgent';
 
                 /**
                  * ReachableTime value given in the last RouterAdvertisment packet.
                  * @version 1.0
                  */
-                %read-only uint32 '${prefix_}ReachableTime';
+                %read-only uint32 'ReachableTime';
 
                 /**
                  * RetransTimer value given in the last RouterAdvertisment packet.
                  * @version 1.0
                  */
-                %read-only uint32 '${prefix_}RetransTimer';
+                %read-only uint32 'RetransTimer';
 
                 /**
                  * options given in the last RouterAdvertisment packet.
                  * @version 1.0
                  */
-                object '${prefix_}Option'[] {
-                    counted with '${prefix_}OptionNumberOfEntries';
+                object 'Option'[] {
+                    counted with 'OptionNumberOfEntries';
 
                     /**
                      * options given in the last RouterAdvertisment packet.

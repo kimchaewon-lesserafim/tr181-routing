@@ -181,23 +181,11 @@ exit:
 
 static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* trans) {
     SAH_TRACEZ_IN(ME);
-    cstring_t prefix_with_value = NULL;
-
-    prefix_with_value = routing_manager_get_prefix_with_value("Managed");
-    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_MANAGED);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("Other");
-    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_OTHER);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("HomeAgent");
-    amxd_trans_set_value(bool, trans, prefix_with_value, hdr->nd_ra_flags_reserved & ND_RA_FLAG_HOME_AGENT);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("ReachableTime");
-    amxd_trans_set_value(uint32_t, trans, prefix_with_value, ntohl(hdr->nd_ra_reachable));
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("RetransTimer");
-    amxd_trans_set_value(uint32_t, trans, prefix_with_value, ntohl(hdr->nd_ra_retransmit));
-    free(prefix_with_value);
+    amxd_trans_set_value(bool, trans, "ManagedAddressConfiguration", hdr->nd_ra_flags_reserved & ND_RA_FLAG_MANAGED);
+    amxd_trans_set_value(bool, trans, "OtherConfiguration", hdr->nd_ra_flags_reserved & ND_RA_FLAG_OTHER);
+    amxd_trans_set_value(bool, trans, "HomeAgent", hdr->nd_ra_flags_reserved & ND_RA_FLAG_HOME_AGENT);
+    amxd_trans_set_value(uint32_t, trans, "ReachableTime", ntohl(hdr->nd_ra_reachable));
+    amxd_trans_set_value(uint32_t, trans, "RetransTimer", ntohl(hdr->nd_ra_retransmit));
     SAH_TRACEZ_OUT(ME);
 }
 
@@ -206,7 +194,6 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
     amxd_status_t status = amxd_status_invalid_value;
     uint32_t option_length = 0;
     amxc_var_t existing_options;
-    cstring_t prefix_with_value = NULL;
     amxd_object_t* options_obj = NULL;
 
     amxc_var_init(&existing_options);
@@ -214,9 +201,7 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
 
     when_null_trace(obj, exit, NOTICE, "Bad input argument, option object");
 
-    prefix_with_value = routing_manager_get_prefix_with_value("Option");
-    options_obj = amxd_object_get(obj, prefix_with_value);
-    free(prefix_with_value);
+    options_obj = amxd_object_get(obj, "Option");
     when_null_trace(options_obj, exit, NOTICE, "Failed to get the options object");
 
     get_existing_options(options_obj, &existing_options);
@@ -420,7 +405,6 @@ static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
     amxd_trans_t trans;
     amxc_ts_t ts;
     intf_info_t* intf = NULL;
-    cstring_t prefix_with_value = NULL;
 
     amxd_trans_init(&trans);
     when_null_trace(obj, exit, NOTICE, "Did not get a valid parameter");
@@ -432,21 +416,11 @@ static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
 
     amxc_ts_parse(&ts, TIME_NOT_KNOWN, strlen(TIME_NOT_KNOWN));
 
-    prefix_with_value = routing_manager_get_prefix_with_value("Managed");
-    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("Other");
-    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("HomeAgent");
-    amxd_trans_set_value(bool, &trans, prefix_with_value, false);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("ReachableTime");
-    amxd_trans_set_value(uint32_t, &trans, prefix_with_value, 0);
-    free(prefix_with_value);
-    prefix_with_value = routing_manager_get_prefix_with_value("RetransTimer");
-    amxd_trans_set_value(uint32_t, &trans, prefix_with_value, 0);
-    free(prefix_with_value);
+    amxd_trans_set_value(bool, &trans, "ManagedAddressConfiguration", false);
+    amxd_trans_set_value(bool, &trans, "OtherConfiguration", false);
+    amxd_trans_set_value(bool, &trans, "HomeAgent", false);
+    amxd_trans_set_value(uint32_t, &trans, "ReachableTime", 0);
+    amxd_trans_set_value(uint32_t, &trans, "RetransTimer", 0);
 
     amxd_trans_set_value(amxc_ts_t, &trans, "RouteLifetime", &ts);
     amxd_trans_set_value(cstring_t, &trans, "SourceRouter", "");
@@ -467,12 +441,9 @@ exit:
 
 static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj) {
     SAH_TRACEZ_IN(ME);
-    cstring_t prefix_with_value = NULL;
     amxd_object_t* options_obj = NULL;
 
-    prefix_with_value = routing_manager_get_prefix_with_value("Option");
-    options_obj = amxd_object_get(obj, prefix_with_value);
-    free(prefix_with_value);
+    options_obj = amxd_object_get(obj, "Option");
     when_null_trace(options_obj, exit, NOTICE, "failed to find the option object");
 
     amxd_trans_select_object(trans, options_obj);

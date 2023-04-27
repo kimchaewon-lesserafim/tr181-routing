@@ -93,7 +93,6 @@ typedef struct {
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
-    amxc_string_t prefix;
     amxm_shared_object_t* so;
 } routing_manager_app_t;
 

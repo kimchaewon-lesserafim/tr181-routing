@@ -132,40 +132,14 @@ amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void) {
     return amxb_be_who_has("NetDev.");
 }
 
-const cstring_t routing_manager_get_prefix(void) {
-    SAH_TRACEZ_IN(ME);
-    const cstring_t rv = amxc_string_get(&app.prefix, 0);
-    SAH_TRACEZ_OUT(ME);
-    return rv;
-}
-
-cstring_t routing_manager_get_prefix_with_value(const cstring_t value) {
-    SAH_TRACEZ_IN(ME);
-    cstring_t ret = NULL;
-    amxc_string_t prefix_with_value;
-
-    amxc_string_init(&prefix_with_value, 0);
-
-    when_str_empty(value, exit);
-
-    amxc_string_setf(&prefix_with_value, "%s%s", routing_manager_get_prefix(), value);
-    ret = amxc_string_take_buffer(&prefix_with_value);
-exit:
-    amxc_string_clean(&prefix_with_value);
-    SAH_TRACEZ_OUT(ME);
-    return ret;
-}
-
 int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     SAH_TRACEZ_IN(ME);
     int retval = -1;
-    const cstring_t prefix = NULL;
 
     switch(reason) {
     case AMXO_START:
         app.dm = dm;
         app.parser = parser;
-        amxc_string_init(&app.prefix, 0);
 
         when_false_trace(netmodel_initialize(), exit, ERROR, "Failed to init netmodel");
 
@@ -175,9 +149,6 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
             routing_manager_cleanup();
         }
         routing_route_information_init();
-        prefix = GET_CHAR(&parser->config, "prefix_");
-        when_null(prefix, exit);
-        amxc_string_setf(&app.prefix, "%s", prefix);
         routing_ipvforwarding_init();
         open_blackhole_prefix_query();
         break;
@@ -190,7 +161,6 @@ int _routing_manager_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 
         app.parser = NULL;
         app.dm = NULL;
-        amxc_string_clean(&app.prefix);
 
         routing_dm_mngr_cleanup();
         app.so = NULL;
