@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.12.1 - 2023-04-27(09:33:52 +0000)
+
+### Changes
+
+- Switch custom vendor RouteInformation parameters to the new standard parameters
+
 ## Release v1.12.0 - 2023-04-21(17:33:50 +0000)
 
 ### New
