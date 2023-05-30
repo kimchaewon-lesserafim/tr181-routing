@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.13.0 - 2023-05-30(10:23:31 +0000)
+
+### New
+
+- [CDROUTER][IPv6] The Box is still advertising itself as router at reception on WAN of RA with router lifetime 0
+
 ## Release v1.12.1 - 2023-04-27(09:33:52 +0000)
 
 ### Changes

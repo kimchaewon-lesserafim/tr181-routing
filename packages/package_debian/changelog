@@ -1,3 +1,9 @@
+routing-manager (1.13.0) unstable; urgency=medium
+
+  * [CDROUTER][IPv6] The Box is still advertising itself as router at reception on WAN of RA with router lifetime 0
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 30 May 2023 10:23:31 +0000
+
 routing-manager (1.12.1) unstable; urgency=medium
 
   * Switch custom vendor RouteInformation parameters to the new standard parameters
