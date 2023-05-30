@@ -708,50 +708,57 @@
                 }
 
                 /**
-                 * true if the ManagedAddressConfiguration Flag is set in the RouterAdvertisment packet
+                 * true if the ManagedAddressConfiguration Flag is set in the RouterAdvertisement packet
                  * @version 1.0
                  */
                 %read-only bool 'ManagedAddressConfiguration';
 
                 /**
-                 * true if the OtherConfiguration Flag is set in the RouterAdvertisment packet
+                 * true if the OtherConfiguration Flag is set in the RouterAdvertisement packet
                  * @version 1.0
                  */
                  %read-only bool 'OtherConfiguration';
 
                 /**
-                 * true if the HomeAgent Flag is set in the RouterAdvertisment packet
+                 * true if the HomeAgent Flag is set in the RouterAdvertisement packet
                  * @version 1.0
                  */
                 %read-only bool 'HomeAgent';
 
                 /**
-                 * ReachableTime value given in the last RouterAdvertisment packet.
+                 * ReachableTime value given in the last RouterAdvertisement packet.
                  * @version 1.0
                  */
                 %read-only uint32 'ReachableTime';
 
                 /**
-                 * RetransTimer value given in the last RouterAdvertisment packet.
+                 * RouterLifetime value given in the last RouterAdvertisement packet. 
+                 * This is a relative lifetime, expressed in seconds.
+                 * @version 1.0
+                 */
+                %protected %read-only uint32 'RouterLifetime';
+
+                /**
+                 * RetransTimer value given in the last RouterAdvertisement packet.
                  * @version 1.0
                  */
                 %read-only uint32 'RetransTimer';
 
                 /**
-                 * options given in the last RouterAdvertisment packet.
+                 * options given in the last RouterAdvertisement packet.
                  * @version 1.0
                  */
                 object 'Option'[] {
                     counted with 'OptionNumberOfEntries';
 
                     /**
-                     * options given in the last RouterAdvertisment packet.
+                     * options given in the last RouterAdvertisement packet.
                      * @version 1.0
                      */
                     %read-only uint8 Tag;
 
                     /**
-                     * options given in the last RouterAdvertisment packet.
+                     * options given in the last RouterAdvertisement packet.
                      * @version 1.0
                      */
                     %read-only string Value {

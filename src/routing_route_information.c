@@ -186,6 +186,7 @@ static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* tr
     amxd_trans_set_value(bool, trans, "HomeAgent", hdr->nd_ra_flags_reserved & ND_RA_FLAG_HOME_AGENT);
     amxd_trans_set_value(uint32_t, trans, "ReachableTime", ntohl(hdr->nd_ra_reachable));
     amxd_trans_set_value(uint32_t, trans, "RetransTimer", ntohl(hdr->nd_ra_retransmit));
+    amxd_trans_set_value(uint32_t, trans, "RouterLifetime", ntohs(hdr->nd_ra_router_lifetime));
     SAH_TRACEZ_OUT(ME);
 }
 
@@ -421,6 +422,7 @@ static amxd_status_t clear_intf_parameters(amxd_object_t* obj) {
     amxd_trans_set_value(bool, &trans, "HomeAgent", false);
     amxd_trans_set_value(uint32_t, &trans, "ReachableTime", 0);
     amxd_trans_set_value(uint32_t, &trans, "RetransTimer", 0);
+    amxd_trans_set_value(uint32_t, &trans, "RouterLifetime", 0);
 
     amxd_trans_set_value(amxc_ts_t, &trans, "RouteLifetime", &ts);
     amxd_trans_set_value(cstring_t, &trans, "SourceRouter", "");
