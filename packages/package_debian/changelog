@@ -1,3 +1,9 @@
+routing-manager (1.14.0) unstable; urgency=medium
+
+  * add ACLs permissions for cwmp user
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 07 Jun 2023 08:22:14 +0000
+
 routing-manager (1.13.0) unstable; urgency=medium
 
   * [CDROUTER][IPv6] The Box is still advertising itself as router at reception on WAN of RA with router lifetime 0
