@@ -110,7 +110,10 @@
                  *
                  * @version 1.0
                  */
-                %persistent bool Enable = false;
+                %persistent bool Enable { 
+                    default "false";
+                    userflags %usersetting;
+                }
 
                 /**
                  * Indicates the status of the forwarding entry. Enumeration of:
@@ -168,6 +171,7 @@
                 %persistent string DestIPAddress {
                     on action validate call check_maximum_length 15;
                     on action validate call is_valid_ipv4;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -185,6 +189,7 @@
                 %persistent string DestSubnetMask {
                     on action validate call check_maximum_length 15;
                     on action validate call is_valid_ipv4;
+                    userflags %usersetting;
                 }
 
                 /*
@@ -215,6 +220,7 @@
                 %persistent string GatewayIPAddress {
                     on action validate call check_maximum_length 15;
                     on action validate call is_valid_ipv4;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -234,6 +240,7 @@
                 %persistent string Interface {
                     on action validate call check_maximum_length 256;
                     default "";
+                    userflags %usersetting;
                 }
 
                 /**
@@ -261,6 +268,7 @@
                 %persistent int32 ForwardingMetric {
                     on action validate call check_minimum -1;
                     default -1;
+                    userflags %usersetting;
                 }
             }
 
@@ -304,7 +312,10 @@
                  *
                  * @version 1.0
                  */
-                %persistent bool Enable = false;
+                %persistent bool Enable { 
+                    default "false";
+                    userflags %usersetting;
+                }
 
                 /**
                  * Indicates the status of the forwarding entry. Enumeration of:
@@ -356,6 +367,7 @@
                 %persistent string DestIPPrefix {
                     on action validate call check_maximum_length 49;
                     on action validate call is_valid_ipv6_prefix;
+                    userflags %usersetting;
                 }
 
                 /*
@@ -387,6 +399,7 @@
                 %persistent string NextHop {
                     on action validate call check_maximum_length 45;
                     on action validate call is_valid_ipv6;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -406,6 +419,7 @@
                 %persistent string Interface {
                     on action validate call check_maximum_length 256;
                     default "";
+                    userflags %usersetting;
                 }
 
                 /**
@@ -433,6 +447,7 @@
                 %persistent int32 ForwardingMetric {
                     on action validate call check_minimum -1;
                     default -1;
+                    userflags %usersetting;
                 }
 
                 /**
