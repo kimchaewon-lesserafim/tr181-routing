@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.15.0 - 2023-06-16(08:25:40 +0000)
+
+### New
+
+- [tr181-pcm] Set the usersetting parameters for each plugin
+
 ## Release v1.14.0 - 2023-06-07(08:22:14 +0000)
 
 ### New

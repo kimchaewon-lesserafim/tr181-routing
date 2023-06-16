@@ -1,3 +1,9 @@
+routing-manager (1.15.0) unstable; urgency=medium
+
+  * [tr181-pcm] Set the usersetting parameters for each plugin
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 16 Jun 2023 08:25:41 +0000
+
 routing-manager (1.14.0) unstable; urgency=medium
 
   * add ACLs permissions for cwmp user
