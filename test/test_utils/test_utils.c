@@ -139,10 +139,7 @@ const char* test_get_prefix(void) {
 }
 
 void test_handle_events(void) {
-    printf("Handling events ");
     while(amxp_signal_read() == 0) {
-        printf(".");
     }
-    printf("\n");
 }
 

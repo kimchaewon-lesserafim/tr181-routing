@@ -103,7 +103,6 @@
 /**********************************************************
 * Function Prototypes
 **********************************************************/
-static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2);
 static int is_ipv4_forwarding(amxd_object_t* obj);
 static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding_info_t* info, router_action_t action);
 static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin);
@@ -491,46 +490,6 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2) {
-    SAH_TRACEZ_IN(ME);
-    int ret = 1;
-    int result_cmp = -1;
-    amxc_var_t hvar1;
-    amxc_var_t hvar2;
-    const amxc_htable_t* ht_params1 = NULL;
-    const amxc_htable_t* ht_params2 = NULL;
-    const amxc_var_t* var2_value = NULL;
-
-    amxc_var_init(&hvar1);
-    amxc_var_init(&hvar2);
-
-    when_true_status(var1 == var2, exit, ret = 0);
-    when_null(var1, exit);
-    when_null(var2, exit);
-
-    ht_params1 = amxc_var_constcast(amxc_htable_t, var1);
-    ht_params2 = amxc_var_constcast(amxc_htable_t, var2);
-    when_false(amxc_htable_size(ht_params1) == amxc_htable_size(ht_params2), exit);
-    amxc_htable_for_each(hit, ht_params1) {
-        const cstring_t key = amxc_htable_it_get_key(hit);
-        var2_value = GET_ARG(var2, key);
-        when_null(var2_value, exit);
-
-        if(amxc_var_compare(GET_ARG(var1, key), var2_value, &result_cmp) != 0) {
-            ret = -1;
-            SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
-            goto exit;
-        }
-        when_false(result_cmp == 0, exit);
-    }
-    ret = 0;
-exit:
-    amxc_var_clean(&hvar2);
-    amxc_var_clean(&hvar1);
-    SAH_TRACEZ_OUT(ME);
-    return ret;
-}
-
 /**
  * Check if the object is an IPv4 forwarding instance.
  * Returns:
@@ -597,6 +556,7 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t data;
     int ret = 0;
+    int result = 0;
     bool nothing_changed = false;
 
     amxc_var_init(&data);
@@ -605,7 +565,10 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
     when_null_trace(info->obj, exit, ERROR, "route_forwarding_info does not have an obj param");
 
     get_variant_for_routing_table(info, &data);
-    nothing_changed = (action == action_add) && (compare_variant(&data, info->last_set_route) == 0);
+
+    when_failed_trace(amxc_var_compare(&data, info->last_set_route, &result), exit, ERROR,
+                      "Failed to compare variant");
+    nothing_changed = (action == action_add) && (result == 0);
     nothing_changed |= (action == action_remove) && info->last_set_route == NULL;
     when_true_status(nothing_changed, exit, status = amxd_status_ok);
 
@@ -912,6 +875,7 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
     route_forwarding_info_t* info = NULL;
     amxc_var_t* params = NULL;
     amxd_status_t status = amxd_status_unknown_error;
+    bool valid_event = false;
 
     when_null_trace(instance, exit, ERROR, "Failed to find the changed instance");
 
@@ -919,7 +883,15 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
     when_null_trace(info, exit, ERROR, "no route_forwarding_info_t found in the object");
 
     params = GET_ARG(data, "parameters");
-    when_false(routing_ipvforwarding_remove_unused_param_in_var(params), exit);
+    amxc_var_for_each(param, params) {
+        const char* key = amxc_var_key(param);
+        if((key != NULL) && (strcmp(key, "Status") != 0) && (strcmp(key, "StaticRoute") != 0)) {
+            valid_event = true;
+            break;
+        }
+    }
+    // Ignore event if only Status and/or StaticRoute changed
+    when_false(valid_event, exit);
 
     if(info->added_by_netdev) {
         routing_ipvforwarding_set_status(instance, action_error);
