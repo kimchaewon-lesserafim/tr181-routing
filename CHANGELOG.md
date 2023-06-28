@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.15.1 - 2023-06-28(14:37:33 +0000)
+
+### Fixes
+
+- No change event for IP forwarding status parameter
+
 ## Release v1.15.0 - 2023-06-16(08:25:40 +0000)
 
 ### New
