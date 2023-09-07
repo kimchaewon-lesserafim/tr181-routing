@@ -44,6 +44,11 @@
         Tags = "iprouter",
         InterfaceReference = "Interface"
     };
+
+    pcm_svc_config = {
+       	"Objects" = "Routing",
+        "BackupFiles" = "routing-manager"
+    };
 }
 
 import "${name}.so" as "${name}";
@@ -63,3 +68,4 @@ requires "NetDev.";
     entry-point mod_nm.mod_netmodel_main;
     entry-point routing-manager.routing_manager_main;
 }
+#include "mod_pcm_svc.odl";

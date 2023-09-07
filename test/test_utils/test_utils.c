@@ -122,6 +122,7 @@ int test_routing_manager_teardown(UNUSED void** state) {
     test_clean_dummy_dm();
     amxo_parser_clean(&parser);
     amxd_dm_clean(&dm);
+    test_handle_events();
     return 0;
 }
 
