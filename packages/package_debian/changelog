@@ -1,3 +1,9 @@
+routing-manager (1.15.2) unstable; urgency=medium
+
+  * [tr181-pcm] All the plugins that are register to PCM should set the pcm_svc_config
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 19 Sep 2023 15:11:01 +0000
+
 routing-manager (1.15.1) unstable; urgency=medium
 
   * No change event for IP forwarding status parameter

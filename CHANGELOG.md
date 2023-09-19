@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.15.2 - 2023-09-19(15:11:01 +0000)
+
+### Fixes
+
+- [tr181-pcm] All the plugins that are register to PCM should set the pcm_svc_config
+
 ## Release v1.15.1 - 2023-06-28(14:37:33 +0000)
 
 ### Fixes
