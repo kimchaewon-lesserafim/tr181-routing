@@ -136,4 +136,3 @@ void set_data_to_send(uint8_t subnet, cstring_t seconds, cstring_t prefix) {
     strcpy(seconds_to_send, seconds);
     strcpy(prefix_to_send, prefix);
 }
-

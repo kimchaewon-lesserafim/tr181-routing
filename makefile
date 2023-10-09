@@ -21,17 +21,20 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C odl all
 	$(MAKE) -C mod-routing-lin/src all
 	$(MAKE) -C mod-routing-uci/src all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C odl clean
 	$(MAKE) -C mod-routing-lin/src clean
 	$(MAKE) -C mod-routing-uci/src clean
 	$(MAKE) -C doc clean
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
 endif
@@ -60,6 +63,7 @@ endif
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
 endif
@@ -96,6 +100,7 @@ doc:
 	$(MAKE) -C doc doc
 
 	$(eval ODLFILES += odl/routing-manager-definition.odl)
+	$(eval ODLFILES += odl/routing-manager_caps.odl)
 ifeq ($(CONFIG_GATEWAY),y)
 	$(eval ODLFILES += odl/routing-manager-defaults-gw.odl)
 endif

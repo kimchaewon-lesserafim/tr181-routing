@@ -42,3 +42,7 @@ INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/routing-manager
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
+
+# default config options
+CONFIG_SAH_AMX_TR181_ROUTING_RUN_AS_USER ?= tr181_app
+CONFIG_SAH_AMX_TR181_ROUTING_RUN_AS_GROUP ?= tr181_app

@@ -56,6 +56,7 @@ import "mod-dmext.so";
 import "mod-netmodel.so" as "mod_nm";
 
 #include "mod_sahtrace.odl";
+#include "routing-manager_caps.odl";
 
 include "${definition_file}";
 #include "mod-routing-dhcp.odl";
