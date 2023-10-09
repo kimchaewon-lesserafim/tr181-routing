@@ -1,3 +1,9 @@
+routing-manager (1.16.0) unstable; urgency=medium
+
+  * [amxrt][no-root-user][capability drop] tr181-routing plugin must be adapted to run as non-root and lmited capabilities
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Oct 2023 07:50:05 +0000
+
 routing-manager (1.15.2) unstable; urgency=medium
 
   * [tr181-pcm] All the plugins that are register to PCM should set the pcm_svc_config

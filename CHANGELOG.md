@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.16.0 - 2023-10-09(07:50:04 +0000)
+
+### New
+
+- [amxrt][no-root-user][capability drop] tr181-routing plugin must be adapted to run as non-root and lmited capabilities
+
 ## Release v1.15.2 - 2023-09-19(15:11:01 +0000)
 
 ### Fixes
