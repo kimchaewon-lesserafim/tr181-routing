@@ -1,3 +1,5 @@
+#include "mod_sahtrace.odl";
+
 %config {
     dm-eventing-enabled = true;
     name = "routing-manager";
@@ -15,11 +17,11 @@
     // SAHTRACE
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
-    trace-zones = { "routing" = 200,
-                    "mod-routing" = 200,
-                    "mod-routing-dhcp" = 200};
+    trace-zones = { "routing" = "${default_trace_zone_level}",
+                    "mod-routing" = "${default_trace_zone_level}",
+                    "mod-routing-dhcp" = "${default_trace_zone_level}"};
 
     definition_file = "${name}-definition.odl";
     defaults_file = "${name}-defaults.odl";
@@ -55,7 +57,6 @@ import "${name}.so" as "${name}";
 import "mod-dmext.so";
 import "mod-netmodel.so" as "mod_nm";
 
-#include "mod_sahtrace.odl";
 #include "routing-manager_caps.odl";
 
 include "${definition_file}";
