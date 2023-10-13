@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.16.1 - 2023-10-13(13:46:09 +0000)
+
+### Changes
+
+-  All applications using sahtrace logs should use default log levels
+
 ## Release v1.16.0 - 2023-10-09(07:50:04 +0000)
 
 ### New
