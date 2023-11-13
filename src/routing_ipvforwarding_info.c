@@ -101,6 +101,7 @@ amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
     route_forwarding_info->nm_query = NULL;
     route_forwarding_info->nm_query2 = NULL;
     route_forwarding_info->nm_query_is_up = NULL;
+    route_forwarding_info->nm_query_ipv4_addr = NULL;
     route_forwarding_info->added_by_netdev = false;
     route_forwarding_info->removed_by_netdev = false;
     route_forwarding_info->is_up = true;
@@ -142,6 +143,10 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
         netmodel_closeQuery(info->nm_query_is_up);
         info->nm_query_is_up = NULL;
     }
+    if(info->nm_query_ipv4_addr != NULL) {
+        netmodel_closeQuery(info->nm_query_ipv4_addr);
+        info->nm_query_ipv4_addr = NULL;
+    }
 
     amxc_var_delete(&info->last_set_route);
     info->last_set_route = NULL;
@@ -151,6 +156,9 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
 
     free(info->intf_path);
     info->intf_path = NULL;
+
+    free(info->ipv4_route_address);
+    info->ipv4_route_address = NULL;
 exit:
     SAH_TRACEZ_OUT(ME);
     return;

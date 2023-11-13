@@ -78,6 +78,7 @@ typedef struct route_forwarding_info {
     netmodel_query_t* nm_query;
     netmodel_query_t* nm_query2;
     netmodel_query_t* nm_query_is_up;//Currently only used for ppp
+    netmodel_query_t* nm_query_ipv4_addr;
     amxd_object_t* obj;
     cstring_t intf_path;
     cstring_t intf_name;
@@ -85,6 +86,7 @@ typedef struct route_forwarding_info {
     bool added_by_netdev;
     bool removed_by_netdev;
     bool is_up;//Currently only used for ppp
+    cstring_t ipv4_route_address;
 } route_forwarding_info_t;
 
 /**********************************************************

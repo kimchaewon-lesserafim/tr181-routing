@@ -112,6 +112,9 @@ static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info)
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj);
 static void update_is_static_route_param(amxd_object_t* instance);
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled);
+static void routing_ipvforwarding_dhcp_defr_ip_changed_cb(const char* const sig_name,
+                                                          const amxc_var_t* const data,
+                                                          void* const priv);
 static void routing_ipvforwarding_dhcp_ip_changed_cb(const char* const sig_name,
                                                      const amxc_var_t* const data,
                                                      void* const priv);
@@ -308,7 +311,8 @@ static bool handle_dhcpv4_origin(route_forwarding_info_t* route_forwarding_info)
     SAH_TRACEZ_IN(ME);
     bool success = false;
     route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path, "routing-manager", "IPRouters", "ipv4-up", netmodel_traverse_down, routing_ipvforwarding_dhcp_ip_changed_cb, (void*) route_forwarding_info);
-    success = (route_forwarding_info->nm_query != NULL);
+    route_forwarding_info->nm_query_ipv4_addr = netmodel_openQuery_getAddrs(route_forwarding_info->intf_path, "routing-manager", "ipv4", netmodel_traverse_down, routing_ipvforwarding_dhcp_defr_ip_changed_cb, (void*) route_forwarding_info);
+    success = (route_forwarding_info->nm_query != NULL) && (route_forwarding_info->nm_query_ipv4_addr != NULL);
     SAH_TRACEZ_OUT(ME);
     return success;
 }
@@ -389,26 +393,53 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const sig_name,
-                                                     const amxc_var_t* const data,
-                                                     void* const priv) {
+static amxd_status_t set_ipvforwarding_routing_table(route_forwarding_info_t* info, const char* address) {
+    amxd_status_t status = amxd_status_unknown_error;
+    status = routing_ipvforwarding_set_gw_value(info->obj, address);
+    when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
+    status = routing_ipvforwarding_update_routing_table(info, action_add);
+    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+exit:
+    return status;
+}
+
+static void routing_ipvforwarding_dhcp_defr_ip_changed_cb(UNUSED const char* const sig_name,
+                                                          UNUSED const amxc_var_t* const data,
+                                                          void* const priv) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
-    cstring_t default_route_gateway = NULL;
     amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
     when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
 
-    default_route_gateway = get_first_string_in_var(data);
-    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, default_route_gateway);
-    when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
-    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
-    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+    when_str_empty(route_forwarding_info->ipv4_route_address, exit);
+
+    status = set_ipvforwarding_routing_table(route_forwarding_info, route_forwarding_info->ipv4_route_address);
+
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
-    free(default_route_gateway);
+    SAH_TRACEZ_OUT(ME);
+}
+
+static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const sig_name,
+                                                     const amxc_var_t* const data,
+                                                     void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(data, exit, ERROR, "Invalid data parameter");
+    when_null_trace(route_forwarding_info->obj, exit, ERROR, "Not able to find the default route info object");
+
+    free(route_forwarding_info->ipv4_route_address);
+    route_forwarding_info->ipv4_route_address = get_first_string_in_var(data);
+
+    status = set_ipvforwarding_routing_table(route_forwarding_info, route_forwarding_info->ipv4_route_address);
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     SAH_TRACEZ_OUT(ME);
 }
 

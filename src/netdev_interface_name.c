@@ -192,6 +192,10 @@ static void netmodel_interface_path_changed_cb(UNUSED const char* const sig_name
         netmodel_closeQuery(route_forwarding_info->nm_query);
         route_forwarding_info->nm_query = NULL;
     }
+    if(route_forwarding_info->nm_query_ipv4_addr != NULL) {
+        netmodel_closeQuery(route_forwarding_info->nm_query_ipv4_addr);
+        route_forwarding_info->nm_query_ipv4_addr = NULL;
+    }
 
     current_interface_name = amxd_object_get_value(cstring_t, route_forwarding_info->obj, "Interface", NULL);
     amxd_object_set_value(cstring_t, route_forwarding_info->obj, "Interface", new_interface_name);
