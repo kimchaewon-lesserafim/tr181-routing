@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.16.2 - 2023-11-13(15:41:36 +0000)
+
+### Fixes
+
+- [Nokia-ap] There is no default route for nokia ap
+
 ## Release v1.16.1 - 2023-10-13(13:46:09 +0000)
 
 ### Changes
