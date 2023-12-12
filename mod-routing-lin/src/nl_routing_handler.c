@@ -180,7 +180,7 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
 
     struct rtmsg* rt = (struct rtmsg*) NLMSG_DATA(msg->nlmsg);
     rt->rtm_family = AF_INET;
-    rt->rtm_table = RT_TABLE_DEFAULT;
+    rt->rtm_table = RT_TABLE_MAIN;
     rt->rtm_protocol = RTPROT_BOOT;
     rt->rtm_scope = RT_SCOPE_UNIVERSE;
     rt->rtm_type = RTN_UNICAST;
@@ -188,6 +188,13 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
     when_str_empty_trace(interface_name, exit, ERROR, "No interface name provided");
     index = if_nametoindex(interface_name);
     rtnlmsg_addAttr(msg, RTA_OIF, sizeof(unsigned int), &index);
+
+    if((action_type != RTM_DELROUTE) && ((GET_INT32(data, "ForwardingMetric")) > 0)) {
+        /* ForwardingMetric is an int32 which is either -1 (metric not to be used) or a positive integer.
+           If it's larger than 0, it can safely be cast to a uint32 which is the data type in Netlink.*/
+        uint32_t route_metric = GET_UINT32(data, "ForwardingMetric");
+        rtnlmsg_addAttr(msg, RTA_PRIORITY, sizeof(route_metric), &route_metric);
+    }
 
     rv = rtnl_send(fd, msg);
 

@@ -145,6 +145,7 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
     const cstring_t dest_ip_addr = NULL;
     const cstring_t subnet_mask = NULL;
     const cstring_t interface_name = NULL;
+    int32_t route_metric = GET_INT32(data, "ForwardingMetric");
 
     memset(&route, 0, sizeof(route));
 
@@ -166,7 +167,13 @@ static int ipv4_route_action(const amxc_var_t* data, int fd, int action) {
     if(strcmp(gateway, "0.0.0.0") != 0) {
         route.rt_flags |= RTF_GATEWAY;
     }
-    route.rt_metric = 0;
+    if(route_metric > 0) {
+        if(route_metric < INT32_MAX) {
+            //route.rt_metric should be 1 higher than desired value. See route.h
+            route_metric++;
+        }
+        route.rt_metric = route_metric;
+    }
     ioctl_rc = ioctl(fd, action, &route);
     if(-1 == ioctl_rc) {
         SAH_TRACEZ_ERROR(ME, "Failed to perform an ipv4 action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
@@ -187,6 +194,7 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
     const cstring_t interface_name = NULL;
     const cstring_t next_hop = NULL;
     const cstring_t type = NULL;
+    int32_t route_metric = GET_INT32(data, "ForwardingMetric");
 
     amxc_string_init(&ipv6_with_length, 0);
     amxc_string_set(&ipv6_with_length, GETP_CHAR(data, "DestIPPrefix"));
@@ -240,6 +248,9 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
         SAH_TRACEZ_ERROR(ME, "Failed to find a valid type %s", type);
     }
 
+    if(route_metric > 0) {
+        route.rtmsg_metric = route_metric;
+    }
     ioctl_rc = ioctl(fd, action, &route);
     if(-1 == ioctl_rc) {
         SAH_TRACEZ_ERROR(ME, "Failed to perform an ipv6 action %d on route, Error: '%s' (%d)", action, strerror(errno), errno);
