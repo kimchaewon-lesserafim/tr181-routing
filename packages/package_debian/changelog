@@ -1,3 +1,9 @@
+routing-manager (1.17.0) unstable; urgency=medium
+
+  * [Routing] It must be possible to define routes with a configured metric.
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 12 Dec 2023 11:44:45 +0000
+
 routing-manager (1.16.2) unstable; urgency=medium
 
   * [Nokia-ap] There is no default route for nokia ap

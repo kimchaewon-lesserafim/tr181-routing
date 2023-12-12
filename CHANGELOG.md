@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.17.0 - 2023-12-12(11:44:45 +0000)
+
+### New
+
+- [Routing] It must be possible to define routes with a configured metric.
+
 ## Release v1.16.2 - 2023-11-13(15:41:36 +0000)
 
 ### Fixes
