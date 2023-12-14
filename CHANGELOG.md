@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.0 - 2023-12-14(16:42:13 +0000)
+
+### New
+
+- [Routing] Make all IPv4Forwarding instances persistent by default.
+
 ## Release v1.17.0 - 2023-12-12(11:44:45 +0000)
 
 ### New

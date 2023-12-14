@@ -1,3 +1,9 @@
+routing-manager (1.18.0) unstable; urgency=medium
+
+  * [Routing] Make all IPv4Forwarding instances persistent by default.
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 14 Dec 2023 16:42:13 +0000
+
 routing-manager (1.17.0) unstable; urgency=medium
 
   * [Routing] It must be possible to define routes with a configured metric.
