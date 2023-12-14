@@ -111,6 +111,8 @@ static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info);
 static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info);
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj);
 static void update_is_static_route_param(amxd_object_t* instance);
+static void ipvforwarding_set_usersetting_flag(amxd_object_t* instance);
+static void ipvforwarding_clear_usersetting_flag(amxd_object_t* instance);
 static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj, bool parent_enabled);
 static void routing_ipvforwarding_dhcp_defr_ip_changed_cb(const char* const sig_name,
                                                           const amxc_var_t* const data,
@@ -807,11 +809,9 @@ static void update_is_static_route_param(amxd_object_t* instance) {
     bool static_route_value = false;
     cstring_t new_origin_value = NULL;
     bool is_static = false;
-    amxd_param_t* param = NULL;
 
     when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
-    param = amxd_object_get_param_def(instance, "StaticRoute");
-    when_null(param, exit);
+    when_null(amxd_object_get_param_def(instance, "StaticRoute"), exit);
 
     static_route_value = amxd_object_get_value(bool, instance, "StaticRoute", NULL);
     new_origin_value = amxd_object_get_value(cstring_t, instance, "Origin", NULL);
@@ -849,6 +849,30 @@ static bool routing_ipvforwarding_remove_unused_param_in_var(amxc_var_t* paramet
 exit:
     SAH_TRACEZ_OUT(ME);
     return changed;
+}
+
+static void ipvforwarding_set_usersetting_flag(amxd_object_t* instance) {
+    when_null(instance, exit);
+    amxd_object_for_each(parameter, it, instance) {
+        amxd_param_t* param = amxc_container_of(it, amxd_param_t, it);
+        if(amxd_param_is_attr_set(param, amxd_pattr_persistent)) {
+            amxd_param_set_flag(param, "usersetting");
+        }
+    }
+exit:
+    return;
+}
+
+static void ipvforwarding_clear_usersetting_flag(amxd_object_t* instance) {
+    when_null(instance, exit);
+    amxd_object_for_each(parameter, it, instance) {
+        amxd_param_t* param = amxc_container_of(it, amxd_param_t, it);
+        if(amxd_param_has_flag(param, "usersetting")) {
+            amxd_param_unset_flag(param, "usersetting");
+        }
+    }
+exit:
+    return;
 }
 
 void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_name,
@@ -891,6 +915,9 @@ void _routing_ipvforwarding_added(UNUSED const char* const sig_name,
             routing_ipvforwarding_reset_gw_value(instance);
         }
     }
+    if((GETP_CHAR(data, "parameters.Origin") != NULL) && (strcmp(GETP_CHAR(data, "parameters.Origin"), "Static") != 0)) {
+        ipvforwarding_clear_usersetting_flag(instance);
+    }
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
@@ -928,6 +955,10 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
         routing_ipvforwarding_set_status(instance, action_error);
         SAH_TRACEZ_ERROR(ME, "Cannot change IPvXForwarding instances added by netdev");
         goto exit;
+    }
+
+    if(GETP_ARG(params, "Origin.to") != NULL) {
+        strcmp(GETP_CHAR(params, "Origin.to"), "Static") == 0 ? ipvforwarding_set_usersetting_flag(instance) : ipvforwarding_clear_usersetting_flag(instance);
     }
 
     parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(instance)), "Enable", NULL);

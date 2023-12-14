@@ -206,6 +206,7 @@
                 %persistent int32 ForwardingPolicy {
                     on action validate call check_minimum -1;
                     default -1;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -258,6 +259,7 @@
                 %persistent string Origin {
                     on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static","Automatic"];
                     default "Static";
+                    userflags %usersetting;
                 }
 
                 /**

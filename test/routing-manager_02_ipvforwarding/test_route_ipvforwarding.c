@@ -181,6 +181,16 @@ static void add_ipv6_route(cstring_t alias, cstring_t intf_name, cstring_t origi
     amxd_trans_clean(&trans);
 }
 
+static void check_upgrade_persistent_params(amxd_object_t* instance, bool is_static) {
+    assert_non_null(instance);
+    amxd_object_for_each(parameter, it, instance) {
+        amxd_param_t* param = amxc_container_of(it, amxd_param_t, it);
+        if(amxd_param_is_attr_set(param, amxd_pattr_persistent)) {
+            assert_int_equal(amxd_param_has_flag(param, "usersetting"), is_static);
+        }
+    }
+}
+
 void test_ppp_ipvforwarding_route(UNUSED void** state) {
     amxd_dm_t* dm = NULL;
     amxd_object_t* ip_route = NULL;
@@ -216,6 +226,7 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     assert_string_equal(check_gw_ip, "192.168.0.2");
     assert_string_equal(check_status, "Enabled");
     assert_false(check_static_route);
+    check_upgrade_persistent_params(ip_route, false);
     free(check_status);
     free(check_gw_ip);
 
@@ -238,6 +249,7 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     assert_string_equal(check_status, "Error");
     assert_string_equal(check_gw_ip, "");
+    check_upgrade_persistent_params(ip_route, false);
     free(check_status);
     free(check_gw_ip);
 
@@ -307,6 +319,7 @@ void test_ppp_ipvforwarding_is_up_route(UNUSED void** state) {
     assert_string_equal(check_gw_ip, "192.168.0.2");
     assert_string_equal(check_status, "Enabled");
     assert_false(check_static_route);
+    check_upgrade_persistent_params(ip_route, false);
     free(check_status);
     free(check_gw_ip);
 
@@ -364,6 +377,7 @@ void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {
     assert_string_equal(check_status, "Enabled");
     assert_string_equal(check_gw_ip, "192.168.0.1");
     assert_true(check_static_route);
+    check_upgrade_persistent_params(ip_route, true);
     free(check_status);
     free(check_gw_ip);
 
@@ -397,6 +411,7 @@ void test_dhcp_ipvforwarding_route(UNUSED void** state) {
     assert_string_equal(check_status, "Enabled");
     assert_string_equal(check_gw_ip, "192.168.0.2");
     assert_false(check_static_route);
+    check_upgrade_persistent_params(ip_route, false);
     free(check_status);
     free(check_gw_ip);
 
@@ -411,6 +426,7 @@ void test_dhcp_ipvforwarding_route(UNUSED void** state) {
     assert_string_equal(check_status, "Error");
     assert_string_equal(check_gw_ip, "");
     assert_false(check_static_route);
+    check_upgrade_persistent_params(ip_route, false);
     free(check_status);
     free(check_gw_ip);
 
@@ -486,6 +502,7 @@ void test_enable_trigger(UNUSED void** state) {
     assert_string_equal(check_status, "Enabled");
     assert_string_equal(check_gw_ip, "192.168.0.1");
     assert_true(check_static_route);
+    check_upgrade_persistent_params(ip_route, true);
     free(check_status);
     free(check_gw_ip);
 
@@ -546,6 +563,7 @@ void test_add_startup_ipv4_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.255.0");
     assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+    check_upgrade_persistent_params(ip_route, false);
 
     amxc_var_clean(&params);
 
@@ -559,6 +577,7 @@ void test_add_startup_ipv4_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.255.0");
     assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+    check_upgrade_persistent_params(ip_route, false);
 
     amxc_var_clean(&params);
 }
@@ -586,6 +605,7 @@ void test_add_startup_ipv6_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "NextHop"), "");
     assert_string_equal(GET_CHAR(&params, "Interface"), "eth0");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+    check_upgrade_persistent_params(ip_route, false);
 
     amxc_var_clean(&params);
 
@@ -628,6 +648,7 @@ void test_add_remove_ipv4_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "GatewayIPAddress"), "192.168.1.1");
     assert_string_equal(GET_CHAR(&params, "DestSubnetMask"), "255.255.0.0");
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
+    check_upgrade_persistent_params(ip_route, false);
 
     //Replace later when converting names is back enabled
     //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
