@@ -790,7 +790,7 @@ static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj
             if(parent_enabled == true) {
                 routing_ipvforwarding_enable_query(router_ipvX_forwarding_inst);
             } else {
-                status = routing_ipvforwarding_disable_query(router_ipvX_forwarding_inst);//TODO set status on failure
+                status = routing_ipvforwarding_disable_query(router_ipvX_forwarding_inst);
                 if(status != amxd_status_ok) {
                     SAH_TRACEZ_ERROR(ME, "Failed to disable query for %s", router_ipvX_forwarding_inst->name);
                     routing_ipvforwarding_set_status(router_ipvX_forwarding_inst, action_error);

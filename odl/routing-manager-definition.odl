@@ -24,7 +24,7 @@
          * @version 1.0
          */
         %persistent object Router[] {
-            counted with RouterNumberOfEntries; // TODO 'counted with' doesn't seem to have a decent information entry in the ambiorix help
+            counted with RouterNumberOfEntries;
             /**
              * Enables or disables this Router entry.
              *
@@ -64,7 +64,7 @@
              * @version 1.0
              */
             %unique %key string Alias {
-                on action validate call check_maximum_length 64; // TODO: not sure what to do with the constraints ... add a custom validation function?
+                on action validate call check_maximum_length 64;
             }
 
             /**
@@ -507,7 +507,7 @@
              */
             %read-only string SupportedModes {
                 on action validate call check_enum["Send", "Receive", "Both"];
-                default "Send"; // TODO Default picked arbitrarely in order to compile the odl file
+                default "Send";
             }
 
             /**
@@ -691,7 +691,7 @@
                  */
                 string PreferredRouteFlag {
                     on action validate call check_enum ["High", "Medium", "Low"];
-                    default "High"; // TODO Default picked arbitrarely in order to compile the odl file
+                    default "High";
                 }
 
                 /**
