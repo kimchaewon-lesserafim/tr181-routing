@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.2 - 2024-01-09(10:08:30 +0000)
+
+### Fixes
+
+- The default route is not set after switching ip modes in wan-manager
+
 ## Release v1.18.1 - 2023-12-15(13:11:05 +0000)
 
 ### Fixes

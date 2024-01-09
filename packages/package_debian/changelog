@@ -1,3 +1,9 @@
+routing-manager (1.18.2) unstable; urgency=medium
+
+  * The default route is not set after switching ip modes in wan-manager
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 09 Jan 2024 10:08:31 +0000
+
 routing-manager (1.18.1) unstable; urgency=medium
 
   * Remove ToDos
