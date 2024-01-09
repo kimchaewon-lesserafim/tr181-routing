@@ -396,12 +396,14 @@ exit:
 }
 
 static amxd_status_t set_ipvforwarding_routing_table(route_forwarding_info_t* info, const char* address) {
+    SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
     status = routing_ipvforwarding_set_gw_value(info->obj, address);
     when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
     status = routing_ipvforwarding_update_routing_table(info, action_add);
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
 exit:
+    SAH_TRACEZ_OUT(ME);
     return status;
 }
 
@@ -805,7 +807,6 @@ static void update_childs_enable_param(amxd_object_t* router_ipvX_forwarding_obj
 
 static void update_is_static_route_param(amxd_object_t* instance) {
     SAH_TRACEZ_IN(ME);
-    amxd_trans_t trans;
     bool static_route_value = false;
     cstring_t new_origin_value = NULL;
     bool is_static = false;
@@ -818,6 +819,7 @@ static void update_is_static_route_param(amxd_object_t* instance) {
     when_str_empty_trace(new_origin_value, exit, ERROR, "Invalid new origin value");
     is_static = (strcmp(new_origin_value, "Static") == 0);
     if(is_static != static_route_value) {
+        amxd_trans_t trans;
         amxd_trans_init(&trans);
 
         amxd_trans_select_object(&trans, instance);
@@ -964,8 +966,7 @@ void _routing_ipvforwarding_changed(UNUSED const char* const sig_name,
     parent_enabled = amxd_object_get_value(bool, amxd_object_get_parent(amxd_object_get_parent(instance)), "Enable", NULL);
     is_enabled = amxd_object_get_value(bool, instance, "Enable", NULL);
     if((GET_ARG(params, "Interface") != NULL) || (GET_ARG(params, "Enable") != NULL) || (GET_ARG(params, "Origin") != NULL)) {
-        status = routing_ipvforwarding_disable_query(instance);
-        when_failed_trace(status, exit, ERROR, "Failed to disable query for %s", instance->name);
+        routing_ipvforwarding_disable_query(instance);
         if(is_enabled && parent_enabled) {
             routing_ipvforwarding_enable_query(instance);
         } else {
