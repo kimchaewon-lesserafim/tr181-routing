@@ -89,6 +89,7 @@
 #define IPV6FORWARDING_ORIGIN_RIPNG "RIPng"
 
 #define IPVFORWARDING_ORIGIN_OSPF "OSPF"
+#define IPV4FORWARDING_ORIGIN_3GPP_NAS "3GPP-NAS"
 #define IPVFORWARDING_ORIGIN_STATIC "Static"
 #define IPVFORWARDING_ORIGIN_AUTOMATIC "Automatic"
 
@@ -108,6 +109,7 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
 static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_t* route_forwarding_info, const cstring_t origin);
 static bool handle_dhcpv4_origin(route_forwarding_info_t* route_forwarding_info);
 static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info);
+static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info);
 static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info);
 static void routing_ipvforwarding_enable_query(amxd_object_t* obj);
 static void update_is_static_route_param(amxd_object_t* instance);
@@ -123,15 +125,15 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(const char* const sig_name,
 static void routing_ipvforwarding_intf_changed_cb(const char* const sig_name,
                                                   const amxc_var_t* const data,
                                                   void* const priv);
-static void routing_ipvforwarding_ppp_name_changed_cb(const char* const sig_name,
-                                                      const amxc_var_t* const data,
-                                                      void* const priv);
-static void routing_ipvforwarding_ppp_is_up_changed_cb(const char* const sig_name,
-                                                       const amxc_var_t* const data,
-                                                       void* const priv);
-static void routing_ipvforwarding_ppp_ip_changed_cb(const char* const sig_name,
-                                                    const amxc_var_t* const data,
-                                                    void* const priv);
+static void routing_ipvforwarding_name_changed_cb(const char* const sig_name,
+                                                  const amxc_var_t* const data,
+                                                  void* const priv);
+static void routing_ipvforwarding_is_up_changed_cb(const char* const sig_name,
+                                                   const amxc_var_t* const data,
+                                                   void* const priv);
+static void routing_ipvforwarding_ip_changed_cb(const char* const sig_name,
+                                                const amxc_var_t* const data,
+                                                void* const priv);
 static void routing_ipvforwarding_static_addr_changed_cb(const char* const sig_name,
                                                          const amxc_var_t* const data,
                                                          void* const priv);
@@ -154,7 +156,8 @@ static void routing_ipvforwarding_reset_gw_value(amxd_object_t* obj) {
 
     origin = amxd_object_get_value(cstring_t, obj, "Origin", NULL);
     when_null_trace(origin, exit, ERROR, "Could not find the origin parameter");
-    if((strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) || (strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0)) {
+    if((strcmp(origin, IPV4FORWARDING_ORIGIN_DHCPV4) == 0) || (strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) ||
+       (strcmp(origin, IPV4FORWARDING_ORIGIN_3GPP_NAS) == 0)) {
         status = routing_ipvforwarding_set_gw_value(obj, NULL);
         when_failed_trace(status, exit, ERROR, "Failed to set the gw value to NULL");
     }
@@ -174,6 +177,7 @@ static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, cons
 
     when_null_trace(obj, exit, ERROR, "no object found");
 
+    SAH_TRACEZ_INFO(ME, "Setting GatewayIPAddress to '%s'", (default_route_gateway == NULL ? "" : default_route_gateway));
     amxd_trans_select_object(&trans, obj);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_set_value(cstring_t, &trans, "GatewayIPAddress", (default_route_gateway == NULL ? "" : default_route_gateway));
@@ -281,6 +285,8 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
         success = handle_dhcpv4_origin(route_forwarding_info);
     } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_IPCP) == 0) {
         success = handle_ipcp_origin(route_forwarding_info);
+    } else if(strcmp(origin, IPV4FORWARDING_ORIGIN_3GPP_NAS) == 0) {
+        success = handle_3gppnas_origin(route_forwarding_info);
     } else if(strcmp(origin, IPVFORWARDING_ORIGIN_STATIC) == 0) {
         if(*(route_forwarding_info->intf_path) == 0) {//it is possible to add a route without an intf_path
             amxc_var_t var;
@@ -303,7 +309,7 @@ static amxd_status_t routing_ipvforwarding_handle_origins(route_forwarding_info_
         route_forwarding_info->intf_name = NULL;
     } else {
         status = amxd_status_ok;
-        SAH_TRACEZ_INFO(ME, "Successfully added a dhcp query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
+        SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for the default route intf %s", route_forwarding_info->intf_path);
     }
     SAH_TRACEZ_OUT(ME);
     return status;
@@ -328,23 +334,57 @@ static bool handle_ipcp_origin(route_forwarding_info_t* route_forwarding_info) {
                                                                        "ipv4-up",
                                                                        NULL,
                                                                        netmodel_traverse_this,
-                                                                       routing_ipvforwarding_ppp_is_up_changed_cb,
+                                                                       routing_ipvforwarding_is_up_changed_cb,
                                                                        (void*) route_forwarding_info);
     route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
                                                                            "routing-manager",
                                                                            "NetDevName",
                                                                            "ppp-up",
                                                                            netmodel_traverse_down,
-                                                                           routing_ipvforwarding_ppp_name_changed_cb,
+                                                                           routing_ipvforwarding_name_changed_cb,
                                                                            (void*) route_forwarding_info);
     route_forwarding_info->nm_query2 = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
                                                                             "routing-manager",
                                                                             "RemoteIPAddress",
                                                                             "ppp-up",
                                                                             netmodel_traverse_down,
-                                                                            routing_ipvforwarding_ppp_ip_changed_cb,
+                                                                            routing_ipvforwarding_ip_changed_cb,
                                                                             (void*) route_forwarding_info);
-    success = (route_forwarding_info->nm_query != NULL) && (route_forwarding_info->nm_query2 != NULL);
+    success = (route_forwarding_info->nm_query_is_up != NULL) && (route_forwarding_info->nm_query != NULL) &&
+        (route_forwarding_info->nm_query2 != NULL);
+    SAH_TRACEZ_OUT(ME);
+    return success;
+}
+
+static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info) {
+    SAH_TRACEZ_IN(ME);
+    bool success = false;
+    route_forwarding_info->is_up = false;
+
+    SAH_TRACEZ_INFO(ME, "intf_path:%s intf_name:%s ipv4_route_address:%s", route_forwarding_info->intf_path, route_forwarding_info->intf_name, route_forwarding_info->ipv4_route_address);
+    route_forwarding_info->nm_query_is_up = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
+                                                                       "routing-manager",
+                                                                       "ipv4-up && netdev-up",
+                                                                       NULL,
+                                                                       netmodel_traverse_down,
+                                                                       routing_ipvforwarding_is_up_changed_cb,
+                                                                       (void*) route_forwarding_info);
+    route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
+                                                                           "routing-manager",
+                                                                           "NetDevName",
+                                                                           "cellular-up",
+                                                                           netmodel_traverse_down,
+                                                                           routing_ipvforwarding_name_changed_cb,
+                                                                           (void*) route_forwarding_info);
+    route_forwarding_info->nm_query2 = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
+                                                                            "routing-manager",
+                                                                            "IPAddress",
+                                                                            "cellular-up",
+                                                                            netmodel_traverse_down,
+                                                                            routing_ipvforwarding_ip_changed_cb,
+                                                                            (void*) route_forwarding_info);
+    success = (route_forwarding_info->nm_query_is_up != NULL) && (route_forwarding_info->nm_query != NULL) &&
+        (route_forwarding_info->nm_query2 != NULL);
     SAH_TRACEZ_OUT(ME);
     return success;
 }
@@ -447,9 +487,9 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static void routing_ipvforwarding_ppp_is_up_changed_cb(UNUSED const char* const sig_name,
-                                                       const amxc_var_t* const data,
-                                                       void* const priv) {
+static void routing_ipvforwarding_is_up_changed_cb(UNUSED const char* const sig_name,
+                                                   const amxc_var_t* const data,
+                                                   void* const priv) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
@@ -467,9 +507,9 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static void routing_ipvforwarding_ppp_name_changed_cb(UNUSED const char* const sig_name,
-                                                      const amxc_var_t* const data,
-                                                      void* const priv) {
+static void routing_ipvforwarding_name_changed_cb(UNUSED const char* const sig_name,
+                                                  const amxc_var_t* const data,
+                                                  void* const priv) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;
@@ -487,9 +527,9 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static void routing_ipvforwarding_ppp_ip_changed_cb(UNUSED const char* const sig_name,
-                                                    const amxc_var_t* const data,
-                                                    void* const priv) {
+static void routing_ipvforwarding_ip_changed_cb(UNUSED const char* const sig_name,
+                                                const amxc_var_t* const data,
+                                                void* const priv) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
     amxd_status_t status = amxd_status_unknown_error;

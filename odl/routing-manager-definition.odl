@@ -71,7 +71,7 @@
              * Layer 3 IPv4 forwarding table.
              *
              * In addition to statically configured routes, this table MUST include dynamic routes learned through
-             * layer 3 routing protocols, including RIP (i.e. RIP version 2), OSPF, DHCPv4, and IPCP. The CPE MAY
+             * layer 3 routing protocols, including RIP (i.e. RIP version 2), OSPF, DHCPv4, IPCP and 3GPP-NAS. The CPE MAY
              * reject attempts to delete or modify a dynamic route entry.
              *
              * For each incoming packet, the layer 3 forwarding decision is conceptually made as follows:
@@ -251,13 +251,14 @@
                  *    OSPF
                  *    IPCP
                  *    RIP
+                 *    3GPP-NAS - Address assigned by the core network (fixed or cellular) using 3GPP NAS signalling methods.
                  *    Static (For example, present in the factory default configuration, created by the ACS,
                  *       or created by some other management entity (e.g. via a GUI))
                  *
                  * @version 1.0
                  */
                 %persistent string Origin {
-                    on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "Static","Automatic"];
+                    on action validate call check_enum ["DHCPv4", "OSPF", "IPCP", "RIP", "3GPP-NAS", "Static", "Automatic"];
                     default "Static";
                     userflags %usersetting;
                 }

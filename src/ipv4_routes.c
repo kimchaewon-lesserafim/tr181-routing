@@ -284,10 +284,13 @@ static amxd_object_t* find_ipv4_route(amxc_htable_t* lut, amxc_var_t* params) {
     amxp_expr_init(&expression, amxc_string_get(&filter, 0));
     route = amxd_object_find_instance(instances, &expression);
 
+    SAH_TRACEZ_INFO(ME, "DestIPAddress:%s/DestSubnetMask:%s", dest_ip, dest_mask);
+    SAH_TRACEZ_INFO(ME, "This is %s default route, gateway IP is %s empty", default_route ? "" : "not", has_gw_ip ? "not" : "");
+
     while(route != NULL) {
         char* origin = amxd_object_get_value(cstring_t, route, "Origin", NULL);
         if(STR_NOT_EMPTY(origin)) {
-            if(!default_route || has_gw_ip || (strcmp(origin, "IPCP") == 0)) {
+            if(!default_route || has_gw_ip || (strcmp(origin, "IPCP") == 0) || (strcmp(origin, "3GPP-NAS") == 0)) {
                 if(ipvx_routes_table_contains_object(lut, route) == false) {
                     free(origin);
                     break;
