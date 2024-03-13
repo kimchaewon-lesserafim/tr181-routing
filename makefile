@@ -72,11 +72,13 @@ ifeq ($(CONFIG_ACCESSPOINT),y)
 endif
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
 	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
 endif
 ifeq ($(CONFIG_ACCESSPOINT),y)
 ifneq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
 	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-ap.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl
 endif
 endif
@@ -84,6 +86,7 @@ endif
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/cwmp/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so

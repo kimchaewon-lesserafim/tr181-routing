@@ -560,7 +560,6 @@ amxd_status_t open_socket(intf_info_t* intf) {
     when_false_trace((ret == 0), exit, ERROR, "Failed to execute 'amxo_connection_add'");
 
     SAH_TRACEZ_INFO(ME, "Successfully opened a socket for interface: %s", intf->intf_name);
-    set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_FORWARD);
 
     status = amxd_status_ok;
 exit:
