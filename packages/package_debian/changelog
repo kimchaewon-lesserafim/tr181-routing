@@ -1,3 +1,9 @@
+routing-manager (1.18.3) unstable; urgency=medium
+
+  * [routing-manager] iprouter-up is set before the ra flags
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Mar 2024 12:21:46 +0000
+
 routing-manager (1.18.2) unstable; urgency=medium
 
   * The default route is not set after switching ip modes in wan-manager

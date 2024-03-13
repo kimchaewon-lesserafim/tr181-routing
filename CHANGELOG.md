@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.3 - 2024-03-13(12:21:46 +0000)
+
+### Fixes
+
+- [routing-manager] iprouter-up is set before the ra flags
+
 ## Release v1.18.2 - 2024-01-09(10:08:30 +0000)
 
 ### Fixes
