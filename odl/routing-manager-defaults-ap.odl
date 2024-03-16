@@ -1,3 +1,8 @@
+%config {
+    %global ip_intf_lan = "Device.IP.Interface.2.";
+}
+#include "global_ip_interfaces.odl";
+
 %populate {
     object 'Routing.Router' {
         instance add ("main"){
@@ -10,7 +15,7 @@
     }
     object 'Routing.RouteInformation.InterfaceSetting' {
         instance add ("main"){
-            parameter Interface = "Device.IP.Interface.2.";
+            parameter Interface = "${ip_intf_lan}";
         }
     }
     object 'Routing.Router.main.IPv4Forwarding' {
@@ -19,7 +24,7 @@
             parameter DestIPAddress = "0.0.0.0";
             parameter DestSubnetMask = "0.0.0.0";
             parameter Enable = true;
-            parameter Interface = "Device.IP.Interface.2.";
+            parameter Interface = "${ip_intf_lan}";
             parameter Origin = "DHCPv4";
         }
     }

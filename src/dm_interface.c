@@ -89,7 +89,9 @@ amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
     }
 
     route_forwarding_info_create(*instance);
+    when_null(*instance, exit);
     info = (route_forwarding_info_t*) (*instance)->priv;
+    when_null_trace(info, exit, ERROR, "Private data should never be NULL, netdev otherwise would not change this instance");
     info->added_by_netdev = true;
 
     amxd_object_emit_add_inst(*instance);

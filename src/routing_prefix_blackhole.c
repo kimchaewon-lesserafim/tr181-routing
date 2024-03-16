@@ -122,7 +122,7 @@ static void routing_prefix_blackhole_update(const char* prefix, uint32_t prefix_
         amxd_trans_set_value(bool, &trans, "Enable", true);
         amxd_trans_set_value(cstring_t, &trans, "DestIPPrefix", amxc_string_get(&blackhole_prefix, 0));
         amxd_trans_set_value(cstring_t, &trans, "Type", "Blackhole");
-        amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.1.");
+        amxd_trans_set_value(cstring_t, &trans, "Interface", "${ip_intf_lo}");
         amxd_trans_set_value(cstring_t, &trans, "NextHop", "");
 
         amxc_string_clean(&blackhole_prefix);
