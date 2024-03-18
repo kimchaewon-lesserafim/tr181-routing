@@ -1,3 +1,9 @@
+routing-manager (1.18.5) unstable; urgency=medium
+
+  * Rework TR-181 interface stacks indexing number
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 18 Mar 2024 06:45:42 +0000
+
 routing-manager (1.18.4) unstable; urgency=medium
 
   * Rework TR-181 interface stacks indexing number
