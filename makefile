@@ -34,6 +34,7 @@ clean:
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-routing_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
@@ -63,6 +64,7 @@ endif
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-routing_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults-gw.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults-gw.odl
@@ -100,16 +102,7 @@ changelog:
 	$(call create_changelog)
 
 doc:
-	$(MAKE) -C doc doc
-
 	$(eval ODLFILES += odl/routing-manager-definition.odl)
-	$(eval ODLFILES += odl/routing-manager_caps.odl)
-ifeq ($(CONFIG_GATEWAY),y)
-	$(eval ODLFILES += odl/routing-manager-defaults-gw.odl)
-endif
-ifeq ($(CONFIG_ACCESSPOINT),y)
-	$(eval ODLFILES += odl/routing-manager-defaults-ap.odl)
-endif
 	$(eval ODLFILES += odl/routing-manager.odl)
 
 	mkdir -p output/xml
