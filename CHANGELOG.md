@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.19.1 - 2024-03-29(14:59:06 +0000)
+
+### Fixes
+
+- [tr181-pcm] Saved and defaults odl should not be included in the backup files
+
 ## Release v1.19.0 - 2024-03-25(08:40:48 +0000)
 
 ### New
