@@ -6,6 +6,7 @@
     storage-path = "${rw_data_path}/${name}";
     prefix_ = "X_PRPL-COM_";
 
+    dm-events-before-start = true;
     odl = {
         load-dm-events = true,
         dm-save = true,
