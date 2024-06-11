@@ -1,3 +1,9 @@
+routing-manager (1.20.0) unstable; urgency=medium
+
+  * - [Cellular] [routing] It must be possible to retrieve the default route from the Cellular DM
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 11 Jun 2024 15:37:18 +0000
+
 routing-manager (1.19.2) unstable; urgency=medium
 
   * Make amxb timeouts configurable

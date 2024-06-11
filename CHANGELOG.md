@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.0 - 2024-06-11(15:37:18 +0000)
+
+### New
+
+- - [Cellular] [routing] It must be possible to retrieve the default route from the Cellular DM
+
 ## Release v1.19.2 - 2024-04-10(10:01:36 +0000)
 
 ### Changes
