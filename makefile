@@ -71,7 +71,6 @@ changelog:
 
 doc:
 	$(eval ODLFILES += odl/routing-manager-definition.odl)
-	$(eval ODLFILES += odl/routing-manager.odl)
 
 	mkdir -p output/xml
 	mkdir -p output/html
