@@ -1,8 +1,5 @@
-%config {
-    %global ip_intf_lo = "Device.IP.Interface.1.";
-    %global ip_intf_wan = "Device.IP.Interface.2.";
-}
-#include "global_ip_interfaces.odl";
+{% let has_upstream = (BDfn.getUpstreamInterfaceIndex() != "-1") %}
+include "global_ip_interfaces.odl";
 
 %populate {
     object 'Routing.Router' {
@@ -16,7 +13,11 @@
     }
     object 'Routing.RouteInformation.InterfaceSetting' {
         instance add ("main"){
+            {% if (has_upstream): %}
             parameter Interface = "${ip_intf_wan}";
+            {% else %}
+            parameter Interface = "${ip_intf_lan}";
+            {% endif %}
         }
     }
     object 'Routing.Router.main.IPv4Forwarding' {
@@ -25,10 +26,15 @@
             parameter DestIPAddress = "0.0.0.0";
             parameter DestSubnetMask = "0.0.0.0";
             parameter Enable = true;
+            {% if (has_upstream): %}
             parameter Interface = "${ip_intf_wan}";
+            {% else %}
+            parameter Interface = "${ip_intf_lan}";
+            {% endif %}
             parameter Origin = "DHCPv4";
         }
     }
+    {% if (has_upstream): %}
     object 'Routing.Router.main.IPv6Forwarding' {
         instance add ("prefix_blackhole-default") {
             parameter Alias = "prefix_blackhole-default";
@@ -39,4 +45,5 @@
             parameter Origin = "Static";
         }
     }
+    {% endif %}
 }
