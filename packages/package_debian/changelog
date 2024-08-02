@@ -1,3 +1,9 @@
+routing-manager (1.20.2) unstable; urgency=medium
+
+  * add support for multiple runlevels
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 02 Aug 2024 15:01:56 +0000
+
 routing-manager (1.20.1) unstable; urgency=medium
 
   * Better shutdown script
