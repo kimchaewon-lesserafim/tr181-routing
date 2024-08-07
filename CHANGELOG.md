@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.3 - 2024-08-07(10:41:09 +0000)
+
+### Other
+
+- - [tr181-routing] global_ip_interfaces.odl is included in the wrong odl file
+
 ## Release v1.20.2 - 2024-08-02(15:01:55 +0000)
 
 ### Other

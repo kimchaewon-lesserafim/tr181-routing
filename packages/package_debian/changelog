@@ -1,3 +1,9 @@
+routing-manager (1.20.3) unstable; urgency=medium
+
+  * - [tr181-routing] global_ip_interfaces.odl is included in the wrong odl file
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 07 Aug 2024 10:41:09 +0000
+
 routing-manager (1.20.2) unstable; urgency=medium
 
   * add support for multiple runlevels
