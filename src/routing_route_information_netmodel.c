@@ -155,7 +155,7 @@ static amxd_status_t create_intf_info(amxd_object_t* obj) {
     info->socket_fd = -1;
     info->intf_path = intf_path;
 
-    info->query = netmodel_openQuery_getFirstParameter(info->intf_path, "routing-manager", "NetDevName", "netdev-up", netmodel_traverse_down, interface_setting_state_changed_cb, (void*) info);
+    info->query = netmodel_openQuery_getFirstParameter(info->intf_path, "routing-manager", "NetDevName", "netdev-up && ipv6", netmodel_traverse_down, interface_setting_state_changed_cb, (void*) info);
     if(info->query != NULL) {
         SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s", info->intf_path);
         status = amxd_status_ok;
