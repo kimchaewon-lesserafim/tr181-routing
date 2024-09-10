@@ -1,3 +1,10 @@
+routing-manager (1.20.4) unstable; urgency=medium
+
+  * [Security][AppArmor] Apparmor must be available on PRPL builds
+  * IPv6 RA DNS server still in use after disabling IPv6
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 17:58:01 +0000
+
 routing-manager (1.20.3) unstable; urgency=medium
 
   * - [tr181-routing] global_ip_interfaces.odl is included in the wrong odl file

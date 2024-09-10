@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.4 - 2024-09-10(17:58:01 +0000)
+
+### Other
+
+- [Security][AppArmor] Apparmor must be available on PRPL builds
+- IPv6 RA DNS server still in use after disabling IPv6
+
 ## Release v1.20.3 - 2024-08-07(10:41:09 +0000)
 
 ### Other
