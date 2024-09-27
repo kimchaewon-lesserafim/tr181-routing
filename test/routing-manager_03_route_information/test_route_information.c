@@ -182,7 +182,7 @@ void test_start_stop_socket(UNUSED void** state) {
     assert_non_null(write_data_socket);
     assert_true(info->socket_fd != -1);
     status = amxd_object_get_value(cstring_t, info->obj, "Status", NULL);
-    assert_true(strcmp(status, "NoForwardingEntry") == 0);
+    assert_string_equal(status, "NoForwardingEntry");
     free(status);
 
     //close socket
@@ -190,7 +190,7 @@ void test_start_stop_socket(UNUSED void** state) {
     assert_null(info->intf_name);
     assert_true(info->socket_fd == -1);
     status = amxd_object_get_value(cstring_t, info->obj, "Status", NULL);
-    assert_true(strcmp(status, "NoForwardingEntry") == 0);
+    assert_string_equal(status, "NoForwardingEntry");
     free(status);
 }
 
@@ -221,7 +221,57 @@ void test_write_to_socket(UNUSED void** state) {
     result_time = amxd_object_get_value(amxc_ts_t, info->obj, "RouteLifetime", NULL);
     result_prefix = amxd_object_get_value(cstring_t, info->obj, "Prefix", NULL);
     status = amxd_object_get_value(cstring_t, info->obj, "Status", NULL);
-    assert_true(strcmp(status, "ForwardingEntryCreated") == 0);
+    assert_string_equal(status, "ForwardingEntryCreated");
+    assert_true(strcmp(result_src_router, "6666:3030:6666:3030:6666:3030:6666:3030") == 0);
+    assert_true(strcmp(result_prefix, "3131:3131:3131:3131::/32") == 0);
+    assert_non_null(result_time);
+
+    free(result_src_router);
+    free(result_prefix);
+    free(result_time);
+    free(status);
+    //close socket
+    write_data_socket = start_stop_socket(info, 0);
+}
+
+void test_write_multiple_times_to_socket(UNUSED void** state) {
+    amxo_fd_read_t write_data_socket;
+    char* src_router = "ff00ff00ff00ff00"; // = 6666:3030:6666:3030:6666:3030:6666:3030
+    uint8_t subnet = 32;
+    char* seconds = "8888";                // = (hex)38383838 = (int)943208504
+    char* prefix = "11111111";             // = (hex)3131:3131:3131:3131
+    amxc_ts_t* result_time = NULL;
+    char* result_src_router = NULL;
+    char* result_prefix = NULL;
+    cstring_t status = NULL;
+
+    _route_information_enable_changed(NULL, NULL, NULL);
+    intf_info_t* info = get_intf_info("Routing.RouteInformation.InterfaceSetting.1");
+
+    //open socket
+    write_data_socket = start_stop_socket(info, 1);
+
+    //Send data
+    set_src_router_to_send(src_router);
+    set_data_to_send(subnet, seconds, prefix);
+    write_data_socket(info->socket_fd, (void*) info);
+
+    //Send data
+    set_src_router_to_send(src_router);
+    set_data_to_send(subnet, seconds, prefix);
+    write_data_socket(info->socket_fd, (void*) info);
+
+    //Send data
+    set_src_router_to_send(src_router);
+    set_data_to_send(subnet, seconds, prefix);
+    write_data_socket(info->socket_fd, (void*) info);
+
+    //check result
+    result_src_router = amxd_object_get_value(cstring_t, info->obj, "SourceRouter", NULL);
+    result_time = amxd_object_get_value(amxc_ts_t, info->obj, "RouteLifetime", NULL);
+    result_prefix = amxd_object_get_value(cstring_t, info->obj, "Prefix", NULL);
+    status = amxd_object_get_value(cstring_t, info->obj, "Status", NULL);
+    assert_string_equal(status, "ForwardingEntryCreated");
     assert_true(strcmp(result_src_router, "6666:3030:6666:3030:6666:3030:6666:3030") == 0);
     assert_true(strcmp(result_prefix, "3131:3131:3131:3131::/32") == 0);
     assert_non_null(result_time);

@@ -73,6 +73,7 @@ int main(void) {
         cmocka_unit_test(test_route_information_start_multiple_intf),
         cmocka_unit_test(test_start_stop_socket),
         cmocka_unit_test(test_write_to_socket),
+        cmocka_unit_test(test_write_multiple_times_to_socket),
     };
     return cmocka_run_group_tests(tests, test_routing_manager_setup, test_routing_manager_teardown);
 }
