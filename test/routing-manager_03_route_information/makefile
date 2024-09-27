@@ -20,6 +20,7 @@ MOCK_WRAP = netmodel_openQuery_getFirstParameter \
             amxo_connection_remove \
             recvfrom \
             socket \
+            close \
             setsockopt
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

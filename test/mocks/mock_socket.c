@@ -68,11 +68,15 @@ static char src_router_to_send[INET6_ADDRSTRLEN];
 static uint8_t subnet_to_send;
 static char seconds_to_send[5];
 static char prefix_to_send[INET6_ADDRSTRLEN];
-static int socket_counter = 0;
+static int socket_counter = 999;
 
 int __wrap_socket(UNUSED int domain, UNUSED int type, UNUSED int protocol) {
     socket_counter++;
     return socket_counter;
+}
+
+int __wrap_close(UNUSED int fd) {
+    return 0;
 }
 
 int __wrap_setsockopt(UNUSED int socket, UNUSED int level, UNUSED int option_name, UNUSED const void* option_value, UNUSED socklen_t option_len) {
