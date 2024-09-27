@@ -388,7 +388,9 @@ static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* tran
     status = amxd_trans_apply(trans, routing_manager_get_dm());
     when_failed_trace(status, exit, ERROR, "Failed to apply transaction");
 
-    intf->ts_last_message = malloc(sizeof(amxc_ts_t));
+    if(intf->ts_last_message == NULL) {
+        intf->ts_last_message = malloc(sizeof(amxc_ts_t));
+    }
     amxc_ts_now(intf->ts_last_message);
 
     if(lifetime_seconds != 0) {
