@@ -61,6 +61,8 @@
 
 int __wrap_socket(int domain, int type, int protocol);
 
+int __wrap_close(int fd);
+
 int __wrap_setsockopt(int socket, int level, int option_name, const void* option_value, socklen_t option_len);
 
 int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockaddr* src_addr, socklen_t* addrlen);
