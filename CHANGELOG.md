@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.5 - 2024-09-30(18:00:45 +0000)
+
+### Other
+
+- - memory leak while receiving RA
+- - memory leak while receiving RA
+
 ## Release v1.20.4 - 2024-09-10(17:58:01 +0000)
 
 ### Other

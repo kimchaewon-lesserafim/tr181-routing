@@ -1,3 +1,10 @@
+routing-manager (1.20.5) unstable; urgency=medium
+
+  * - memory leak while receiving RA
+  * - memory leak while receiving RA
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 Sep 2024 18:00:45 +0000
+
 routing-manager (1.20.4) unstable; urgency=medium
 
   * [Security][AppArmor] Apparmor must be available on PRPL builds
