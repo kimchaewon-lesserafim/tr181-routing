@@ -1,3 +1,8 @@
+routing-manager (1.20.6) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 16 Oct 2024 15:45:16 +0000
+
 routing-manager (1.20.5) unstable; urgency=medium
 
   * - memory leak while receiving RA
