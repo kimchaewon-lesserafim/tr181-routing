@@ -68,6 +68,14 @@
             }
 
             /**
+             * A non-volatile unique value used to reference the routing table.
+             * The value MUST NOT change once it's been assigned.
+             */
+            %unique %persistent %protected string RoutingTableName {
+                on action validate call check_maximum_length 16;
+            }
+
+            /**
              * Layer 3 IPv4 forwarding table.
              *
              * In addition to statically configured routes, this table MUST include dynamic routes learned through
