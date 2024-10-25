@@ -74,10 +74,15 @@ static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
                                                               const char* base_object,
                                                               const char* netdev_path,
+                                                              const char* table_name,
                                                               amxc_var_t* forwarding_instance_data,
                                                               amxd_object_t** ret_object) {
     SAH_TRACEZ_IN(ME);
     rmi_return_code_t return_value = rmi_error;
+    amxd_object_t* table_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.[RoutingTableName=='%s'].", table_name);
+
+    when_str_empty_trace(table_name, exit, ERROR, "No table name provided");
+    when_null_trace(table_obj, exit, WARNING, "No table found named '%s'", table_name);
 
     if(amxc_htable_get(self->route_lut, netdev_path)) {
         SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", netdev_path);
@@ -114,6 +119,7 @@ rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager
     return_value = route_event_manager_add_forwarding_instance(self,
                                                                base_object,
                                                                amxc_string_get(netdev_path, 0),
+                                                               GETP_CHAR(event_data, "parameters.Table"),
                                                                forwarding_instance_data, ret_object);
 
 exit:
