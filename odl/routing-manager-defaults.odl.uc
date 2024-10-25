@@ -6,6 +6,7 @@ include "global_ip_interfaces.odl";
         instance add ("main"){
             parameter Alias = "main";
             parameter Enable = true;
+            parameter RoutingTableName = "main";
         }
     }
     object 'Routing.RouteInformation' {
