@@ -230,6 +230,7 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
     rc = route_event_manager_add_forwarding_instance(mgr,
                                                      config->object_template,
                                                      key,
+                                                     GETP_CHAR(netdev_route, "Table"),
                                                      &route,
                                                      &object);
     when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
