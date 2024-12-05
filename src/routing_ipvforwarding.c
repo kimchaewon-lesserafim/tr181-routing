@@ -361,7 +361,6 @@ static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info
     bool success = false;
     route_forwarding_info->is_up = false;
 
-    SAH_TRACEZ_INFO(ME, "intf_path:%s intf_name:%s ipv4_route_address:%s", route_forwarding_info->intf_path, route_forwarding_info->intf_name, route_forwarding_info->ipv4_route_address);
     route_forwarding_info->nm_query_is_up = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
                                                                        "routing-manager",
                                                                        "ipv4-up && netdev-up",
@@ -378,7 +377,7 @@ static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info
                                                                            (void*) route_forwarding_info);
     route_forwarding_info->nm_query2 = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
                                                                             "routing-manager",
-                                                                            "IPAddress",
+                                                                            "GatewayIPAddress",
                                                                             "cellular-up",
                                                                             netmodel_traverse_down,
                                                                             routing_ipvforwarding_ip_changed_cb,
@@ -435,10 +434,10 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-static amxd_status_t set_ipvforwarding_routing_table(route_forwarding_info_t* info, const char* address) {
+static amxd_status_t set_ipvforwarding_routing_table(route_forwarding_info_t* info) {
     SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
-    status = routing_ipvforwarding_set_gw_value(info->obj, address);
+    status = routing_ipvforwarding_set_gw_value(info->obj, info->ipv4_route_address);
     when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
     status = routing_ipvforwarding_update_routing_table(info, action_add);
     when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
@@ -460,7 +459,7 @@ static void routing_ipvforwarding_dhcp_defr_ip_changed_cb(UNUSED const char* con
 
     when_str_empty(route_forwarding_info->ipv4_route_address, exit);
 
-    status = set_ipvforwarding_routing_table(route_forwarding_info, route_forwarding_info->ipv4_route_address);
+    status = set_ipvforwarding_routing_table(route_forwarding_info);
 
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
@@ -481,7 +480,7 @@ static void routing_ipvforwarding_dhcp_ip_changed_cb(UNUSED const char* const si
     free(route_forwarding_info->ipv4_route_address);
     route_forwarding_info->ipv4_route_address = get_first_string_in_var(data);
 
-    status = set_ipvforwarding_routing_table(route_forwarding_info, route_forwarding_info->ipv4_route_address);
+    status = set_ipvforwarding_routing_table(route_forwarding_info);
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     SAH_TRACEZ_OUT(ME);
@@ -537,10 +536,11 @@ static void routing_ipvforwarding_ip_changed_cb(UNUSED const char* const sig_nam
     when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
 
-    status = routing_ipvforwarding_set_gw_value(route_forwarding_info->obj, GETP_CHAR(data, ""));
-    when_failed_trace(status, exit, ERROR, "Failed to set the gw parameter");
-    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_add);
-    when_failed_trace(status, exit, ERROR, "Failed to update the routing table");
+    free(route_forwarding_info->ipv4_route_address);
+    route_forwarding_info->ipv4_route_address = amxc_var_dyncast(cstring_t, data);
+
+    status = set_ipvforwarding_routing_table(route_forwarding_info);
+
 exit:
     routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action_add : action_error);
     SAH_TRACEZ_OUT(ME);

@@ -85,7 +85,7 @@ static int lin_add_route(UNUSED const char* function_name,
     const char* origin = GETP_CHAR(args, "Origin");
 
     when_str_empty_trace(origin, exit, ERROR, "No origin provided")
-    if((strcmp(origin, "IPCP") == 0) || (strcmp(origin, "3GPP-NAS") == 0)) {
+    if((strcmp(origin, "IPCP") == 0)) {
         ret_val = nl_route_add(args);
     } else {
         ret_val = ipvx_route_add(args);
@@ -105,7 +105,7 @@ static int lin_remove_route(UNUSED const char* function_name,
     const char* origin = GETP_CHAR(args, "Origin");
 
     when_str_empty_trace(origin, exit, ERROR, "No origin provided")
-    if((strcmp(origin, "IPCP") == 0) || (strcmp(origin, "3GPP-NAS") == 0)) {
+    if((strcmp(origin, "IPCP") == 0)) {
         ret_val = nl_route_del(args);
     } else {
         ret_val = ipvx_route_remove(args);
