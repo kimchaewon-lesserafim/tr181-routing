@@ -287,7 +287,7 @@
                  *
                  * @version 1.0
                  */
-                %persistent uint32 '${prefix_}MTU' {
+                %persistent uint32 '${global_vendor_prefix_}MTU' {
                     default 0;
                     userflags %usersetting;
                 }
@@ -398,7 +398,7 @@
                  *
                  * @version 1.0
                  */
-                %persistent string '${prefix_}SourceIPPrefix' {
+                %persistent string '${global_vendor_prefix_}SourceIPPrefix' {
                     on action validate call check_maximum_length 49;
                     on action validate call is_valid_ipv6_prefix;
                     userflags %usersetting;
@@ -519,7 +519,7 @@
                  *
                  * @version 1.0
                  */
-                %persistent uint32 '${prefix_}MTU' {
+                %persistent uint32 '${global_vendor_prefix_}MTU' {
                     default 0;
                     userflags %usersetting;
                 }
@@ -763,7 +763,7 @@
                  * Seconds since last routerAdvertisment is received.
                  * @version 1.0
                  */
-                %read-only uint32 '${prefix_}LastAdvertisement' {
+                %read-only uint32 '${global_vendor_prefix_}LastAdvertisement' {
                     on action read call last_advertisement_onread;
                 }
 
