@@ -729,7 +729,7 @@
                  * Seconds since last routerAdvertisment is received.
                  * @version 1.0
                  */
-                %read-only uint32 '${prefix_}LastAdvertisement' {
+                %read-only uint32 '${global_vendor_prefix_}LastAdvertisement' {
                     on action read call last_advertisement_onread;
                 }
 
