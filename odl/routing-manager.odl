@@ -1,6 +1,6 @@
 #include "mod_sahtrace.odl";
 #include "mod_apparmor.odl";
-#include "global_amxb_timeouts.odl";
+#include "global_variables.odl";
 
 %config {
     %global ip_intf_lo = "Device.IP.Interface.1.";
@@ -14,7 +14,6 @@
     dm-eventing-enabled = true;
     name = "routing-manager";
     storage-path = "${rw_data_path}/${name}";
-    prefix_ = "X_PRPL-COM_";
 
     dm-events-before-start = true;
     odl = {
