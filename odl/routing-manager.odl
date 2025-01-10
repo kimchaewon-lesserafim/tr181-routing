@@ -72,6 +72,7 @@ import "mod-netmodel.so" as "mod_nm";
 
 include "${definition_file}";
 #include "mod-routing-dhcp.odl";
+#include "routing-manager-router-discovery.odl";
 ?include "${odl.directory}":"${defaults_file}";
 
 requires "NetModel.Intf.";
