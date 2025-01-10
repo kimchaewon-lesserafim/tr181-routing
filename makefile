@@ -37,6 +37,9 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-routing_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl.uc $(DEST)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl.uc
+ifeq ($(CONFIG_SAH_AMX_TR181_ROUTING_ROUTER_DISCOVERY),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-router-discovery.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager-router-discovery.odl
+endif
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(DEST)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(DEST)$(ACLDIR)/cwmp/$(COMPONENT).json
@@ -52,6 +55,9 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-routing_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-defaults.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-defaults.odl.uc
+ifeq ($(CONFIG_SAH_AMX_TR181_ROUTING_ROUTER_DISCOVERY),y)
+	$(INSTALL) -D -p -m 0644 odl/routing-manager-router-discovery.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-router-discovery.odl
+endif
 	$(INSTALL) -D -p -m 0755 odl/routing-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager.odl
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/cwmp/$(COMPONENT).json
