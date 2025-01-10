@@ -60,12 +60,22 @@
 **
 ****************************************************************************/
 
-#if !defined(__MOCK_NETMODEL_H__)
-#define __MOCK_NETMODEL_H__
-
+#if !defined(__MOCK_AMXB_H__)
+#define __MOCK_AMXB_H__
 #include "common.h"
-#include "netmodel/client.h"
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
 
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path);
 
-#endif // __MOCK_NETMODEL_H__
+int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
+
+#endif // __MOCK_AMXB_H__

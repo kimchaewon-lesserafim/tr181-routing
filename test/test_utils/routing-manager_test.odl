@@ -18,3 +18,4 @@ import "mod-dmext.so";
 
 include "../../odl/routing-manager-definition.odl";
 include "../../odl/routing-manager-defaults.odl";
+include "../../odl/routing-manager-router-discovery.odl";

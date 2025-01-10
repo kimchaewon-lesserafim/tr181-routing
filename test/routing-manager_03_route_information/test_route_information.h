@@ -71,5 +71,7 @@ void test_write_to_socket(void** state);
 
 void test_write_multiple_times_to_socket(void** state);
 
+void test_check_default_router_status(void** state);
+
 #endif // __TEST_ROUTE_INFORMATION_H__
 

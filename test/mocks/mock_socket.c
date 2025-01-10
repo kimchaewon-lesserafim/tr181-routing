@@ -66,6 +66,7 @@
 
 static char src_router_to_send[INET6_ADDRSTRLEN];
 static uint8_t subnet_to_send;
+static uint32_t router_lifetime;
 static char seconds_to_send[5];
 static char prefix_to_send[INET6_ADDRSTRLEN];
 static int socket_counter = 999;
@@ -105,6 +106,7 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
     // Set buffer
     buf_send = (struct nd_router_advert*) buf;
     buf_send->nd_ra_type = ND_ROUTER_ADVERT;
+    buf_send->nd_ra_router_lifetime = htons(router_lifetime);
 
     // Set option
     data_option = (struct nd_opt_hdr*) (buf_send + 1);
@@ -127,6 +129,10 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
 
 void set_src_router_to_send(cstring_t src_router) {
     strcpy(src_router_to_send, src_router);
+}
+
+void set_router_lifetime(uint32_t lifetime) {
+    router_lifetime = lifetime;
 }
 
 void set_data_to_send(uint8_t subnet, cstring_t seconds, cstring_t prefix) {
