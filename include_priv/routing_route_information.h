@@ -88,6 +88,7 @@ typedef struct intf_info {
     cstring_t intf_path;
     int socket_fd;
     amxp_timer_t* timer;
+    amxp_timer_t* router_lft_timer;
     amxc_ts_t* ts_last_message;
 } intf_info_t;
 
