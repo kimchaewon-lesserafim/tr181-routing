@@ -60,10 +60,7 @@
 **
 ****************************************************************************/
 
-#include "mock_other.h"
-
-#include <setjmp.h>
-#include <cmocka.h>
+#include "mock_amxb.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -74,10 +71,18 @@ static amxb_bus_ctx_t ip_ctx;
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path) {
     amxb_bus_ctx_t* ret_ctx = NULL;
 
-    if(strncmp(path, "Device.IP.Interface.", 20) == 0) {
+    if(strncmp(path, "IP.", 3) == 0) {
         ret_ctx = &ip_ctx;
     }
 
     return ret_ctx;
 }
 
+int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                     UNUSED const char* object,
+                     UNUSED const char* method,
+                     UNUSED amxc_var_t* args,
+                     UNUSED amxc_var_t* ret,
+                     UNUSED int timeout) {
+    return 0;
+}

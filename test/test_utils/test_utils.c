@@ -138,3 +138,29 @@ void test_handle_events(void) {
     }
 }
 
+void read_sig_alarm(void) {
+    sigset_t mask;
+    int sfd;
+    struct signalfd_siginfo fdsi;
+    ssize_t s;
+
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGALRM);
+
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+
+    sfd = signalfd(-1, &mask, 0);
+    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
+    assert_int_equal(s, sizeof(struct signalfd_siginfo));
+    if(fdsi.ssi_signo == SIGALRM) {
+        amxp_timers_calculate();
+        amxp_timers_check();
+        test_handle_events();
+    }
+}
+
+void check_str_param_equals(amxd_object_t* obj, const char* param, const char* exp_val) {
+    char* value = amxd_object_get_value(cstring_t, obj, param, NULL);
+    assert_string_equal(value, exp_val);
+    free(value);
+}
