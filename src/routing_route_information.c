@@ -92,6 +92,13 @@
 
 #define MAX_ROUTER_ADVERTISEMENT_MSG_LENGTH 1500
 
+typedef enum {
+    INIT,
+    ACQUIRED,
+    EXPIRED,
+    RELEASED
+} default_router_status_t;
+
 /**********************************************************
 * Variable declarations
 **********************************************************/
@@ -113,6 +120,10 @@ static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec);
 static void timeout_cb(amxp_timer_t* timer, void* priv);
 static amxd_status_t clear_intf_parameters(amxd_object_t* obj);
 static void clear_intf_parameters_options (amxd_trans_t* trans, amxd_object_t* obj);
+static void set_default_router_status(amxd_object_t* obj, default_router_status_t status);
+static uint32_t handle_router_lifetime(amxd_object_t* obj, struct nd_router_advert* hdr);
+static void router_lft_timeout_cb(amxp_timer_t* timer, void* priv);
+static void set_router_lft_timeout(intf_info_t* intf, uint32_t sec);
 
 /**********************************************************
 * Functions
@@ -132,6 +143,7 @@ static void socket_write_cb(int fd, void* priv) {
     struct sockaddr_in6 addr;
     amxd_trans_t trans;
     uint32_t lifetime_seconds = 0;
+    uint32_t router_lifetime = 0;
 
     amxd_trans_init(&trans);
     intf = (intf_info_t*) priv;
@@ -152,6 +164,9 @@ static void socket_write_cb(int fd, void* priv) {
 
     (void) add_route_information(&buf.hdr, &trans);
 
+    router_lifetime = handle_router_lifetime(intf->obj, &buf.hdr);
+    amxd_trans_set_value(uint32_t, &trans, "RouterLifetime", router_lifetime);
+
     status = handle_route_information_options((struct nd_opt_hdr*) ((&buf.hdr) + 1), len, intf->obj, &trans, &lifetime_seconds);
     when_failed_trace(status, exit, NOTICE, "Failed to handle route information options");
 
@@ -163,6 +178,23 @@ exit:
     amxd_trans_clean(&trans);
     SAH_TRACEZ_OUT(ME);
     return;
+}
+
+static uint32_t handle_router_lifetime(amxd_object_t* obj, struct nd_router_advert* hdr) {
+    uint32_t lifetime = ntohs(hdr->nd_ra_router_lifetime);
+    default_router_status_t status = INIT;
+
+    if(lifetime > 0) {
+        status = ACQUIRED;
+        set_router_lft_timeout(obj->priv, lifetime);
+    } else {
+        intf_info_t* info = obj->priv;
+        amxp_timer_stop(info->router_lft_timer);
+        status = RELEASED;
+    }
+    set_default_router_status(obj, status);
+
+    return lifetime;
 }
 
 static amxd_status_t handle_ra_sockaddr(struct sockaddr_in6* addr, amxd_trans_t* trans) {
@@ -186,7 +218,7 @@ static void add_route_information(struct nd_router_advert* hdr, amxd_trans_t* tr
     amxd_trans_set_value(bool, trans, "HomeAgent", hdr->nd_ra_flags_reserved & ND_RA_FLAG_HOME_AGENT);
     amxd_trans_set_value(uint32_t, trans, "ReachableTime", ntohl(hdr->nd_ra_reachable));
     amxd_trans_set_value(uint32_t, trans, "RetransTimer", ntohl(hdr->nd_ra_retransmit));
-    amxd_trans_set_value(uint32_t, trans, "RouterLifetime", ntohs(hdr->nd_ra_router_lifetime));
+
     SAH_TRACEZ_OUT(ME);
 }
 
@@ -490,6 +522,43 @@ exit:
     amxd_trans_clean(&trans);
 }
 
+static const char* default_rtr_status_to_str(default_router_status_t status) {
+    const char* result = "Init";
+
+    switch(status) {
+    case ACQUIRED:
+        result = "Acquired";
+        break;
+    case EXPIRED:
+        result = "Expired";
+        break;
+    case RELEASED:
+        result = "Released";
+        break;
+    default:
+        break;
+    }
+    return result;
+}
+
+static void set_default_router_status(amxd_object_t* obj, default_router_status_t status) {
+    SAH_TRACEZ_IN(ME);
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    amxd_trans_set_value(cstring_t, &trans, "DefaultRouterStatus", default_rtr_status_to_str(status));
+
+    if(amxd_trans_apply(&trans, routing_manager_get_dm()) != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Failed to set the default router status of an intf");
+    }
+
+    SAH_TRACEZ_OUT(ME);
+    amxd_trans_clean(&trans);
+}
+
 static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec) {
     SAH_TRACEZ_IN(ME);
     amxd_status_t status = amxd_status_unknown_error;
@@ -526,6 +595,32 @@ static void timeout_cb(UNUSED amxp_timer_t* timer, void* priv) {
     when_failed_trace(status, exit, ERROR, "Failed to remove ra information from dm");
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT);
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
+
+static void set_router_lft_timeout(intf_info_t* intf, uint32_t sec) {
+    when_null_trace(intf, exit, ERROR, "Invalid intf_info_t parameter was given");
+
+    if(intf->router_lft_timer == NULL) {
+        when_failed_trace(amxp_timer_new(&intf->router_lft_timer, router_lft_timeout_cb, (void*) intf),
+                          exit, ERROR, "Failed to create router lifetime timer");
+    }
+
+    when_failed_trace(amxp_timer_start(intf->router_lft_timer, sec * 1000),
+                      exit, ERROR, "Failed to start the router lifetime timer");
+exit:
+    return;
+}
+
+static void router_lft_timeout_cb(UNUSED amxp_timer_t* timer, void* priv) {
+    SAH_TRACEZ_IN(ME);
+
+    intf_info_t* intf = (intf_info_t*) priv;
+    when_null(intf, exit);
+
+    set_default_router_status(intf->obj, EXPIRED);
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
@@ -587,11 +682,9 @@ amxd_status_t close_socket(intf_info_t* intf) {
         status = amxd_status_ok;
         goto exit;
     }
-    if(intf->timer != NULL) {
-        ret = amxp_timer_stop(intf->timer);
-        when_false_trace((ret == 0), exit, ERROR, "Failed to stop the timer");
-        amxp_timer_delete(&intf->timer);
-    }
+
+    amxp_timer_delete(&intf->timer);
+    amxp_timer_delete(&intf->router_lft_timer);
 
     status = clear_intf_parameters(intf->obj);
     when_failed_trace(status, exit, ERROR, "Failed to remove ra information from dm");
@@ -604,6 +697,7 @@ amxd_status_t close_socket(intf_info_t* intf) {
     when_false_status((ret != -1), exit, status = amxd_status_invalid_arg);
 
     set_status_route_information(intf->obj, ROUTE_INFORMATION_STATUS_NO_FORWARD);
+    set_default_router_status(intf->obj, INIT);
     SAH_TRACEZ_INFO(ME, "Successfully closed the socket, for interface with path: %s", intf->intf_path);
 exit:
     if(status != amxd_status_ok) {
