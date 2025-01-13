@@ -1,3 +1,10 @@
+routing-manager (1.20.8) unstable; urgency=medium
+
+  * - [Cellular] Implement support for IPv4 connection
+  * adapt synt to prpl-foundation
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 13 Jan 2025 09:34:05 +0000
+
 routing-manager (1.20.7) unstable; urgency=medium
 
 
