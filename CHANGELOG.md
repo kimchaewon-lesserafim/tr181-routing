@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.9 - 2025-01-13(15:58:07 +0000)
+
+### Other
+
+- Send ICMPv6 Router Solicitations when default route expires
+
 ## Release v1.20.8 - 2025-01-13(09:34:05 +0000)
 
 ### Other
