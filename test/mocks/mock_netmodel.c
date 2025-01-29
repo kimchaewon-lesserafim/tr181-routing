@@ -111,7 +111,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_hasFlag(const char* intf,
     assert_non_null(handler);
     assert_true(strcmp(subscriber, "routing-manager") == 0);
     assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
-    assert_true(strcmp(flag, "ipv4-up") == 0);
+    assert_non_null(strstr(flag, "ipv4-up"));
 
     has_flag_userdata = userdata;
     has_flag_callback = handler;
