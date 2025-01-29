@@ -350,7 +350,6 @@ void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {
     amxd_dm_t* dm = NULL;
     amxd_object_t* ip_route = NULL;
     amxc_var_t data_cb;
-    amxc_var_t* addrs_ht = NULL;
     cstring_t check_status = NULL;
     cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
@@ -364,11 +363,8 @@ void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestStatic1']");
     assert_non_null(ip_route);
 
-    amxc_var_set_type(&data_cb, AMXC_VAR_ID_LIST);
-    addrs_ht = amxc_var_add_new(&data_cb);
-    amxc_var_set_type(addrs_ht, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, addrs_ht, "NetDevName", "eth0");
-    trigger_getAddrs_callback(&data_cb);
+    amxc_var_set(bool, &data_cb, 1);
+    trigger_has_flag_callback(&data_cb);
 
     //CHECK enabled
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
@@ -473,7 +469,6 @@ void test_enable_trigger(UNUSED void** state) {
     amxd_object_t* ip_route = NULL;
     amxd_object_t* ip_route_parent = NULL;
     amxc_var_t data_cb;
-    amxc_var_t* addrs_ht = NULL;
     cstring_t check_status = NULL;
     cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
@@ -489,11 +484,8 @@ void test_enable_trigger(UNUSED void** state) {
     assert_non_null(ip_route);
     assert_non_null(ip_route_parent);
 
-    amxc_var_set_type(&data_cb, AMXC_VAR_ID_LIST);
-    addrs_ht = amxc_var_add_new(&data_cb);
-    amxc_var_set_type(addrs_ht, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, addrs_ht, "NetDevName", "eth0");
-    trigger_getAddrs_callback(&data_cb);
+    amxc_var_set(bool, &data_cb, 1);
+    trigger_has_flag_callback(&data_cb);
 
     //CHECK enabled
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
@@ -518,7 +510,7 @@ void test_enable_trigger(UNUSED void** state) {
     //TEST enable
     set_ip_route_enable(ip_route, 1);
     test_handle_events();
-    trigger_getAddrs_callback(&data_cb);
+    trigger_has_flag_callback(&data_cb);
 
     check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
     assert_string_equal(check_status, "Enabled");

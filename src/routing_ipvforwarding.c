@@ -390,23 +390,29 @@ static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info
 
 static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info) {
     SAH_TRACEZ_IN(ME);
-    const char* flag = NULL;
     bool success = false;
 
     if(is_ipv4_forwarding(route_forwarding_info->obj) == 1) {
-        flag = "ipv4";
+        /* To set a static IPv4 route, the interface must be up and have an IP address*/
+        route_forwarding_info->nm_query = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
+                                                                     "routing-manager",
+                                                                     "ipv4-up && netdev-up",
+                                                                     NULL,
+                                                                     netmodel_traverse_down,
+                                                                     routing_ipvforwarding_is_up_changed_cb,
+                                                                     (void*) route_forwarding_info);
     } else if(is_ipv4_forwarding(route_forwarding_info->obj) == 0) {
-        flag = "ipv6";
+        route_forwarding_info->nm_query = netmodel_openQuery_getAddrs(route_forwarding_info->intf_path,
+                                                                      "routing-manager",
+                                                                      "ipv6 && global",
+                                                                      netmodel_traverse_down,
+                                                                      routing_ipvforwarding_static_addr_changed_cb,
+                                                                      (void*) route_forwarding_info);
     } else {
         SAH_TRACEZ_ERROR(ME, "Couldn't determine if the object is an IPv4 or IPv6 forwarding instance");
         goto exit;
     }
-    route_forwarding_info->nm_query = netmodel_openQuery_getAddrs(route_forwarding_info->intf_path,
-                                                                  "routing-manager",
-                                                                  flag,
-                                                                  netmodel_traverse_down,
-                                                                  routing_ipvforwarding_static_addr_changed_cb,
-                                                                  (void*) route_forwarding_info);
+
     success = (route_forwarding_info->nm_query != NULL);
 exit:
     SAH_TRACEZ_OUT(ME);
