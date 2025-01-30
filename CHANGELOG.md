@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.10 - 2025-01-30(09:59:59 +0000)
+
+### Other
+
+- [route rule] unable to retrieve routing rule after device reboot.
+
 ## Release v1.20.9 - 2025-01-13(15:58:07 +0000)
 
 ### Other
