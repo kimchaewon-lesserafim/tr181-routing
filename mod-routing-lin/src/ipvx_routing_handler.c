@@ -222,6 +222,7 @@ static int ipv6_route_action(const amxc_var_t* data, int fd, int action) {
     interface_name = GETP_CHAR(data, "interface_name");
     if(interface_name != NULL) {
         route.rtmsg_ifindex = (int) if_nametoindex(interface_name);
+        when_true_trace(route.rtmsg_ifindex == 0, exit, ERROR, "Failed to find index of interface %s: %s", interface_name, strerror(errno));
     }
     route.rtmsg_dst_len = ipv6_length;
     route.rtmsg_flags = RTF_UP;
