@@ -404,7 +404,7 @@ static bool handle_static_origin(route_forwarding_info_t* route_forwarding_info)
     } else if(is_ipv4_forwarding(route_forwarding_info->obj) == 0) {
         route_forwarding_info->nm_query = netmodel_openQuery_getAddrs(route_forwarding_info->intf_path,
                                                                       "routing-manager",
-                                                                      "ipv6 && global",
+                                                                      "ipv6",
                                                                       netmodel_traverse_down,
                                                                       routing_ipvforwarding_static_addr_changed_cb,
                                                                       (void*) route_forwarding_info);
@@ -553,7 +553,7 @@ exit:
 }
 
 static void routing_ipvforwarding_static_addr_changed_cb(UNUSED const char* const sig_name,
-                                                         UNUSED const amxc_var_t* const data,
+                                                         const amxc_var_t* const data,
                                                          void* const priv) {
     SAH_TRACEZ_IN(ME);
     route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
