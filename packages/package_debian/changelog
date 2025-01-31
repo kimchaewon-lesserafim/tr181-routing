@@ -1,3 +1,9 @@
+routing-manager (1.21.0) unstable; urgency=medium
+
+  * [IPv6][Routing] No IPv6 blackhole route is created
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 31 Jan 2025 14:35:21 +0000
+
 routing-manager (1.20.10) unstable; urgency=medium
 
   * [route rule] unable to retrieve routing rule after device reboot.

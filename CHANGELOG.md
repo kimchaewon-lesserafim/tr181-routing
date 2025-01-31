@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.0 - 2025-01-31(14:35:20 +0000)
+
+### Other
+
+- [IPv6][Routing] No IPv6 blackhole route is created
+
 ## Release v1.20.10 - 2025-01-30(09:59:59 +0000)
 
 ### Other
