@@ -235,7 +235,7 @@
                 /**
                  * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
                  * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
-                 * associated with this entry. Example: Device.IP.Interface.1.
+                 * associated with this entry. Example: Device.IP.Interface.1
                  *
                  * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
                  *
@@ -247,6 +247,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                     userflags %usersetting;
@@ -439,7 +440,7 @@
                 /**
                  * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
                  * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
-                 * associated with this entry. Example: Device.IP.Interface.1.
+                 * associated with this entry. Example: Device.IP.Interface.1
                  *
                  * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
                  *
@@ -451,6 +452,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                     userflags %usersetting;
@@ -630,6 +632,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                 }
 
@@ -706,6 +709,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                 }
@@ -744,8 +748,8 @@
                  * @version 1.0
                  */
                 %read-only string Prefix {
-	              on action validate call check_maximum_length 49;
-                      on action validate call is_valid_ipv6_prefix;
+	                on action validate call check_maximum_length 49;
+                    on action validate call is_valid_ipv6_prefix;
                 }
 
                 /**

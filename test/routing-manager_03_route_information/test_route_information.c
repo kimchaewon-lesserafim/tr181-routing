@@ -149,8 +149,8 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     assert_non_null(interface_setting_1);
     assert_null(interface_setting_1->priv);
 
-    add_interface("Device.IP.Interface.3.");
-    interface_setting_2 = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting.[Interface == 'Device.IP.Interface.3.']");
+    add_interface("Device.IP.Interface.3");
+    interface_setting_2 = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting.[Interface == 'Device.IP.Interface.3']");
     assert_non_null(interface_setting_2);
     assert_null(interface_setting_2->priv);
 
@@ -159,7 +159,7 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     assert_non_null(interface_setting_2->priv);
 
     info = (intf_info_t*) interface_setting_2->priv;
-    assert_true(strncmp(info->intf_path, "Device.IP.Interface.3.", 13) == 0);
+    assert_string_equal(info->intf_path, "Device.IP.Interface.3");
     assert_null(info->intf_name);
     assert_true(info->obj = interface_setting_2);
     assert_true(info->socket_fd == -1);

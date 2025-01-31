@@ -154,7 +154,7 @@ exit:
 
 void open_blackhole_prefix_query(void) {
     SAH_TRACEZ_IN(ME);
-    blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1.", "routing-manager", "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
+    blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1", "routing-manager", "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
     SAH_TRACEZ_OUT(ME);
 }
 
