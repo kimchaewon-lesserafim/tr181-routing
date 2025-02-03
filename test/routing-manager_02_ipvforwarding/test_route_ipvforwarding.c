@@ -112,6 +112,25 @@ static void netdev_del_route(const cstring_t interface, const cstring_t on_objec
     amxc_var_clean(&ret);
 }
 
+static void set_ipvforwarding_str_param(amxd_dm_t* dm, amxd_object_t* obj, const cstring_t param, const cstring_t val) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_value(cstring_t, &trans, param, val);
+    status = amxd_trans_apply(&trans, dm);
+    assert_true(status == amxd_status_ok);
+
+    amxd_trans_clean(&trans);
+}
+
+static void check_str_param(amxd_object_t* obj, const cstring_t param, const cstring_t exp_val) {
+    cstring_t val = amxd_object_get_value(cstring_t, obj, param, NULL);
+    assert_string_equal(val, exp_val);
+    free(val);
+}
+
 static void set_ip_route_enable(amxd_object_t* route_inst, bool enable) {
     amxd_trans_t trans;
     amxd_dm_t* dm = NULL;
@@ -197,8 +216,6 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     amxc_var_t data_cb;
     amxc_var_t data_cb2;
     amxc_var_t data_has_flag_cb;
-    cstring_t check_status = NULL;
-    cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
 
     amxc_var_init(&data_cb);
@@ -220,15 +237,11 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     trigger_getFirstParameter2_callback(&data_cb2);
 
     //CHECK enabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
-    assert_string_equal(check_gw_ip, "192.168.0.2");
-    assert_string_equal(check_status, "Enabled");
+    check_str_param(ip_route, "GatewayIPAddress", "192.168.0.2");
+    check_str_param(ip_route, "Status", "Enabled");
     assert_false(check_static_route);
     check_upgrade_persistent_params(ip_route, false);
-    free(check_status);
-    free(check_gw_ip);
 
     //TEST Invalid intf
     add_ipv4_route("TestPpp2", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "192.179.3.1");
@@ -245,13 +258,9 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     test_handle_events();
 
     //CHECK
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
-    assert_string_equal(check_status, "Error");
-    assert_string_equal(check_gw_ip, "");
+    check_str_param(ip_route, "GatewayIPAddress", "");
+    check_str_param(ip_route, "Status", "Error");
     check_upgrade_persistent_params(ip_route, false);
-    free(check_status);
-    free(check_gw_ip);
 
     //TEST valid interface
     amxc_var_set(cstring_t, &data_cb, "eth0");
@@ -260,24 +269,16 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     trigger_getFirstParameter2_callback(&data_cb2);
 
     //CHECK
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
-    assert_string_equal(check_status, "Enabled");
-    assert_string_equal(check_gw_ip, "192.168.0.3");
-    free(check_status);
-    free(check_gw_ip);
+    check_str_param(ip_route, "GatewayIPAddress", "192.168.0.3");
+    check_str_param(ip_route, "Status", "Enabled");
 
     //TEST invalid gw
     amxc_var_set(cstring_t, &data_cb, "");
     amxc_var_set(cstring_t, &data_cb2, "");
     trigger_getFirstParameter_callback(&data_cb);
     trigger_getFirstParameter2_callback(&data_cb2);
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
-    assert_string_equal(check_status, "Error");
-    assert_string_equal(check_gw_ip, "");
-    free(check_status);
-    free(check_gw_ip);
+    check_str_param(ip_route, "GatewayIPAddress", "");
+    check_str_param(ip_route, "Status", "Error");
 
     amxc_var_clean(&data_cb);
     amxc_var_clean(&data_cb2);
@@ -290,8 +291,6 @@ void test_ppp_ipvforwarding_is_up_route(UNUSED void** state) {
     amxc_var_t data_cb;
     amxc_var_t data_cb2;
     amxc_var_t data_has_flag_cb;
-    cstring_t check_status = NULL;
-    cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
 
     amxc_var_init(&data_cb);
@@ -313,33 +312,25 @@ void test_ppp_ipvforwarding_is_up_route(UNUSED void** state) {
     trigger_getFirstParameter2_callback(&data_cb2);
 
     //CHECK enabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
-    assert_string_equal(check_gw_ip, "192.168.0.2");
-    assert_string_equal(check_status, "Enabled");
+    check_str_param(ip_route, "GatewayIPAddress", "192.168.0.2");
+    check_str_param(ip_route, "Status", "Enabled");
     assert_false(check_static_route);
     check_upgrade_persistent_params(ip_route, false);
-    free(check_status);
-    free(check_gw_ip);
 
     //TEST DISABLE with is up
     amxc_var_set(bool, &data_has_flag_cb, 0);
     trigger_has_flag_callback(&data_has_flag_cb);
 
     //CHECK disabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    assert_string_equal(check_status, "Disabled");
-    free(check_status);
+    check_str_param(ip_route, "Status", "Disabled");
 
     //TEST ENABLE with is up
     amxc_var_set(bool, &data_has_flag_cb, 1);
     trigger_has_flag_callback(&data_has_flag_cb);
 
     //CHECK enabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    assert_string_equal(check_status, "Enabled");
-    free(check_status);
+    check_str_param(ip_route, "Status", "Enabled");
 
     amxc_var_clean(&data_cb);
     amxc_var_clean(&data_cb2);
@@ -350,34 +341,51 @@ void test_static_ipv4_ipvforwarding_route(UNUSED void** state) {
     amxd_dm_t* dm = NULL;
     amxd_object_t* ip_route = NULL;
     amxc_var_t data_cb;
-    cstring_t check_status = NULL;
-    cstring_t check_gw_ip = NULL;
+    amxc_var_t* addrs_ht = NULL;
     bool check_static_route = 0;
 
     amxc_var_init(&data_cb);
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv4_route("TestStatic1", "Device.IP.Interface.2.", "Static", "192.168.2.0", "255.255.255.0", "192.168.0.1");
+    add_ipv4_route("TestStatic1", "", "Static", "192.168.2.0", "255.255.255.0", "192.168.0.1");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestStatic1']");
     assert_non_null(ip_route);
 
-    amxc_var_set(bool, &data_cb, 1);
-    trigger_has_flag_callback(&data_cb);
-
     //CHECK enabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
-    assert_string_equal(check_status, "Enabled");
-    assert_string_equal(check_gw_ip, "192.168.0.1");
+    check_str_param(ip_route, "GatewayIPAddress", "192.168.0.1");
+    check_str_param(ip_route, "Status", "Enabled");
     assert_true(check_static_route);
     check_upgrade_persistent_params(ip_route, true);
-    free(check_status);
-    free(check_gw_ip);
 
+    // Remove GatewayIPAddress and check that route is in Error state
+    set_ipvforwarding_str_param(dm, ip_route, "GatewayIPAddress", "");
+    test_handle_events();
+
+    check_str_param(ip_route, "Status", "Error");
+
+    // Set Interface but only trigger hasFlag cb -> status should be Error since there is no interface name or gateway IP
+    set_ipvforwarding_str_param(dm, ip_route, "Interface", "Device.IP.Interface.2.");
+
+    test_handle_events();
+
+    amxc_var_set(bool, &data_cb, 1);
+    trigger_has_flag_callback(&data_cb);
     amxc_var_clean(&data_cb);
+
+    check_str_param(ip_route, "Status", "Error");
+
+    // Trigger getAddrs callback with interface name so status should go to Enabled
+    amxc_var_set_type(&data_cb, AMXC_VAR_ID_LIST);
+    addrs_ht = amxc_var_add_new(&data_cb);
+    amxc_var_set_type(addrs_ht, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, addrs_ht, "NetDevName", "eth0");
+    trigger_getAddrs_callback(&data_cb);
+    amxc_var_clean(&data_cb);
+
+    check_str_param(ip_route, "Status", "Enabled");
 }
 
 void test_dhcp_ipvforwarding_route(UNUSED void** state) {
@@ -469,8 +477,6 @@ void test_enable_trigger(UNUSED void** state) {
     amxd_object_t* ip_route = NULL;
     amxd_object_t* ip_route_parent = NULL;
     amxc_var_t data_cb;
-    cstring_t check_status = NULL;
-    cstring_t check_gw_ip = NULL;
     bool check_static_route = 0;
 
     amxc_var_init(&data_cb);
@@ -488,42 +494,32 @@ void test_enable_trigger(UNUSED void** state) {
     trigger_has_flag_callback(&data_cb);
 
     //CHECK enabled
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    check_gw_ip = amxd_object_get_value(cstring_t, ip_route, "GatewayIPAddress", NULL);
     check_static_route = amxd_object_get_value(bool, ip_route, "StaticRoute", NULL);
-    assert_string_equal(check_status, "Enabled");
-    assert_string_equal(check_gw_ip, "192.168.0.1");
+    check_str_param(ip_route, "GatewayIPAddress", "192.168.0.1");
+    check_str_param(ip_route, "Status", "Enabled");
     assert_true(check_static_route);
     check_upgrade_persistent_params(ip_route, true);
-    free(check_status);
-    free(check_gw_ip);
 
     //TEST disable
     set_ip_route_enable(ip_route, 0);
     test_handle_events();
 
     //CHECK
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    assert_string_equal(check_status, "Disabled");
-    free(check_status);
+    check_str_param(ip_route, "Status", "Disabled");
 
     //TEST enable
     set_ip_route_enable(ip_route, 1);
     test_handle_events();
     trigger_has_flag_callback(&data_cb);
 
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    assert_string_equal(check_status, "Enabled");
-    free(check_status);
+    check_str_param(ip_route, "Status", "Enabled");
 
     //TEST global disable
     set_ip_route_enable(ip_route_parent, 0);
     test_handle_events();
 
     //CHECK
-    check_status = amxd_object_get_value(cstring_t, ip_route, "Status", NULL);
-    assert_string_equal(check_status, "Disabled");
-    free(check_status);
+    check_str_param(ip_route, "Status", "Disabled");
 
     set_ip_route_enable(ip_route_parent, 1);
     test_handle_events();
