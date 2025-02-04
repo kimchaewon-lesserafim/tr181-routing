@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.1 - 2025-02-04(13:04:15 +0000)
+
+### Other
+
+- [Routing] Static IPv4 routes no longer work without GatewayIPAddress
+
 ## Release v1.21.0 - 2025-01-31(14:35:20 +0000)
 
 ### Other

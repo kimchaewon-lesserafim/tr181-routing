@@ -1,3 +1,9 @@
+routing-manager (1.21.1) unstable; urgency=medium
+
+  * [Routing] Static IPv4 routes no longer work without GatewayIPAddress
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 04 Feb 2025 13:04:15 +0000
+
 routing-manager (1.21.0) unstable; urgency=medium
 
   * [IPv6][Routing] No IPv6 blackhole route is created
