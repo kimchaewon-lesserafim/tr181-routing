@@ -80,6 +80,9 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_can_load_module),
+        cmocka_unit_test(test_module_has_functions),
+        cmocka_unit_test(test_add_ipv4_route),
+        cmocka_unit_test(test_add_ipv6_route),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

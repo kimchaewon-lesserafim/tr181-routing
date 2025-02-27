@@ -2,12 +2,12 @@ include ../test_defines.mk
 
 TARGET = run_test
 TARGET_MODULE = ../modules_under_test/target_module.so
-SOURCES += $(wildcard ./*.c)
-OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
+TARGET_SOURCES = $(wildcard ./*.c)
+TARGET_OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(TARGET_SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
-MOCK_WRAP= amxb_call \
-           amxm_execute_function
+MOCK_WRAP=rtnl_route_add \
+		  if_nametoindex
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 
