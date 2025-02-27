@@ -30,7 +30,10 @@
              *
              * @version 1.0
              */
-            %persistent bool Enable = false;
+            %persistent bool Enable { 
+                    default "false";
+                    userflags %upc;
+            }
 
             /**
              * The status of this Router entry. Enumeration of:
@@ -69,10 +72,20 @@
 
             /**
              * A non-volatile unique value used to reference the routing table.
-             * The value MUST NOT change once it's been assigned.
+             * 
              */
             %unique %persistent %protected string RoutingTableName {
                 on action validate call check_maximum_length 16;
+                userflags %upc;
+            }
+
+            /**
+             * A non-volatile unique value used to reference the routing table.
+             * The value MUST NOT change once it's been assigned.
+             */
+            %unique %persistent %protected uint32 RoutingTableID {
+                on action validate call check_range [0, 254];
+                userflags %upc;
             }
 
             /**
