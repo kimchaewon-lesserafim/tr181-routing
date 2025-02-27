@@ -839,6 +839,7 @@ static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_va
     SAH_TRACEZ_IN(ME);
     ipvx_t ipvx = IPV4;
     amxd_object_t* parent = NULL;
+    amxd_object_t* router_inst = NULL;
     const cstring_t parent_name = NULL;
 
     when_null_trace(data, exit, ERROR, "no valid variant was given");
@@ -860,6 +861,9 @@ static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_va
         ipvx = IPV6;
     }
     amxc_var_add_key(uint32_t, data, "IPVx", ipvx);
+
+    router_inst = amxd_object_get_parent(parent);
+    amxc_var_add_key(uint32_t, data, "RoutingTableID", amxd_object_get_value(uint32_t, router_inst, "RoutingTableID", NULL));
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
