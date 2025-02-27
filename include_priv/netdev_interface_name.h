@@ -74,7 +74,6 @@ int netdev_link_from_path(const char* path);
 rmi_return_code_t netdev_set_interface_name(const cstring_t path, amxd_object_t* object);
 void netdev_interface_name_init(void);
 void netdev_interface_name_cleanup(void);
-void netdev_unsubscribe_get_ip_path(amxd_object_t* object);
 
 #ifdef __cplusplus
 }
