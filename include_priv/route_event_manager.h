@@ -84,14 +84,12 @@ typedef struct {
 } table_entry_t;
 
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
-                                                              const char* base_object,
                                                               const char* originator_netdev_object,
                                                               const char* table_name,
                                                               amxc_var_t* forwarding_instance_data,
                                                               amxd_object_t** ret_object);
 
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
-                                                             const char* base_object,
                                                              const amxc_var_t* const event_data,
                                                              amxc_var_t* forwarding_instance_data,
                                                              amxd_object_t** ret_object);

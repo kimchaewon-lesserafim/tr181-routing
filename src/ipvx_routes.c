@@ -147,7 +147,6 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
     amxc_var_add_key(cstring_t, &ipvx_forwarding, "Origin", "Automatic");
 
     rc = route_event_manager_netdev_route_event_add(route_event_manager,
-                                                    config->object_template,
                                                     event_data,
                                                     &ipvx_forwarding,
                                                     &object);
@@ -228,9 +227,8 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
     amxc_var_add_key(bool, &route, "Enable", true);
     amxc_var_add_key(cstring_t, &route, "Origin", "Automatic");
     rc = route_event_manager_add_forwarding_instance(mgr,
-                                                     config->object_template,
                                                      key,
-                                                     GETP_CHAR(netdev_route, "Table"),
+                                                     GET_CHAR(netdev_route, "Table"),
                                                      &route,
                                                      &object);
     when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");
