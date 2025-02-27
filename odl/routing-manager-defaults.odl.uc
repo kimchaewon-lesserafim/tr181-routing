@@ -9,6 +9,7 @@ include "global_ip_interfaces.odl";
             parameter Alias = "main";
             parameter Enable = true;
             parameter RoutingTableName = "main";
+            parameter RoutingTableID = "254";
         }
     }
     object 'Routing.RouteInformation' {
