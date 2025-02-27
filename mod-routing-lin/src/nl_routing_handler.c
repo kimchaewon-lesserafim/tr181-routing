@@ -64,19 +64,14 @@
 #include <string.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
-#include <stdio.h>
-#include <netinet/in.h>
-#include <net/route.h>
-#include <arpa/inet.h>
-#include <sys/ioctl.h>
 #include <net/if.h>
-#include <linux/rtnetlink.h>
+#include <netlink/netlink.h>
+#include <netlink/route/route.h>
+#include <netlink/route/addr.h>
+#include <ipat/ipat_text.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-#include <errno.h>
-
-#include "ipvx_route_handler.h"
 
 #include "mod_routing_lin.h"
 #define ME "mod-routing"
@@ -91,374 +86,230 @@
 
 #define str_empty(s) ((s) == NULL || (s)[0] == '\0')
 
-struct _rtnlmsg {
-    unsigned int buflen;
-    unsigned short hdrlen;
-    struct nlmsghdr* nlmsg;
-    char buf[0];
-};
+static int str_to_route_type(const cstring_t str) {
+    int type = RTN_UNSPEC;
 
-typedef struct _rtnlmsg rtnlmsg_t;
-
-static union {
-    char raw[8192];
-    rtnlmsg_t msg;
-} static_rtnlmsg_buffer = {.msg = {.buflen = 8192, .hdrlen = 0, .nlmsg = (struct nlmsghdr*) static_rtnlmsg_buffer.msg.buf}};
-
-static rtnlmsg_t* rtnlmsg_instance(void) {
-    SAH_TRACEZ_IN(ME);
-    SAH_TRACEZ_OUT(ME);
-    return &static_rtnlmsg_buffer.msg;
-}
-
-static int rta_addSubAttr(struct rtattr* rta, unsigned int maxlen, unsigned short type, unsigned short sub_len, const void* sub_data) {
-    unsigned short len = RTA_LENGTH(sub_len);
-    struct rtattr* subrta;
-
-    if((unsigned int) RTA_ALIGN(rta->rta_len) + len > maxlen) {
-        SAH_TRACEZ_ERROR(ME, "Not enough room to add attribute %hu to struct rtattr (%lu bytes short)",
-                         type, (unsigned long) (maxlen - RTA_ALIGN(rta->rta_len) + len));
-        return -1;
+    when_null(str, exit);
+    if(strcmp(str, IPV6_ROUTE_TYPE_NORMAL) == 0) {
+        type = RTN_UNICAST;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_RECEIVE) == 0) {
+        type = RTN_LOCAL;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_BLACKHOLE) == 0) {
+        type = RTN_BLACKHOLE;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_UNREACHABLE) == 0) {
+        type = RTN_UNREACHABLE;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_PROHIBIT) == 0) {
+        type = RTN_PROHIBIT;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_ANYCAST) == 0) {
+        type = RTN_ANYCAST;
+    } else if(strcmp(str, IPV6_ROUTE_TYPE_MULTICAST) == 0) {
+        type = RTN_MULTICAST;
     }
-    subrta = (struct rtattr*) (((char*) rta) + RTA_ALIGN(rta->rta_len));
-    subrta->rta_type = type;
-    subrta->rta_len = len;
-    memcpy(RTA_DATA(subrta), sub_data, sub_len);
-    rta->rta_len = NLMSG_ALIGN(rta->rta_len) + len;
-    return 0;
+exit:
+    return type;
 }
 
-static void rtnlmsg_addAttr(rtnlmsg_t* msg, unsigned short type, unsigned short len, const void* data) {
-    SAH_TRACEZ_IN(ME);
-    unsigned short rtalen = RTA_LENGTH(len);
-    if((unsigned int) NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen + ((char*) msg->nlmsg - (char*) msg) > msg->buflen) {
-        SAH_TRACEZ_ERROR(ME, "Not enough room to add attribute %hu to netlink message (%lu bytes short)", type,
-                         (unsigned long) (NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen + ((char*) msg->nlmsg - (char*) msg) - msg->buflen));
+static cstring_t ip_to_prefix(const cstring_t addr, const cstring_t subnet_mask) {
+    amxc_string_t ip;
+    cstring_t prefix = NULL;
+
+    when_str_empty(addr, exit);
+    if(str_empty(subnet_mask)) {
+        prefix = strdup(addr);
         goto exit;
     }
-    struct rtattr* rta = (struct rtattr*) (((char*) msg->nlmsg) + NLMSG_ALIGN(msg->nlmsg->nlmsg_len));
-    rta->rta_type = type;
-    rta->rta_len = rtalen;
-    if(len > 0) {
-        memcpy(RTA_DATA(rta), data, len);
-    }
-    msg->nlmsg->nlmsg_len = NLMSG_ALIGN(msg->nlmsg->nlmsg_len) + rtalen;
+
+    amxc_string_init(&ip, 0);
+    amxc_string_setf(&ip, "%s/%s", addr, subnet_mask);
+
+    prefix = ipat_text_to_subnet(amxc_string_get(&ip, 0));
+
+    amxc_string_clean(&ip);
 exit:
-    SAH_TRACEZ_OUT(ME);
+    return prefix;
 }
 
-static void rtnlmsg_initialize(rtnlmsg_t* msg, unsigned int buflen, unsigned short type, unsigned short hdrlen, unsigned short flags) {
-    SAH_TRACEZ_IN(ME);
-    memset(msg, 0, buflen);
-    msg->buflen = buflen;
-    msg->hdrlen = hdrlen;
-    msg->nlmsg = (struct nlmsghdr*) msg->buf;
-    msg->nlmsg->nlmsg_len = NLMSG_LENGTH(hdrlen);
-    msg->nlmsg->nlmsg_type = type;
-    msg->nlmsg->nlmsg_flags = flags;
-    SAH_TRACEZ_OUT(ME);
-}
+static cstring_t get_dest_ip(const amxc_var_t* data) {
+    cstring_t dest_ip = NULL;
 
-static int rtnl_send(int fd, rtnlmsg_t* msg) {
-    SAH_TRACEZ_IN(ME);
-    int rv = -1;
-    struct iovec iov;
-    struct msghdr msghdr;
-    struct sockaddr_nl addr;
-
-    when_null_trace(msg, exit, ERROR, "No rtnetlink message provided");
-    when_null_trace(msg->nlmsg, exit, ERROR, "Does not contain netlink message");
-
-    memset(&msghdr, 0, sizeof(struct msghdr));
-    memset(&addr, 0, sizeof(struct sockaddr_nl));
-
-    msg->nlmsg->nlmsg_seq = 1;
-    msg->nlmsg->nlmsg_pid = 0;
-    addr.nl_family = AF_NETLINK;
-
-    iov.iov_base = msg->nlmsg;
-    iov.iov_len = msg->nlmsg->nlmsg_len;
-
-    msghdr.msg_name = &addr;
-    msghdr.msg_namelen = sizeof(struct sockaddr_nl);
-    msghdr.msg_iov = &iov;
-    msghdr.msg_iovlen = 1;
-    when_false_trace(sendmsg(fd, &msghdr, 0) > 0, exit, ERROR, "Failed to send netlink message, '%s'", strerror(errno));
-    rv = 0;
-
-exit:
-    SAH_TRACEZ_OUT(ME);
-    return rv;
-}
-
-static int rtnl_response(int fd, rtnlmsg_t* msg) {
-    struct iovec iov;
-    struct msghdr msghdr;
-    struct sockaddr_nl addr;
-    int size;
-    struct nlmsghdr* h;
-
-    iov.iov_base = msg->nlmsg;
-    iov.iov_len = msg->buflen - offsetof(rtnlmsg_t, buf);
-
-    msghdr.msg_name = &addr;
-    msghdr.msg_namelen = sizeof(addr);
-    msghdr.msg_iov = &iov;
-    msghdr.msg_iovlen = 1;
-
-    while(1) {
-        size = recvmsg(fd, &msghdr, 0);
-        if(size == 0) {
-            SAH_TRACEZ_ERROR(ME, "EOF on netlink");
-            return -1;
-        } else if(size < 0) {
-            if((errno == EINTR) || (errno == EAGAIN)) {
-                continue;
-            }
-            SAH_TRACEZ_ERROR(ME, "Failed to receive netlink message, '%s'", strerror(errno));
-            return -1;
-        }
-
-        if(msghdr.msg_namelen != sizeof(addr)) {
-            SAH_TRACEZ_ERROR(ME, "Invalid sender address length, %d != %d", (int) msghdr.msg_namelen, (int) sizeof(addr));
-            return -1;
-        }
-
-        h = (struct nlmsghdr*) msg->nlmsg;
-        while(size >= (int) sizeof(*h)) {
-            int len = h->nlmsg_len;
-            int l = len - sizeof(*h);
-
-            if((l < 0) || (len > size)) {
-                SAH_TRACEZ_ERROR(ME, "Malformed message (%d, %d, %d)", l, len, size);
-                return -1;
-            }
-
-            if(h->nlmsg_type == NLMSG_ERROR) {
-                struct nlmsgerr* err = (struct nlmsgerr*) NLMSG_DATA(h);
-                int error = err->error;
-
-                if(l < (int) sizeof(struct nlmsgerr)) {
-                    SAH_TRACEZ_ERROR(ME, "ERROR truncated");
-                    return -1;
-                }
-
-                if(!error) {
-                    return 0;
-                } else {
-                    SAH_TRACEZ_ERROR(ME, "Netlink command failed, '%s'", strerror(-error));
-                    return -1;
-                }
-            }
-
-            SAH_TRACEZ_ERROR(ME, "Unexpected netlink reply");
-            size -= NLMSG_ALIGN(len);
-            h = (struct nlmsghdr*) ((char*) h + NLMSG_ALIGN(len));
-        }
-    }
-
-    SAH_TRACEZ_ERROR(ME, "Failed to get the netlink command result");
-    return -1;
-}
-
-static unsigned int ipv4_mask2plen(const char* param) {
-    unsigned char mask[4];
-    unsigned int plen = 0;
-    int i = 0;
-
-    when_str_empty(param, exit);
-    when_false(inet_pton(AF_INET, param, mask) > 0, exit);
-
-    while(i < 4) {
-        unsigned char c = mask[i++];
-        if(c == 0xff) {
-            plen += 8;
+    if(GET_ARG(data, "DestIPPrefix") != NULL) {
+        if(!str_empty(GET_CHAR(data, "DestIPPrefix"))) {
+            dest_ip = strdup(GET_CHAR(data, "DestIPPrefix"));
         } else {
-            while(c & 0x80) {
-                plen++;
-                c <<= 1;
-            }
-            break;
+            // DestIPPrefix is empty string so match all prefixes
+            dest_ip = strdup("::/0");
+        }
+    } else if((GET_ARG(data, "DestIPAddress") != NULL)) {
+        if(str_empty(GET_CHAR(data, "DestIPAddress")) && str_empty(GET_CHAR(data, "DestSubnetMask"))) {
+            // if both DestIPAddress and DestSubnetMask are empty, this route is a default route
+            dest_ip = strdup("0.0.0.0/0");
+        } else {
+            dest_ip = ip_to_prefix(GET_CHAR(data, "DestIPAddress"), GET_CHAR(data, "DestSubnetMask"));
         }
     }
-
-exit:
-    return plen;
+    return dest_ip;
 }
 
-static bool ip_read(const int af, const char* param, unsigned char* addr) {
-    bool result = false;
+static const cstring_t get_gateway(const amxc_var_t* data) {
+    const cstring_t gateway = GET_CHAR(data, "GatewayIPAddress");
 
-    when_str_empty(param, exit);
-    when_null(addr, exit);
-
-    result = inet_pton(af, param, addr) > 0;
-
-exit:
-    return result;
-}
-
-static bool ipv6_read_prefix(const char* param, unsigned char* addr, unsigned int* plen) {
-    bool result = false;
-    amxc_string_t ipv6_with_length;
-    int pos_backslash;
-
-    amxc_string_init(&ipv6_with_length, 0);
-
-    when_null(addr, exit);
-    when_null(plen, exit);
-    *plen = 0;
-    when_str_empty_status(param, exit, result = true);
-
-    amxc_string_set(&ipv6_with_length, param);
-    pos_backslash = amxc_string_search(&ipv6_with_length, "/", 0);
-    if(pos_backslash >= 0) {
-        when_false(sscanf(amxc_string_get(&ipv6_with_length, pos_backslash + 1), "%u", plen) == 1, exit);
-        amxc_string_remove_at(&ipv6_with_length, pos_backslash, SIZE_MAX);
-    } else {
-        *plen = 128;
+    if(gateway == NULL) {
+        gateway = GET_CHAR(data, "NextHop");
     }
+    return gateway;
+}
 
-    result = inet_pton(AF_INET6, amxc_string_get(&ipv6_with_length, 0), addr) > 0;
+static void route_set_intf(struct rtnl_nexthop* nexthop, const cstring_t if_name) {
+    if(!str_empty(if_name)) {
+        int index = if_nametoindex(if_name);
+        if(index != 0) {
+            rtnl_route_nh_set_ifindex(nexthop, index);
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Could not get index for interface %s", if_name);
+        }
+    }
+}
 
+static void route_set_forwarding_metric(struct rtnl_route* route, int32_t forwarding_metric) {
+    if(forwarding_metric > 0) {
+        /* ForwardingMetric is an int32 which is either -1 (metric not to be used) or a positive integer. */
+        rtnl_route_set_priority(route, forwarding_metric);
+    }
+}
+
+static void route_set_gateway(struct rtnl_nexthop* nexthop, const cstring_t gateway, bool ipv6) {
+    if(!str_empty(gateway)) {
+        struct nl_addr* gw_addr = NULL;
+        if(nl_addr_parse(gateway, ipv6 ? AF_INET6 : AF_INET, &gw_addr) < 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to parse %s address %s", ipv6 ? "IPv6" : "IPv4", gateway);
+        } else {
+            rtnl_route_nh_set_gateway(nexthop, gw_addr);
+        }
+    }
+}
+
+static void route_set_dst_addr(struct rtnl_route* route, const cstring_t dst_addr, bool ipv6) {
+    if(dst_addr != NULL) {
+        struct nl_addr* dest = NULL;
+        if(nl_addr_parse(dst_addr, ipv6 ? AF_INET6 : AF_INET, &dest) < 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to parse %s address %s", ipv6 ? "IPv6" : "IPv4", dst_addr);
+        } else {
+            when_failed_trace(rtnl_route_set_dst(route, dest), exit, ERROR, "Failed to set %s as destination address for route", dst_addr);
+        }
+    }
 exit:
-    amxc_string_clean(&ipv6_with_length);
-    return result;
+    return;
+}
+
+static void route_set_src_pref(struct rtnl_route* route, const cstring_t src_pref, bool ipv6) {
+    if(src_pref != NULL) {
+        struct nl_addr* src = NULL;
+        if(nl_addr_parse(src_pref, ipv6 ? AF_INET6 : AF_INET, &src) < 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to parse %s prefix %s", ipv6 ? "IPv6" : "IPv4", src_pref);
+        } else {
+            when_failed_trace(rtnl_route_set_src(route, src), exit, ERROR, "Failed to set %s as source prefix for route", src_pref);
+        }
+    }
+exit:
+    return;
+}
+
+static void route_set_type(struct rtnl_route* route, int type) {
+    if(type != RTN_UNSPEC) {
+        rtnl_route_set_type(route, type);
+    }
+}
+
+static void route_set_mtu(struct rtnl_route* route, uint32_t mtu) {
+    if(mtu > 0) {
+        rtnl_route_set_metric(route, RTAX_MTU, mtu);
+    }
+}
+
+static struct nl_sock* init_netlink_socket(void) {
+    struct nl_sock* sock = nl_socket_alloc();
+
+    when_null_trace(sock, exit, ERROR, "Failed to allocate netlink socket");
+    if(nl_connect(sock, NETLINK_ROUTE) < 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to connect to netlink protocol");
+        nl_socket_free(sock);
+        sock = NULL;
+    }
+exit:
+    return sock;
+}
+
+static struct rtnl_route* init_route(void) {
+    struct rtnl_route* route = rtnl_route_alloc();
+    struct rtnl_nexthop* nexthop = NULL;
+
+    when_null_trace(route, exit, ERROR, "Failed to allocate route");
+
+    nexthop = rtnl_route_nh_alloc();
+    if(nexthop == NULL) {
+        rtnl_route_put(route);
+        route = NULL;
+        SAH_TRACEZ_ERROR(ME, "Failed to allocate nexthop");
+        goto exit;
+    }
+    rtnl_route_add_nexthop(route, nexthop);
+exit:
+    return route;
 }
 
 static int nl_routing_action(const amxc_var_t* data, unsigned short action_type) {
-    SAH_TRACEZ_IN(ME);
-    int rv = -1;
-    rtnlmsg_t* msg = rtnlmsg_instance();
-    const cstring_t interface_name = GET_CHAR(data, "interface_name");
-    int fd = socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
-    unsigned int index = 0;
-    unsigned short flags = NLM_F_REQUEST | NLM_F_ACK;
-    ipvx_t version = (ipvx_t) GET_UINT32(data, "IPVx");
-    const int af = (IPV4 == version) ? AF_INET : AF_INET6;
-    const int addr_len = (IPV4 == version) ? 4 : 16;
-    unsigned char addr[16];
-    unsigned int plen;
-    const cstring_t nexthop = GET_CHAR(data, (IPV4 == version ? "GatewayIPAddress" : "NextHop"));
-    const int32_t metric = GET_INT32(data, "ForwardingMetric");
+    struct nl_sock* sock = NULL;
+    struct rtnl_route* route = NULL;
+    struct rtnl_nexthop* nexthop = NULL;
+    const cstring_t if_name = GET_CHAR(data, "interface_name");
+    const cstring_t gateway = get_gateway(data);
+    const cstring_t src_pref = GET_CHAR(get_prefixed_parameter_value(data, "SourceIPPrefix"), NULL);
+    cstring_t dst_addr = get_dest_ip(data);
     const uint32_t mtu = GET_UINT32(get_prefixed_parameter_value(data, "MTU"), NULL);
-    amxc_string_t trace;
+    bool ipv6 = GET_BOOL(data, "IPVx");
+    int rv = -1;
 
-    amxc_string_init(&trace, 0);
-    amxc_string_appendf(&trace, "%s IPv%d route ", (action_type == RTM_NEWROUTE ? "Add" : "Delete"), (IPV4 == version ? 4 : 6));
+    when_true_trace((str_empty(if_name) && str_empty(gateway)), exit, WARNING, "Not possible to add route without either interface or gateway configured");
+
+    sock = init_netlink_socket();
+    when_null_trace(sock, exit, ERROR, "Failed to initialize netlink socket");
+
+    route = init_route();
+    when_null_trace(route, exit, ERROR, "Failed to allocate route object");
+    nexthop = rtnl_route_nexthop_n(route, 0);
+
+    route_set_intf(nexthop, if_name);
+    route_set_forwarding_metric(route, GET_INT32(data, "ForwardingMetric"));
+    route_set_gateway(nexthop, gateway, ipv6);
+    route_set_src_pref(route, src_pref, ipv6);
+    route_set_dst_addr(route, dst_addr, ipv6);
+    route_set_type(route, str_to_route_type(GET_CHAR(data, "Type")));
+    rtnl_route_set_table(route, GET_UINT32(data, "RoutingTableID"));
+    route_set_mtu(route, mtu);
 
     if(action_type == RTM_NEWROUTE) {
-        flags |= NLM_F_CREATE;
-    }
-    rtnlmsg_initialize(msg, msg->buflen, action_type, sizeof(struct rtmsg), flags);
-
-    struct rtmsg* rt = (struct rtmsg*) NLMSG_DATA(msg->nlmsg);
-    rt->rtm_family = af;
-    rt->rtm_table = RT_TABLE_MAIN;
-    rt->rtm_protocol = RTPROT_BOOT;
-    rt->rtm_scope = RT_SCOPE_UNIVERSE;
-    rt->rtm_type = RTN_UNICAST;
-
-    if(!str_empty(interface_name)) {
-        index = if_nametoindex(interface_name);
-        when_true_trace(index == 0, exit, ERROR, "Interface %s does not exist", interface_name);
-        rtnlmsg_addAttr(msg, RTA_OIF, sizeof(unsigned int), &index);
-        amxc_string_appendf(&trace, "device %s ", interface_name);
-    }
-
-    if(IPV4 == version) {
-        const cstring_t mask = GET_CHAR(data, "DestSubnetMask");
-        const cstring_t dest = GET_CHAR(data, "DestIPAddress");
-        rt->rtm_dst_len = ipv4_mask2plen(mask);
-        if(rt->rtm_dst_len != 0) {
-            when_false_trace(ip_read(af, dest, addr), exit, ERROR, "Invalid DestIPAddress value");
-            rtnlmsg_addAttr(msg, RTA_DST, addr_len, addr);
+        if(rtnl_route_add(sock, route, NLM_F_CREATE) < 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to add route");
+            goto exit;
         }
-        amxc_string_appendf(&trace, "%s/%s ", (dest ? dest : ""), (mask ? mask : ""));
-    } else {
-        const cstring_t type = GET_CHAR(data, "Type");
-        const cstring_t dstip = GET_CHAR(data, "DestIPPrefix");
-        const cstring_t srcip = GET_CHAR(get_prefixed_parameter_value(data, "SourceIPPrefix"), NULL);
-
-        if(!str_empty(type)) {
-            if(strcmp(type, IPV6_ROUTE_TYPE_UNREACHABLE) == 0) {
-                rt->rtm_type = RTN_UNREACHABLE;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_BLACKHOLE) == 0) {
-                rt->rtm_type = RTN_BLACKHOLE;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_PROHIBIT) == 0) {
-                rt->rtm_type = RTN_PROHIBIT;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_RECEIVE) == 0) {
-                rt->rtm_type = RTN_LOCAL;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_NORMAL) == 0) {
-                rt->rtm_type = RTN_UNICAST;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_ANYCAST) == 0) {
-                rt->rtm_type = RTN_ANYCAST;
-            } else if(strcmp(type, IPV6_ROUTE_TYPE_MULTICAST) == 0) {
-                rt->rtm_type = RTN_MULTICAST;
-            } else {
-                SAH_TRACEZ_ERROR(ME, "Failed to find a valid type %s", type);
-            }
-        }
-        amxc_string_appendf(&trace, "type %d ", (int) rt->rtm_type);
-
-        when_false_trace(ipv6_read_prefix(dstip, addr, &plen), exit, ERROR, "Invalid DestIPPrefix value");
-        rt->rtm_dst_len = plen;
-        if(rt->rtm_dst_len != 0) {
-            rtnlmsg_addAttr(msg, RTA_DST, addr_len, addr);
-        }
-        amxc_string_appendf(&trace, "%s ", str_empty(dstip) ? "::/0" : dstip);
-
-        if(!str_empty(srcip)) {
-            when_false_trace(ipv6_read_prefix(srcip, addr, &plen), exit, ERROR, "Invalid SourceIPPrefix value");
-            rt->rtm_src_len = plen;
-            rtnlmsg_addAttr(msg, RTA_SRC, addr_len, addr);
-            amxc_string_appendf(&trace, "from %s ", srcip);
+    } else if(action_type == RTM_DELROUTE) {
+        if(rtnl_route_delete(sock, route, 0) < 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to delete route");
+            goto exit;
         }
     }
-
-    if(!str_empty(nexthop)) {
-        when_false_trace(ip_read(af, nexthop, addr), exit, ERROR, "Invalid next hop value");
-        for(int i = 0; i < addr_len; i++) {
-            if(addr[i] != 0) {
-                /* Address different than 0.0.0.0 or :: */
-                rtnlmsg_addAttr(msg, RTA_GATEWAY, addr_len, addr);
-                amxc_string_appendf(&trace, "via %s ", nexthop);
-                break;
-            }
-        }
-    }
-
-    if((action_type != RTM_DELROUTE) && (metric > 0)) {
-        /* ForwardingMetric is an int32 which is either -1 (metric not to be used) or a positive integer.
-           If it's larger than 0, it can safely be cast to a uint32 which is the data type in Netlink.*/
-        rtnlmsg_addAttr(msg, RTA_PRIORITY, sizeof(metric), &metric);
-        amxc_string_appendf(&trace, "metric %u ", metric);
-    }
-
-    if(mtu > 0) {
-        char buf[64];
-        struct rtattr* rta = (void*) buf;
-
-        rta->rta_type = RTA_METRICS;
-        rta->rta_len = RTA_LENGTH(0);
-
-        rta_addSubAttr(rta, sizeof(buf), RTAX_MTU, sizeof(mtu), &mtu);
-
-        rtnlmsg_addAttr(msg, RTA_METRICS, RTA_PAYLOAD(rta), RTA_DATA(rta));
-        amxc_string_appendf(&trace, "mtu %u ", mtu);
-    }
-
-    SAH_TRACEZ_INFO(ME, "%s", amxc_string_get(&trace, 0));
-    rv = rtnl_send(fd, msg);
-    if(rv == 0) {
-        rtnlmsg_initialize(msg, msg->buflen, 0, sizeof(struct rtmsg), 0);
-        rv = rtnl_response(fd, msg);
-    }
-
+    rv = 0;
 exit:
-    amxc_string_clean(&trace);
-    close(fd);
-    SAH_TRACEZ_OUT(ME);
+    free(dst_addr);
+    if(route != NULL) {
+        nl_addr_put(rtnl_route_get_dst(route));
+        nl_addr_put(rtnl_route_get_src(route));
+    }
+    if(nexthop != NULL) {
+        nl_addr_put(rtnl_route_nh_get_gateway(nexthop));
+    }
+    rtnl_route_put(route);
+    nl_socket_free(sock);
     return rv;
 }
 

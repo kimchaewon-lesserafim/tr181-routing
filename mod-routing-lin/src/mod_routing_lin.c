@@ -82,9 +82,12 @@ static int lin_add_route(UNUSED const char* function_name,
                          amxc_var_t* ret) {
     SAH_TRACEZ_IN(ME);
     int ret_val = -1;
-
-    ret_val = nl_route_add(args);
-
+    uint32_t table_id = GET_UINT32(args, "RoutingTableID");
+    if(table_id != 0) {
+        ret_val = nl_route_add(args);
+    } else {
+        ret_val = ipvx_route_add(args);
+    }
     amxc_var_set(int32_t, ret, ret_val);
     SAH_TRACEZ_OUT(ME);
     return 0;
@@ -95,9 +98,12 @@ static int lin_remove_route(UNUSED const char* function_name,
                             amxc_var_t* ret) {
     SAH_TRACEZ_IN(ME);
     int ret_val = -1;
-
-    ret_val = nl_route_del(args);
-
+    uint32_t table_id = GET_UINT32(args, "RoutingTableID");
+    if(table_id != 0) {
+        ret_val = nl_route_del(args);
+    } else {
+        ret_val = ipvx_route_remove(args);
+    }
     amxc_var_set(int32_t, ret, ret_val);
     SAH_TRACEZ_OUT(ME);
     return 0;
