@@ -84,7 +84,6 @@ typedef struct {
 
 typedef struct ipvx_routes_config {
     const char* netdev_query;
-    const char* object_template;
     const param_to_str to_str;
     const netdev_transform_t* const mapping;
     const tr181_transform_fn_t tr181_compl_transform;

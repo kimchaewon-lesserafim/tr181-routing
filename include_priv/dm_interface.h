@@ -67,7 +67,7 @@
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 
-amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
+amxd_status_t dm_interface_add_ip_forwarding_instance(amxd_object_t* object,
                                                       amxc_var_t* ipvx_route_data,
                                                       amxd_object_t** instance);
 
