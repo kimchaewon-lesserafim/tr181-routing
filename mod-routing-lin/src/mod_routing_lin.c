@@ -82,16 +82,9 @@ static int lin_add_route(UNUSED const char* function_name,
                          amxc_var_t* ret) {
     SAH_TRACEZ_IN(ME);
     int ret_val = -1;
-    const char* origin = GETP_CHAR(args, "Origin");
 
-    when_str_empty_trace(origin, exit, ERROR, "No origin provided")
-    if((strcmp(origin, "IPCP") == 0)) {
-        ret_val = nl_route_add(args);
-    } else {
-        ret_val = ipvx_route_add(args);
-    }
+    ret_val = nl_route_add(args);
 
-exit:
     amxc_var_set(int32_t, ret, ret_val);
     SAH_TRACEZ_OUT(ME);
     return 0;
@@ -102,16 +95,9 @@ static int lin_remove_route(UNUSED const char* function_name,
                             amxc_var_t* ret) {
     SAH_TRACEZ_IN(ME);
     int ret_val = -1;
-    const char* origin = GETP_CHAR(args, "Origin");
 
-    when_str_empty_trace(origin, exit, ERROR, "No origin provided")
-    if((strcmp(origin, "IPCP") == 0)) {
-        ret_val = nl_route_del(args);
-    } else {
-        ret_val = ipvx_route_remove(args);
-    }
+    ret_val = nl_route_del(args);
 
-exit:
     amxc_var_set(int32_t, ret, ret_val);
     SAH_TRACEZ_OUT(ME);
     return 0;

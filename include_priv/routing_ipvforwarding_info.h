@@ -77,16 +77,17 @@ extern "C" {
 typedef struct route_forwarding_info {
     netmodel_query_t* nm_query;
     netmodel_query_t* nm_query2;
-    netmodel_query_t* nm_query_is_up;//Currently only used for ppp
-    netmodel_query_t* nm_query_ipv4_addr;
+    netmodel_query_t* nm_query_is_up;
+    netmodel_query_t* nm_query_ip_addr;
+    netmodel_query_t* nm_query_src_ip_prefix;
     amxd_object_t* obj;
     cstring_t intf_path;
     cstring_t intf_name;
     amxc_var_t* last_set_route;
     bool added_by_netdev;
     bool removed_by_netdev;
-    bool is_up;//Currently only used for ppp
-    cstring_t ipv4_route_address;
+    bool is_up;
+    cstring_t gateway_address;
 } route_forwarding_info_t;
 
 /**********************************************************
@@ -99,6 +100,7 @@ typedef struct route_forwarding_info {
 
 amxd_status_t route_forwarding_info_create(amxd_object_t* obj);
 void route_forwarding_info_clear(amxd_object_t* obj);
+void route_forwarding_info_close_queries(route_forwarding_info_t* info);
 void route_forwarding_info_clear_content(route_forwarding_info_t* info);
 
 #ifdef __cplusplus

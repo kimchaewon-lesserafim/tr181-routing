@@ -218,7 +218,7 @@ amxd_status_t routing_manager_call_ctrl(amxd_object_t* route, const char* action
     when_null_trace(route, exit, ERROR, "Empty route instance given");
 
     if(strcmp(action, ROUTING_ROUTER_ACTION_REMOVE) == 0) {
-        route_event_manager_remove_object((IPV4 == (ipvx_t) GETP_UINT32(data, "IPVx") ? &routing_manager.ipv4_routes.route_event_manager : &routing_manager.ipv6_routes.route_event_manager), route);
+        route_event_manager_remove_object((IPV4 == (ipvx_t) GET_UINT32(data, "IPVx") ? &routing_manager.ipv4_routes.route_event_manager : &routing_manager.ipv6_routes.route_event_manager), route);
     }
     route_ctrl = GET_CHAR(amxd_object_get_param_value(instance, ROUTING_CTRL), NULL);
     when_null_trace(route_ctrl, exit, ERROR, "Could not find the route_ctrl");
@@ -246,10 +246,7 @@ amxd_status_t _route_forwarding_deleted_ipvx_route(amxd_object_t* object,
     when_null(object, exit);
     info = (route_forwarding_info_t*) object->priv;
     when_null(info, exit);
-    if(info->removed_by_netdev) {
-        netdev_unsubscribe_get_ip_path(object);
-        goto exit;
-    }
+    when_true(info->removed_by_netdev, exit);
 
     route_event_manager_remove_object((&routing_manager.ipv4_routes.route_event_manager), object);
     (void) routing_ipvforwarding_disable_query(object);
