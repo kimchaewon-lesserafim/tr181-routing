@@ -81,6 +81,7 @@ static void _dummy(UNUSED const char* const event_name,
 }
 
 void resolver_add_all_functions(amxo_parser_t* parser) {
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipv6forwarding_3gpp_nas_status_changed", AMXO_FUNC(_routing_ipv6forwarding_3gpp_nas_status_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_added", AMXO_FUNC(_routing_ipvforwarding_added)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_changed", AMXO_FUNC(_routing_ipvforwarding_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_global_enable_changed", AMXO_FUNC(_routing_ipvforwarding_global_enable_changed)), 0);

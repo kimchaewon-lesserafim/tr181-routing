@@ -90,6 +90,7 @@ typedef struct intf_info {
     amxp_timer_t* timer;
     amxp_timer_t* router_lft_timer;
     amxc_ts_t* ts_last_message;
+    bool enabled_by_3gppnas;
 } intf_info_t;
 
 #define ROUTE_INFORMATION_STATUS_LIFETIME_TIMEOUT -2
@@ -114,6 +115,9 @@ amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
                                          const amxc_var_t* const args,
                                          amxc_var_t* const retval,
                                          void* priv);
+void _routing_ipv6forwarding_3gpp_nas_status_changed(UNUSED const char* const event_name,
+                                                     const amxc_var_t* const event_data,
+                                                     UNUSED void* const priv);
 
 #ifdef __cplusplus
 }

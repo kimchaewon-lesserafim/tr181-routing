@@ -874,5 +874,10 @@
                     contains("parameters.Enable")';
 
     on event "dm:object-changed" call routing_ipvforwarding_changed
-        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$"';
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
+                    !contains("parameters.Status")';
+
+    on event "dm:object-changed" call routing_ipv6forwarding_3gpp_nas_status_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv6Forwarding\.[0-9]+\.$" and
+                    contains("parameters.Status")';
 }
