@@ -317,7 +317,7 @@ amxd_status_t routing_ipvforwarding_disable_query(amxd_object_t* obj) {
     route_forwarding_info = (route_forwarding_info_t*) obj->priv;
     when_null_trace(route_forwarding_info, exit, ERROR, "No route_forwarding_info_t found in the object");
     when_null_trace(origin, exit, ERROR, "No origin parameter found");
-    when_false_trace(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC), exit, NOTICE, "Cannot change IPvXForwarding object with the origin value 'Automatic'");
+    when_true_trace(strcmp(origin, IPVFORWARDING_ORIGIN_AUTOMATIC) == 0, exit, NOTICE, "Cannot change IPvXForwarding object with the origin value '%s'", IPVFORWARDING_ORIGIN_AUTOMATIC);
 
     status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action_remove);
     when_failed_trace(status, exit, ERROR, "Failed to disable instance");
@@ -872,7 +872,7 @@ exit:
  * this function is successful
  * @param args source variant storing the parameters of the original route
  */
-static bool get_nexthop_hostrt_args(amxc_var_t* hostrt_args, const amxc_var_t* args) {
+static bool get_3gppnas_ipv6_nexthop_hostrt_args(amxc_var_t* hostrt_args, const amxc_var_t* args) {
     SAH_TRACEZ_IN(ME);
     int ret_val = -1;
     ipvx_t version = (ipvx_t) GET_UINT32(args, "IPVx");
@@ -923,7 +923,7 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
     int ret = 0;
     int result = 0;
     bool nothing_changed = false;
-    bool nexthop_hostrt_required = false;
+    bool is_3gppnas_ipv6_nexthop_hostrt_required = false;
 
     amxc_var_init(&data);
     amxc_var_init(&nexthop_hostrt_data);
@@ -942,12 +942,11 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
     if(info->last_set_route != NULL) {
         status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_REMOVE, info->last_set_route);
         if(status == amxd_status_ok) {
-            nexthop_hostrt_required = get_nexthop_hostrt_args(&nexthop_hostrt_data, info->last_set_route);
-            if(nexthop_hostrt_required) {
+            is_3gppnas_ipv6_nexthop_hostrt_required = get_3gppnas_ipv6_nexthop_hostrt_args(&nexthop_hostrt_data, info->last_set_route);
+            if(is_3gppnas_ipv6_nexthop_hostrt_required) {
                 /* Delete next hop host route when last_set_route required such route */
                 status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_REMOVE, &nexthop_hostrt_data);
                 amxc_var_clean(&nexthop_hostrt_data);
-
             }
         }
 
@@ -961,8 +960,8 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
         when_false_status(info->is_up, exit, status = amxd_status_invalid_value);
 
         /* Add next hop host route when needed */
-        nexthop_hostrt_required = get_nexthop_hostrt_args(&nexthop_hostrt_data, &data);
-        if(nexthop_hostrt_required) {
+        is_3gppnas_ipv6_nexthop_hostrt_required = get_3gppnas_ipv6_nexthop_hostrt_args(&nexthop_hostrt_data, &data);
+        if(is_3gppnas_ipv6_nexthop_hostrt_required) {
             status = routing_manager_call_ctrl(info->obj, ROUTING_ROUTER_ACTION_ADD, &nexthop_hostrt_data);
             when_failed(status, exit);
         }
@@ -972,7 +971,7 @@ static amxd_status_t routing_ipvforwarding_update_routing_table(route_forwarding
 
         amxc_var_new(&info->last_set_route);
         ret = amxc_var_copy(info->last_set_route, &data);
-        when_false_trace(ret == 0, exit, ERROR, "Failed to copy its var to the last set route");
+        when_failed_trace(ret, exit, ERROR, "Failed to copy route's var to the last set route");
     }
 exit:
     amxc_var_clean(&data);

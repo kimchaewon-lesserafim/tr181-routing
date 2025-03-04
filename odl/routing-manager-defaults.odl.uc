@@ -22,6 +22,11 @@ include "global_ip_interfaces.odl";
             parameter Interface = "${ip_intf_lan}";
             {% endif %}
         }
+{% if (has_failover): %}
+        instance add ("failover"){
+            parameter Interface = "${ip_intf_failover}";
+        }
+{% endif; %}
     }
     object 'Routing.Router.main.IPv4Forwarding' {
         instance add ("cpe-default") {

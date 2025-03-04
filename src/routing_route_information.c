@@ -498,6 +498,9 @@ void set_status_route_information(amxd_object_t* obj, int status) {
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
+
+    when_null(obj, exit);
+
     amxd_trans_select_object(&trans, obj);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     if(status == ROUTE_INFORMATION_STATUS_ERROR) {
@@ -517,6 +520,64 @@ void set_status_route_information(amxd_object_t* obj, int status) {
     if(amxd_trans_apply(&trans, routing_manager_get_dm()) != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to set the status of an intf");
     }
+exit:
+    SAH_TRACEZ_OUT(ME);
+    amxd_trans_clean(&trans);
+}
+
+static void set_3gppnas_route_information(amxd_object_t* obj, uint32_t router_lifetime, const char* source_router) {
+    SAH_TRACEZ_IN(ME);
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_trans_t trans;
+    intf_info_t* intf = NULL;
+    uint32_t lifetime_seconds = 0;
+    amxc_ts_t ts;
+
+    amxd_trans_init(&trans);
+
+    when_null_trace(obj, exit, NOTICE, "Did not get a valid parameter");
+    when_null_trace(obj->priv, exit, NOTICE, "Failed to get the priv data from the object");
+
+    intf = (intf_info_t*) obj->priv;
+    when_false(intf->enabled_by_3gppnas || (router_lifetime != 0), exit);
+
+    intf->enabled_by_3gppnas = (router_lifetime != 0);
+
+    if(router_lifetime == 0) {
+        amxc_ts_parse(&ts, TIME_NOT_KNOWN, strlen(TIME_NOT_KNOWN));
+    } else if(router_lifetime == UINT32_MAX) {
+        amxc_ts_parse(&ts, TIME_INFINITE, strlen(TIME_INFINITE));
+    } else {
+        amxc_ts_now(&ts);
+        ts.sec += router_lifetime;
+        lifetime_seconds = router_lifetime;
+    }
+
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    amxd_trans_set_value(bool, &trans, "ManagedAddressConfiguration", false);
+    amxd_trans_set_value(bool, &trans, "OtherConfiguration", false);
+    amxd_trans_set_value(bool, &trans, "HomeAgent", false);
+    amxd_trans_set_value(uint32_t, &trans, "ReachableTime", 0);
+    amxd_trans_set_value(uint32_t, &trans, "RetransTimer", 0);
+    amxd_trans_set_value(uint32_t, &trans, "RouterLifetime", router_lifetime);
+
+    amxd_trans_set_value(amxc_ts_t, &trans, "RouteLifetime", &ts);
+    amxd_trans_set_value(cstring_t, &trans, "SourceRouter", source_router);
+    amxd_trans_set_value(cstring_t, &trans, "Prefix", "");
+
+    if(router_lifetime == 0) {
+        amxd_trans_set_value(cstring_t, &trans, "Status", "NoForwardingEntry");
+    } else {
+        amxd_trans_set_value(cstring_t, &trans, "Status", "ForwardingEntryCreated");
+    }
+    clear_intf_parameters_options(&trans, obj);
+
+    status = execute_intf_changes(obj, &trans, lifetime_seconds);
+    when_failed_trace(status, exit, NOTICE, "Failed to handle 3GPP-NAS RouteInformation update, failed to execute intf_changes");
+
+    SAH_TRACEZ_INFO(ME, "Successfully handled 3GPP-NAS RouteInformation update");
 exit:
     SAH_TRACEZ_OUT(ME);
     amxd_trans_clean(&trans);
@@ -739,4 +800,55 @@ amxd_status_t _last_advertisement_onread(amxd_object_t* const object,
 exit:
     SAH_TRACEZ_OUT(ME);
     return status;
+}
+
+void _routing_ipv6forwarding_3gpp_nas_status_changed(UNUSED const char* const event_name,
+                                                     const amxc_var_t* const event_data,
+                                                     UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    amxd_object_t* instance = amxd_dm_signal_get_object(routing_manager_get_dm(), event_data);
+    const cstring_t status = GETP_CHAR(event_data, "parameters.Status.to");
+    cstring_t origin = NULL;
+    cstring_t dest = NULL;
+    cstring_t nexthop = NULL;
+    cstring_t intf = NULL;
+    bool valid = false;
+    amxd_object_t* rtinfo_obj = NULL;
+
+    when_null_trace(instance, exit, ERROR, "Failed to find the changed instance");
+    when_null_trace(status, exit, ERROR, "Status parameter not found");
+
+    origin = amxd_object_get_value(cstring_t, instance, "Origin", NULL);
+    when_false(origin && (strcmp(origin, "3GPP-NAS") == 0), exit);
+
+    dest = amxd_object_get_value(cstring_t, instance, "DestIPPrefix", NULL);
+    when_false(dest && (strcmp(dest, "::/0") == 0), exit);
+
+    nexthop = amxd_object_get_value(cstring_t, instance, "NextHop", NULL);
+    when_null_trace(nexthop, exit, ERROR, "NextHop parameter not found");
+
+    intf = amxd_object_get_value(cstring_t, instance, "Interface", NULL);
+    when_str_empty_trace(intf, exit, ERROR, "Interface parameter not found");
+
+    valid = (strcmp(status, "Enabled") == 0);
+
+    /* Find RouteInformation.InterfaceSetting correspondent to this 3GPP-NAS default route */
+    rtinfo_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.RouteInformation.InterfaceSetting.[Interface == '%s']", intf);
+    when_null_trace(rtinfo_obj, exit, ERROR, "RouteInformation.InterfaceSetting object for interface '%s' not found", intf);
+
+    /*
+     * Update correspondent Routing.RouteInformation.InterfaceSetting object when
+     * 3GPP-NAS IPv6 default route gets added or deleted
+     */
+    set_3gppnas_route_information(rtinfo_obj,
+                                  (valid ? UINT32_MAX : 0),
+                                  (valid ? nexthop : 0));
+
+exit:
+    free(origin);
+    free(dest);
+    free(nexthop);
+    free(intf);
+    SAH_TRACEZ_OUT(ME);
+    return;
 }
