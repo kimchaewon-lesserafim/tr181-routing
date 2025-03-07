@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.0.0 - 2025-03-07(09:09:55 +0000)
+
+### Other
+
+- - [CellularManager] [Middleware] IPv6 & MTU support
+
 ## Release v1.21.1 - 2025-02-04(13:04:15 +0000)
 
 ### Other
