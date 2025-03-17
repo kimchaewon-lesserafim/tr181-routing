@@ -52,6 +52,15 @@
             }
 
             /**
+             * The origin of this routing table.
+             *
+             * @version 1.0
+             */
+            %protected %read-only string Origin {
+                default "System";
+            }
+
+            /**
              * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a
              * Controller to label this instance for future reference.
              *
@@ -863,6 +872,8 @@
         }
     }
 }
+
+include "routing-manager-policy.odl";
 
 %populate {
     on event "*" call print_event;
