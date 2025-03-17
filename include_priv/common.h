@@ -74,6 +74,8 @@ extern "C" {
 
 #define ME "routing"
 
+#define str_empty(x) ((x == NULL) || (*x == '\0'))
+
 typedef enum {
     rmi_ok = 0,
     rmi_error = -1,
