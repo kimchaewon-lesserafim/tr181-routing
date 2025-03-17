@@ -109,6 +109,24 @@ static int lin_remove_route(UNUSED const char* function_name,
     return 0;
 }
 
+static int lin_set_policy(UNUSED const char* function_name,
+                          amxc_var_t* args,
+                          amxc_var_t* ret) {
+    int ret_val = 0;
+    ret_val = nl_rule_add(args);
+    amxc_var_set(int32_t, ret, ret_val);
+    return 0;
+}
+
+static int lin_remove_policy(UNUSED const char* function_name,
+                             amxc_var_t* args,
+                             amxc_var_t* ret) {
+    int ret_val = 0;
+    ret_val = nl_rule_del(args);
+    amxc_var_set(int32_t, ret, ret_val);
+    return 0;
+}
+
 static AMXM_CONSTRUCTOR routing_lin_start(void) {
     SAH_TRACEZ_IN(ME);
     amxm_module_t* mod = NULL;
@@ -117,6 +135,8 @@ static AMXM_CONSTRUCTOR routing_lin_start(void) {
     amxm_module_register(&mod, lin.so, MOD_ROUTING_CTRL);
     amxm_module_add_function(mod, "add-route", lin_add_route);
     amxm_module_add_function(mod, "remove-route", lin_remove_route);
+    amxm_module_add_function(mod, "set-policy", lin_set_policy);
+    amxm_module_add_function(mod, "remove-policy", lin_remove_policy);
 
     SAH_TRACEZ_OUT(ME);
     return 0;

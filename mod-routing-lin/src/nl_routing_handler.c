@@ -84,8 +84,6 @@
 #define IPV6_ROUTE_TYPE_ANYCAST "Anycast"
 #define IPV6_ROUTE_TYPE_MULTICAST "Multicast"
 
-#define str_empty(s) ((s) == NULL || (s)[0] == '\0')
-
 static int str_to_route_type(const cstring_t str) {
     int type = RTN_UNSPEC;
 
@@ -226,7 +224,7 @@ static void route_set_mtu(struct rtnl_route* route, uint32_t mtu) {
     }
 }
 
-static struct nl_sock* init_netlink_socket(void) {
+struct nl_sock* init_netlink_socket(void) {
     struct nl_sock* sock = nl_socket_alloc();
 
     when_null_trace(sock, exit, ERROR, "Failed to allocate netlink socket");
@@ -266,7 +264,7 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
     const cstring_t src_pref = GET_CHAR(get_prefixed_parameter_value(data, "SourceIPPrefix"), NULL);
     cstring_t dst_addr = get_dest_ip(data);
     const uint32_t mtu = GET_UINT32(get_prefixed_parameter_value(data, "MTU"), NULL);
-    bool ipv6 = GET_BOOL(data, "IPVx");
+    bool ipv6 = (IPV6 == ((ipvx_t) GET_UINT32(data, "IPVx")));
     int rv = -1;
 
     when_true_trace((str_empty(if_name) && str_empty(gateway)), exit, WARNING, "Not possible to add route without either interface or gateway configured");
@@ -287,16 +285,16 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
     rtnl_route_set_table(route, GET_UINT32(data, "RoutingTableID"));
     route_set_mtu(route, mtu);
 
+    SAH_TRACEZ_INFO(ME, "%s IPv%d route with device %s, gateway %s, source prefix %s, destination %s, type %s, table %u, mtu %d, metric %d",
+                    (action_type == RTM_NEWROUTE ? "Add" : "Delete"), ipv6 ? 6 : 4, if_name, gateway, src_pref, dst_addr,
+                    GET_CHAR(data, "Type"), GET_UINT32(data, "RoutingTableID"), mtu, GET_INT32(data, "ForwardingMetric"));
+
     if(action_type == RTM_NEWROUTE) {
-        if(rtnl_route_add(sock, route, NLM_F_CREATE) < 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to add route");
-            goto exit;
-        }
+        rv = rtnl_route_add(sock, route, NLM_F_CREATE);
+        when_true_trace(rv < 0, exit, ERROR, "Failed to add route with error %s", nl_geterror(rv));
     } else if(action_type == RTM_DELROUTE) {
-        if(rtnl_route_delete(sock, route, 0) < 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to delete route");
-            goto exit;
-        }
+        rv = rtnl_route_delete(sock, route, 0);
+        when_true_trace(rv < 0, exit, ERROR, "Failed to delete route with error %s", nl_geterror(rv));
     }
     rv = 0;
 exit:

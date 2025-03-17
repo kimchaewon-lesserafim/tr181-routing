@@ -70,16 +70,23 @@ extern "C" {
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 
-#define MOD_DM_MNGR     "dm-mngr"
-#define PARAMS          "parameters"
-#define MOD_ROUTING_CTRL "routing-ctrl"
+#include <netlink/netlink.h>
+#include "ipvx.h"
 
 #ifdef __cplusplus
 }
 #endif
 
-amxc_var_t* get_prefixed_parameter_value(const amxc_var_t* data, const cstring_t name);
+#define str_empty(x) (x == NULL || *x == '\0')
+
+#define MOD_ROUTING_CTRL "routing-ctrl"
+
 int nl_route_add(const amxc_var_t* data);
 int nl_route_del(const amxc_var_t* data);
+int nl_rule_add(const amxc_var_t* data);
+int nl_rule_del(const amxc_var_t* data);
+
+struct nl_sock* init_netlink_socket(void);
+amxc_var_t* get_prefixed_parameter_value(const amxc_var_t* data, const cstring_t name);
 
 #endif // __MOD_ROUTING_LIN_H__
