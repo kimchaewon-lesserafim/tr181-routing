@@ -1,3 +1,9 @@
+routing-manager (2.1.0) unstable; urgency=medium
+
+  * Replace X_PRPL-COM by X_PRPLWARE-COM
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 21 Mar 2025 14:17:24 +0000
+
 routing-manager (2.0.0) unstable; urgency=medium
 
   * - [CellularManager] [Middleware] IPv6 & MTU support
