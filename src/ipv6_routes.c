@@ -123,7 +123,7 @@ static netdev_transform_t mapping[Forwarding_Nr_] = {
 };
 
 static const ipvx_routes_config_t ipv6_config = {
-    .netdev_query = "NetDev.Link.*.IPv6Route.*.",
+    .netdev_query = "NetDev.Link.*.IPv6Route.[Table=='%s' || Table=='%u'].",
     .to_str = forwarding_param_to_str,
     .mapping = mapping,
     .tr181_compl_transform = NULL,
@@ -146,11 +146,11 @@ int ipv6_routes_remove_route(ipv6_routes_t* self,
     return rv;
 }
 
-rmi_return_code_t ipv6_routes_initial_route_population(ipv6_routes_t* self) {
+rmi_return_code_t ipv6_routes_initial_route_population(amxd_object_t* obj, ipv6_routes_t* self) {
     SAH_TRACEZ_IN(ME);
     rmi_return_code_t rv = rmi_error;
     when_null(self, exit);
-    rv = ipvx_routes_initial_route_population(&self->route_event_manager, &ipv6_config);
+    rv = ipvx_routes_initial_route_population(obj, &self->route_event_manager, &ipv6_config);
 
 exit:
     SAH_TRACEZ_OUT(ME);
