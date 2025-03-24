@@ -92,7 +92,7 @@
              * A non-volatile unique value used to reference the routing table.
              * The value MUST NOT change once it's been assigned.
              */
-            %unique %persistent %protected uint32 RoutingTableID {
+            %unique %persistent %protected %write-once uint32 RoutingTableID {
                 on action validate call check_range [0, 254];
                 userflags %upc;
             }
@@ -896,6 +896,14 @@ include "routing-manager-policy.odl";
     on event "dm:object-changed" call routing_ipvforwarding_global_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.$" and
                     contains("parameters.Enable")';
+
+    on event "dm:object-changed" call routing_table_id_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.$" and
+                    contains("parameters.RoutingTableID") || 
+                    contains("parameters.RoutingTableName")';
+    
+    on event "dm:instance-added" call routing_router_added
+        filter 'path matches "Routing\.Router\.$"';
 
     on event "dm:instance-added" call routing_ipvforwarding_added
         filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.$" and

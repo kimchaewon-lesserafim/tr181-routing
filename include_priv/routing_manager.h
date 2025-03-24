@@ -101,7 +101,8 @@ typedef enum router_action {
 
 #define string_empty(x) ((x == NULL) || (*x == '\0'))
 
-amxd_dm_t * PRIVATE routing_manager_get_dm(void);
+routing_manager_t get_routing_manager(void);
+amxd_dm_t* PRIVATE routing_manager_get_dm(void);
 amxo_parser_t* PRIVATE routing_manager_get_parser(void);
 amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void);
 const cstring_t PRIVATE routing_manager_get_prefix(void);
@@ -123,6 +124,10 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv);
+
+void _routing_router_added(const char* const sig_name,
+                           const amxc_var_t* const data,
+                           void* const priv);
 
 void routing_manager_enable_cb(bool enable);
 

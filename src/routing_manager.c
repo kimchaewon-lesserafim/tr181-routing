@@ -59,6 +59,7 @@
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_types.h>
 #include <amxd/amxd_action.h>
+#include <amxd/amxd_transaction.h>
 #include <amxd/amxd_object.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -70,9 +71,14 @@
 #include "routing_ipvforwarding.h"
 #include "routing_route_information_netmodel.h"
 #include "routing_prefix_blackhole.h"
+#include "routing_table.h"
 
 static routing_manager_t routing_manager;
 static routing_manager_app_t app;
+
+routing_manager_t get_routing_manager(void) {
+    return routing_manager;
+}
 
 rmi_return_code_t routing_manager_init(void) {
     SAH_TRACEZ_IN(ME);
@@ -88,13 +94,6 @@ rmi_return_code_t routing_manager_init(void) {
 
     rc = netdev_subscribe_events(&routing_manager);
     when_failed_trace(rc, exit, ERROR, "Failed to subscribe for NetDev events");
-
-    rc = ipv4_routes_initial_route_population(&routing_manager.ipv4_routes);
-    when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv4 forwarding");
-
-    rc = ipv6_routes_initial_route_population(&routing_manager.ipv6_routes);
-    when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv6 forwarding");
-
 exit:
     SAH_TRACEZ_OUT(ME);
     return rc;
@@ -256,4 +255,40 @@ exit:
     }
     SAH_TRACEZ_OUT(ME);
     return status;
+}
+
+void _routing_router_added(UNUSED const char* const sig_name,
+                           const amxc_var_t* const data,
+                           UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    amxd_object_t* obj = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
+    amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
+    bool enabled = false;
+
+    when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
+    enabled = amxd_object_get_value(bool, instance, "Enable", NULL);
+
+    if(enabled) {
+        int rc = 0;
+        amxd_trans_t trans;
+
+        rc = ipv4_routes_initial_route_population(instance, &routing_manager.ipv4_routes);
+        if(rc != 0) {
+            SAH_TRACEZ_ERROR(ME, "Unable to populate initial IPv4 forwardings");
+        }
+
+        rc |= ipv6_routes_initial_route_population(instance, &routing_manager.ipv6_routes);
+        if(rc != 0) {
+            SAH_TRACEZ_ERROR(ME, "Unable to populate initial IPv6 forwardings");
+        }
+        amxd_trans_init(&trans);
+        amxd_trans_select_object(&trans, instance);
+        amxd_trans_set_value(cstring_t, &trans, "Status", rc == 0 ? "Enabled" : "Error");
+        amxd_trans_apply(&trans, routing_manager_get_dm());
+        amxd_trans_clean(&trans);
+    }
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
 }

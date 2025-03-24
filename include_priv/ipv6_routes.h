@@ -80,7 +80,8 @@ int ipv6_routes_add_route(ipv6_routes_t* routes,
                           const amxc_var_t* const data);
 int ipv6_routes_remove_route(ipv6_routes_t* routes,
                              const amxc_var_t* const data);
-rmi_return_code_t ipv6_routes_initial_route_population(ipv6_routes_t* self);
+rmi_return_code_t ipv6_routes_initial_route_population(amxd_object_t* obj,
+                                                       ipv6_routes_t* self);
 
 rmi_return_code_t ipv6_routes_init(ipv6_routes_t* routes);
 void ipv6_routes_cleanup(ipv6_routes_t* routes);

@@ -90,7 +90,8 @@ typedef struct ipvx_routes_config {
     const uint32_t size;
 } ipvx_routes_config_t;
 
-rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* route_event_manager,
+rmi_return_code_t ipvx_routes_initial_route_population(amxd_object_t* obj,
+                                                       route_event_manager_t* route_event_manager,
                                                        const ipvx_routes_config_t* config);
 
 rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manager,

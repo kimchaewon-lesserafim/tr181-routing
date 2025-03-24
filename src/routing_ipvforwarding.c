@@ -1246,6 +1246,18 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
     update_childs_enable_param(amxd_object_get(router_inst, "IPv4Forwarding"), enable);
     update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
     routing_ipvforwarding_set_status(router_inst, (enable ? action_add : action_remove));
+
+    if(enable) {
+        int rc = 0;
+        routing_manager_t rm = get_routing_manager();
+
+        rc = ipv4_routes_initial_route_population(router_inst, &rm.ipv4_routes);
+        when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv4 forwarding");
+
+        rc = ipv6_routes_initial_route_population(router_inst, &rm.ipv6_routes);
+        when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv6 forwarding");
+
+    }
 exit:
     SAH_TRACEZ_OUT(ME);
     return;

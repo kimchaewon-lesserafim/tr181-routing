@@ -200,7 +200,7 @@ exit:
 }
 
 static void route_set_src_pref(struct rtnl_route* route, const cstring_t src_pref, bool ipv6) {
-    if(src_pref != NULL) {
+    if(!str_empty(src_pref)) {
         struct nl_addr* src = NULL;
         if(nl_addr_parse(src_pref, ipv6 ? AF_INET6 : AF_INET, &src) < 0) {
             SAH_TRACEZ_ERROR(ME, "Failed to parse %s prefix %s", ipv6 ? "IPv6" : "IPv4", src_pref);
