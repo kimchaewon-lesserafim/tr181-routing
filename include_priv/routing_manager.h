@@ -129,6 +129,17 @@ void _routing_router_added(const char* const sig_name,
                            const amxc_var_t* const data,
                            void* const priv);
 
+amxd_status_t _router_deleted(amxd_object_t* object,
+                              amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              amxc_var_t* const retval,
+                              void* priv);
+
+void _routing_table_id_changed(const char* const sig_name,
+                               const amxc_var_t* const data,
+                               void* const priv);
+
 void routing_manager_enable_cb(bool enable);
 
 void _print_event(const char* const sig_name,

@@ -25,6 +25,8 @@
          */
         %persistent object Router[] {
             counted with RouterNumberOfEntries;
+            on action destroy call router_deleted;
+
             /**
              * Enables or disables this Router entry.
              *
