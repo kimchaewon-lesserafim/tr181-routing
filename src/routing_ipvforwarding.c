@@ -1274,6 +1274,7 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
         }
     }
 exit:
+    free(table_name);
     SAH_TRACEZ_OUT(ME);
     return;
 }

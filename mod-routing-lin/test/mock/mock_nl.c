@@ -70,14 +70,20 @@
 
 #include "mock_nl.h"
 
-int __wrap_rtnl_route_add(UNUSED struct nl_sock* sk, UNUSED struct rtnl_route* route, UNUSED int flags) {
+int __wrap_rtnl_route_add(UNUSED struct nl_sock* sk, struct rtnl_route* route, UNUSED int flags) {
     struct rtnl_nexthop* nexthop = NULL;
 
     assert_non_null(route);
-    assert_non_null(rtnl_route_get_dst);
+    assert_non_null(rtnl_route_get_dst(route));
     nexthop = rtnl_route_nexthop_n(route, 0);
     assert_non_null(nexthop);
     assert_true((rtnl_route_nh_get_ifindex(nexthop) > 0) || (rtnl_route_nh_get_gateway(nexthop) != NULL));
+
+    return 42;
+}
+
+int __wrap_rtnl_rule_add(UNUSED struct nl_sock* sk, struct rtnl_rule* rule, UNUSED int flags) {
+    assert_non_null(rule);
 
     return 42;
 }

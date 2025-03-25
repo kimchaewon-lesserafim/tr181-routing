@@ -283,7 +283,6 @@ void create_policy_info(amxd_object_t* object) {
 
     amxc_var_new(&policy->last_set_args);
 
-    SAH_TRACEZ_ERROR(ME, "opening queries");
     open_iif_query(object);
     open_oif_query(object);
 exit:

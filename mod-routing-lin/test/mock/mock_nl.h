@@ -65,8 +65,10 @@
 
 #include <netlink/netlink.h>
 #include <netlink/route/route.h>
+#include <netlink/route/rule.h>
 
 int __wrap_rtnl_route_add(struct nl_sock* sk, struct rtnl_route* route, int flags);
+int __wrap_rtnl_rule_add(struct nl_sock* sk, struct rtnl_rule* route, int flags);
 unsigned int __wrap_if_nametoindex(const char* ifname);
 
 #endif // __MOCK_NL_H__

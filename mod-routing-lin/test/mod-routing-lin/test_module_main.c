@@ -83,6 +83,7 @@ int main(void) {
         cmocka_unit_test(test_module_has_functions),
         cmocka_unit_test(test_add_ipv4_route),
         cmocka_unit_test(test_add_ipv6_route),
+        cmocka_unit_test(test_add_ip_rule),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

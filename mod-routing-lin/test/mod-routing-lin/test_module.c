@@ -174,17 +174,9 @@ void test_add_ipv6_route(UNUSED void** state) {
     assert_int_equal(GET_INT32(&ret, NULL), 0);
 
     // Add default route
-    to_del = amxc_var_take_key(&args, "DestIPPrefix");
-    amxc_var_delete(&to_del);
-    amxc_var_add_key(cstring_t, &args, "DestIPPrefix", "");
-
-    to_del = amxc_var_take_key(&args, "interface_name");
-    amxc_var_delete(&to_del);
-    amxc_var_add_key(cstring_t, &args, "interface_name", "eth1");
-
-    to_del = amxc_var_take_key(&args, "Type");
-    amxc_var_delete(&to_del);
-    amxc_var_add_key(cstring_t, &args, "Type", "Normal");
+    amxc_var_set(cstring_t, amxc_var_get_key(&args, "DestIPPrefix", AMXC_VAR_FLAG_DEFAULT), "");
+    amxc_var_set(cstring_t, amxc_var_get_key(&args, "interface_name", AMXC_VAR_FLAG_DEFAULT), "eth1");
+    amxc_var_set(cstring_t, amxc_var_get_key(&args, "Type", AMXC_VAR_FLAG_DEFAULT), "Normal");
 
     assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "add-route", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
@@ -194,6 +186,63 @@ void test_add_ipv6_route(UNUSED void** state) {
     amxc_var_delete(&to_del);
     assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "add-route", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), -1);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
+void test_add_ip_rule(UNUSED void** state) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* to_del = NULL;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    // Add static IPv4 route
+    amxc_var_add_key(cstring_t, &args, "iif", "br-lan");
+    amxc_var_add_key(cstring_t, &args, "oif", "eth1");
+    amxc_var_add_key(cstring_t, &args, "SourceIPPrefix", "192.168.1.0/24");
+    amxc_var_add_key(cstring_t, &args, "DestIPPrefix", "80.80.80.0/24");
+    amxc_var_add_key(uint32_t, &args, "RoutingTableID", 254);
+    amxc_var_add_key(uint32_t, &args, "SourcePort", 666);
+    amxc_var_add_key(uint32_t, &args, "SourcePortRangeMax", 677);
+    amxc_var_add_key(uint32_t, &args, "DestPort", 777);
+    amxc_var_add_key(uint32_t, &args, "DestPortRangeMax", 788);
+    amxc_var_add_key(uint32_t, &args, "Protocol", 17);
+
+    assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "set-policy", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+
+    // Rule fails because SourcePortRangeMax < SourcePort
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "SourcePortRangeMax", AMXC_VAR_FLAG_DEFAULT), 500);
+
+    assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "set-policy", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), -1);
+
+    // Rule fails because DestIPPrefix is invalid
+    amxc_var_set(cstring_t, amxc_var_get_key(&args, "DestIPPrefix", AMXC_VAR_FLAG_DEFAULT), "1234567890");
+    to_del = amxc_var_take_key(&args, "SourcePortRangeMax");
+    amxc_var_delete(&to_del);
+
+    assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "set-policy", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), -1);
+
+    // Rule fails because Protocol is invalid
+    to_del = amxc_var_take_key(&args, "DestIPPrefix");
+    amxc_var_delete(&to_del);
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Protocol", AMXC_VAR_FLAG_DEFAULT), 500);
+
+    assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "set-policy", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), -1);
+
+    // Rule succeeds
+    to_del = amxc_var_take_key(&args, "Protocol");
+    amxc_var_delete(&to_del);
+    amxc_var_set(cstring_t, amxc_var_get_key(&args, "SourceIPPrefix", AMXC_VAR_FLAG_DEFAULT), "2001:db8:3333:4444:5555:6666:7777:8888");
+    assert_int_equal(amxm_execute_function(MOD_NAME, MOD_ROUTING_CTRL, "set-policy", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
