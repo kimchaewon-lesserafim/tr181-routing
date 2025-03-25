@@ -191,6 +191,8 @@ int del_rt_table_entry(int table_id) {
     rv = 0;
 exit:
     remove(temp_file);
-    fclose(fp);
+    if(fp != NULL) {
+        fclose(fp);
+    }
     return rv;
 }
