@@ -60,8 +60,8 @@
 **
 ****************************************************************************/
 
-#ifndef __ROUTING_IPVFORWARDING_H__
-#define __ROUTING_IPVFORWARDING_H__
+#ifndef __ROUTING_POLICY_EVENTS_H__
+#define __ROUTING_POLICY_EVENTS_H__
 
 #include "common.h"
 
@@ -96,4 +96,4 @@ amxd_status_t _routing_policy_deleted(amxd_object_t* object,
 }
 #endif
 
-#endif //__ROUTING_IPVFORWARDING_H__
+#endif //__ROUTING_POLICY_EVENTS_H__

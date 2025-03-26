@@ -82,9 +82,14 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     (void) ret;
     int ret_val = -1;
 
-    if(strcmp(module_name, "routing-ctrl") == 0) {
-        if(string_empty(GET_CHAR(args, "GatewayIPAddress")) && string_empty(GET_CHAR(args, "interface_name"))) {
-            goto exit;
+
+    if((strcmp(module_name, "routing-ctrl") == 0)) {
+        if((strcmp(func_name, "add-route") == 0) || (strcmp(func_name, "remove-route") == 0)) {
+            if(string_empty(GET_CHAR(args, "GatewayIPAddress")) && string_empty(GET_CHAR(args, "interface_name"))) {
+                goto exit;
+            }
+        } else if((strcmp(func_name, "set-policy") == 0) || (strcmp(func_name, "remove-policy") == 0)) {
+            when_true(GET_UINT32(args, "RoutingTableID") == 0, exit);
         }
     }
     ret_val = 0;

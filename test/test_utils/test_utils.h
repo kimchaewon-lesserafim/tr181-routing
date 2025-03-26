@@ -74,6 +74,9 @@ const char* test_get_prefix(void);
 void test_handle_events(void);
 void read_sig_alarm(void);
 
+void init_rt_tables(void);
+void del_rt_tables(void);
+
 void check_str_param_equals(amxd_object_t* obj, const char* param, const char* exp_val);
 
 #endif //__TR181_ROUTING_TEST_UTILS_H__

@@ -150,24 +150,25 @@ amxd_status_t set_routing_policy(amxd_object_t* object) {
     when_null(object->priv, exit);
 
     policy = object->priv;
-    get_policy_args(object, &policy_args);
-
-    amxc_var_compare(&policy_args, policy->last_set_args, &vars_equal);
-    when_true_trace(vars_equal == 0, exit, INFO, "Policy to be added is identical to last set policy, skipping.");
-
-    // delete previously set policy if applicable
-    remove_routing_policy(object);
 
     // The query callback functions will call set_routing_policy when the interface names are available
     when_true_trace(((str_empty(policy->iif)) && (param_not_empty(object, "SourceInterface"))) ||
                     ((str_empty(policy->oif)) && (param_not_empty(object, "DestInterface"))),
                     exit, INFO, "Interface name(s) being resolved");
 
+    get_policy_args(object, &policy_args);
+    amxc_var_compare(&policy_args, policy->last_set_args, &vars_equal);
+    when_true_status(vars_equal == 0, exit, status = amxd_status_ok);
+
+    // delete previously set policy if applicable
+    remove_routing_policy(object);
+
     status = routing_manager_call_ctrl(object, ROUTING_POLICY_SET, &policy_args);
-    policy_set_status(object, status == amxd_status_ok ? STATUS_ENABLED : STATUS_ERROR);
     when_failed_trace(status, exit, ERROR, "Failed to set routing policy");
     amxc_var_move(policy->last_set_args, &policy_args);
 exit:
+    policy_set_status(object, status == amxd_status_ok ? STATUS_ENABLED : STATUS_ERROR);
+    amxc_var_clean(&policy_args);
     return status;
 }
 
@@ -233,8 +234,6 @@ exit:
 void open_iif_query(amxd_object_t* object) {
     routing_policy_t* policy = NULL;
     cstring_t intf = NULL;
-    amxc_var_t args;
-    amxc_var_init(&args);
 
     when_null(object, exit);
     when_null(object->priv, exit);
@@ -245,7 +244,6 @@ void open_iif_query(amxd_object_t* object) {
     policy->iif = NULL;
     open_if_query(policy, &policy->iif_query, intf, routing_policy_iif_cb);
 exit:
-    amxc_var_clean(&args);
     free(intf);
     return;
 }
@@ -264,6 +262,7 @@ void open_oif_query(amxd_object_t* object) {
     policy->oif = NULL;
     open_if_query(policy, &policy->oif_query, intf, routing_policy_oif_cb);
 exit:
+    free(intf);
     return;
 }
 
@@ -303,7 +302,7 @@ void destroy_policy_info(amxd_object_t* object) {
     }
     free(policy->oif);
     if(policy->oif_query != NULL) {
-        netmodel_closeQuery(policy->iif_query);
+        netmodel_closeQuery(policy->oif_query);
     }
     amxc_var_delete(&policy->last_set_args);
     free(policy);

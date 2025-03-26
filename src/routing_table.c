@@ -150,7 +150,9 @@ int set_rt_table_entry(int table_id, const char* table_name) {
     }
     rv = 0;
 exit:
-    fclose(fp);
+    if(fp != NULL) {
+        fclose(fp);
+    }
     return rv;
 }
 
@@ -184,7 +186,7 @@ int del_rt_table_entry(int table_id) {
         fputs(line, temp_fp);
     }
     fclose(temp_fp);
-    when_false(deleted, exit); // nothing changed
+    when_false_status(deleted, exit, rv = 0); // nothing changed
     when_failed_trace(rename(temp_file, RT_TABLES_PATH), exit, ERROR,
                       "Failed to delete routing table %d, error %s", table_id, strerror(errno));
 
