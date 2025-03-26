@@ -21,7 +21,11 @@ MOCK_WRAP = netmodel_openQuery_getFirstParameter \
             recvfrom \
             socket \
             close \
-            setsockopt
+            setsockopt \
+            fopen \
+            fclose \
+            rename \
+            remove
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

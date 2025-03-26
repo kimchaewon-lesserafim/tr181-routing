@@ -72,6 +72,7 @@
 #include "routing_route_information_netmodel.h"
 #include "routing_route_information.h"
 #include "routing_manager.h"
+#include "routing_policy_events.h"
 #include "routing_router_discovery.h"
 
 static void _dummy(UNUSED const char* const event_name,
@@ -92,6 +93,13 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_information_object_changed", AMXO_FUNC(_route_information_object_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_information_enable_changed", AMXO_FUNC(_route_information_enable_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "default_router_status_changed", AMXO_FUNC(_default_router_status_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_router_added", AMXO_FUNC(_routing_router_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "router_deleted", AMXO_FUNC(_router_deleted)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_table_id_changed", AMXO_FUNC(_routing_table_id_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_policy_added", AMXO_FUNC(_routing_policy_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_policy_enable_changed", AMXO_FUNC(_routing_policy_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_policy_changed", AMXO_FUNC(_routing_policy_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_policy_deleted", AMXO_FUNC(_routing_policy_deleted)), 0);
 
     // Dummy functions
     assert_int_equal(amxo_resolver_ftab_add(parser, "print_event", AMXO_FUNC(_dummy)), 0);

@@ -83,6 +83,23 @@ static amxo_parser_t parser;
 
 static const char* odl_defs = "../test_utils/routing-manager_test.odl";
 
+void init_rt_tables(void) {
+    FILE* fp = fopen("rt_tables", "w");
+    assert_non_null(fp);
+
+    fprintf(fp, "128\tprelocal\n");
+    fprintf(fp, "255\tlocal\n");
+    fprintf(fp, "254\tmain\n");
+    fprintf(fp, "253\tdefault\n");
+    fprintf(fp, "0\tunspec\n");
+
+    fclose(fp);
+}
+
+void del_rt_tables(void) {
+    assert_int_equal(remove("rt_tables"), 0);
+}
+
 int test_routing_manager_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
     amxp_signal_t* signal = NULL;

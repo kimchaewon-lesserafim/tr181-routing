@@ -218,13 +218,13 @@
 
 %populate {
     on event "dm:instance-added" call routing_policy_added
-        filter 'path matches "Routing\.${prefix_}Policy\.$"';
+        filter 'path matches "Routing\.${global_vendor_prefix_}Policy\.$"';
 
     on event "dm:object-changed" call routing_policy_enable_changed
-        filter 'path matches "Routing\.${prefix_}Policy\.[0-9]+\.$" and
+        filter 'path matches "Routing\.${global_vendor_prefix_}Policy\.[0-9]+\.$" and
                     contains("parameters.Enable")';
 
     on event "dm:object-changed" call routing_policy_changed
-        filter 'path matches "Routing\.${prefix_}Policy\.[0-9]+\.$" and
+        filter 'path matches "Routing\.${global_vendor_prefix_}Policy\.[0-9]+\.$" and
                     !contains("parameters.Enable")';
 }
