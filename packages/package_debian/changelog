@@ -1,3 +1,9 @@
+routing-manager (2.1.1) unstable; urgency=medium
+
+  * [Terminating dot][tr181] fix Routing
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Apr 2025 08:24:18 +0000
+
 routing-manager (2.1.0) unstable; urgency=medium
 
   * Replace X_PRPL-COM by X_PRPLWARE-COM
