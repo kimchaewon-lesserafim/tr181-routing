@@ -361,6 +361,7 @@ static int nl_routing_action(const amxc_var_t* data, unsigned short action_type)
 
     if(!str_empty(interface_name)) {
         index = if_nametoindex(interface_name);
+        when_true_trace(index == 0, exit, ERROR, "Interface %s does not exist", interface_name);
         rtnlmsg_addAttr(msg, RTA_OIF, sizeof(unsigned int), &index);
         amxc_string_appendf(&trace, "device %s ", interface_name);
     }
