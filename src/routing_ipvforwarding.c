@@ -186,9 +186,11 @@ static amxd_status_t routing_ipvforwarding_set_gw_value(amxd_object_t* obj, cons
     switch(is_ipv4_forwarding(obj)) {
     case 1: param_name = "GatewayIPAddress"; break;
     case 0: param_name = "NextHop"; break;
+    default:
+        SAH_TRACEZ_ERROR(ME, "Couldn't determine if the object is an IPv4 or IPv6 forwarding instance");
+        goto exit;
     }
 
-    when_null_trace(param_name, exit, ERROR, "Couldn't determine if the object is an IPv4 or IPv6 forwarding instance");
     if(default_route_gateway == NULL) {
         default_route_gateway = "";
     }
