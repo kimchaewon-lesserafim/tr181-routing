@@ -71,8 +71,8 @@ artifacts:
   - source: "odl/routing-manager_caps.odl"
     destination: "/etc/amx/$(COMPONENT)/routing-manager_caps.odl"
     permissions: "0644"
-  - source: "odl/routing-manager-defaults.odl.uc"
-    destination: "/etc/amx/$(COMPONENT)/routing-manager-defaults.odl.uc"
+  - source: "odl/defaults.d/*"
+    destination: "/etc/amx/$(COMPONENT)/defaults.d/"
     permissions: "0644"
   - source: "odl/routing-manager-router-discovery.odl"
     destination: "/etc/amx/$(COMPONENT)/routing-manager-router-discovery.odl"
@@ -136,6 +136,10 @@ dependencies:
       min: "*"
     - name: "libdhcpoptions"
       min: "*"
+    - name: "libnl"
+      min: "gen_3.5.0"
+    - name: "libipat"
+      min: "*" 
 
   runtime:
     - name: "amxrt"
@@ -151,6 +155,9 @@ dependencies:
     - name: "libnetmodel"
     - name: "libdhcpoptions"
     - name: "rpcd"
+    - name: "libnl"
+    - name: "libnl-route"
+    - name: "libipat"
 
 doc:
   parser: "amx"
