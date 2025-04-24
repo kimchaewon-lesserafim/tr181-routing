@@ -101,10 +101,12 @@ amxd_status_t route_forwarding_info_create(amxd_object_t* obj) {
     route_forwarding_info->nm_query = NULL;
     route_forwarding_info->nm_query2 = NULL;
     route_forwarding_info->nm_query_is_up = NULL;
-    route_forwarding_info->nm_query_ipv4_addr = NULL;
+    route_forwarding_info->nm_query_ip_addr = NULL;
+    route_forwarding_info->nm_query_src_ip_prefix = NULL;
     route_forwarding_info->added_by_netdev = false;
     route_forwarding_info->removed_by_netdev = false;
     route_forwarding_info->is_up = true;
+    route_forwarding_info->gateway_address = NULL;
 
     status = amxd_status_ok;
 exit:
@@ -128,7 +130,7 @@ exit:
     return;
 }
 
-void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
+void route_forwarding_info_close_queries(route_forwarding_info_t* info) {
     SAH_TRACEZ_IN(ME);
     when_null_trace(info, exit, ERROR, "no valid route_forwarding_info_t given");
     if(info->nm_query != NULL) {
@@ -143,10 +145,24 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
         netmodel_closeQuery(info->nm_query_is_up);
         info->nm_query_is_up = NULL;
     }
-    if(info->nm_query_ipv4_addr != NULL) {
-        netmodel_closeQuery(info->nm_query_ipv4_addr);
-        info->nm_query_ipv4_addr = NULL;
+    if(info->nm_query_ip_addr != NULL) {
+        netmodel_closeQuery(info->nm_query_ip_addr);
+        info->nm_query_ip_addr = NULL;
     }
+    if(info->nm_query_src_ip_prefix != NULL) {
+        netmodel_closeQuery(info->nm_query_src_ip_prefix);
+        info->nm_query_src_ip_prefix = NULL;
+    }
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
+
+void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
+    SAH_TRACEZ_IN(ME);
+    when_null_trace(info, exit, ERROR, "no valid route_forwarding_info_t given");
+
+    route_forwarding_info_close_queries(info);
 
     amxc_var_delete(&info->last_set_route);
     info->last_set_route = NULL;
@@ -157,8 +173,8 @@ void route_forwarding_info_clear_content(route_forwarding_info_t* info) {
     free(info->intf_path);
     info->intf_path = NULL;
 
-    free(info->ipv4_route_address);
-    info->ipv4_route_address = NULL;
+    free(info->gateway_address);
+    info->gateway_address = NULL;
 exit:
     SAH_TRACEZ_OUT(ME);
     return;

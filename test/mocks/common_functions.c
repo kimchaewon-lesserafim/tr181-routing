@@ -72,6 +72,7 @@
 #include "routing_route_information_netmodel.h"
 #include "routing_route_information.h"
 #include "routing_manager.h"
+#include "routing_router_discovery.h"
 
 static void _dummy(UNUSED const char* const event_name,
                    UNUSED const amxc_var_t* const event_data,
@@ -80,6 +81,7 @@ static void _dummy(UNUSED const char* const event_name,
 }
 
 void resolver_add_all_functions(amxo_parser_t* parser) {
+    assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipv6forwarding_3gpp_nas_status_changed", AMXO_FUNC(_routing_ipv6forwarding_3gpp_nas_status_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_added", AMXO_FUNC(_routing_ipvforwarding_added)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_changed", AMXO_FUNC(_routing_ipvforwarding_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "routing_ipvforwarding_global_enable_changed", AMXO_FUNC(_routing_ipvforwarding_global_enable_changed)), 0);
@@ -89,6 +91,7 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_information_interface_added", AMXO_FUNC(_route_information_interface_added)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_information_object_changed", AMXO_FUNC(_route_information_object_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "route_information_enable_changed", AMXO_FUNC(_route_information_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "default_router_status_changed", AMXO_FUNC(_default_router_status_changed)), 0);
 
     // Dummy functions
     assert_int_equal(amxo_resolver_ftab_add(parser, "print_event", AMXO_FUNC(_dummy)), 0);

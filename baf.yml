@@ -30,6 +30,12 @@ configs:
     default: "tr181_app"
     type: string
     description: "Group will be used for the ROUTING-MANAGER plugin"
+  CONFIG_SAH_AMX_TR181_ROUTING_ROUTER_DISCOVERY:
+    depends_on:
+      - CONFIG_SAH_AMX_TR181_ROUTING
+    default: n
+    type: bool
+    description: "Enable TR-181 Routing router discovery functionality"
 makefiles:
   compile:
     - directory: "src"
@@ -65,6 +71,10 @@ artifacts:
   - source: "odl/routing-manager-defaults.odl.uc"
     destination: "/etc/amx/$(COMPONENT)/routing-manager-defaults.odl.uc"
     permissions: "0644"
+  - source: "odl/routing-manager-router-discovery.odl"
+    destination: "/etc/amx/$(COMPONENT)/routing-manager-router-discovery.odl"
+    permissions: "0644"
+    only: CONFIG_SAH_AMX_TR181_ROUTING_ROUTER_DISCOVERY
   - source: "odl/routing-manager.odl"
     destination: "/etc/amx/$(COMPONENT)/routing-manager.odl"
     permissions: "0755"

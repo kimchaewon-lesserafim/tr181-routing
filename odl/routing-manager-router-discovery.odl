@@ -1,0 +1,5 @@
+%populate {
+    on event "dm:object-changed" call default_router_status_changed
+        filter 'path matches "Routing\.RouteInformation\.InterfaceSetting\.[0-9]+\.$" and
+                    contains("parameters.DefaultRouterStatus")';
+}

@@ -281,14 +281,24 @@
                     default -1;
                     userflags %usersetting;
                 }
+
+		/**
+                 *  MTU along the path to the destination. A value of 0 indicates this parameter is not used.
+                 *
+                 * @version 1.0
+                 */
+                %persistent uint32 '${prefix_}MTU' {
+                    default 0;
+                    userflags %usersetting;
+                }
             }
 
             /**
              * Layer 3 IPv6 forwarding table.
              *
              * In addition to statically configured routes, this table MUST include dynamic routes learned through
-             * layer 3 routing protocols, including RIPng, OSPF, DHCPv6, and RA. The CPE MAY reject attempts to
-             * delete or modify a dynamic route entry.
+             * layer 3 routing protocols, including RIPng, OSPF, DHCPv6, RA and 3GPP-NAS. The CPE MAY reject attempts
+             * to delete or modify a dynamic route entry.
              *
              * For each incoming packet, the layer 3 forwarding decision is conceptually made as follows:
              *
@@ -381,6 +391,19 @@
                     userflags %usersetting;
                 }
 
+                /**
+                 * [SourceIPPrefix] Source IPv6 prefix. An empty string indicates that it matches all source
+                 * prefixes (i.e. equivalent to "::/0"). All bits to the right of the prefix MUST be zero,
+                 * e.g. 2001:edff:fe6a:f76::/64.
+                 *
+                 * @version 1.0
+                 */
+                %persistent string '${prefix_}SourceIPPrefix' {
+                    on action validate call check_maximum_length 49;
+                    on action validate call is_valid_ipv6_prefix;
+                    userflags %usersetting;
+                }
+
                 /*
                  * Identifier of a set of classes or flows that have the corresponding ForwardingPolicy
                  * value as defined in the Device.QoS object.
@@ -440,13 +463,14 @@
                  *    OSPF
                  *    RA
                  *    RIPng
+                 *    3GPP-NAS - Address assigned by the core network (fixed or cellular) using 3GPP NAS signalling methods.
                  *    Static (For example, present in the factory default configuration, created by the ACS,
                  *       or created by some other management entity (e.g. via a GUI))
                  *
                  * @version 1.0
                  */
                 %persistent string Origin {
-                    on action validate call check_enum ["DHCPv6", "OSPF", "RA", "RIPng", "Static", "Automatic"];
+                    on action validate call check_enum ["DHCPv6", "OSPF", "RA", "RIPng", "3GPP-NAS", "Static", "Automatic"];
                     default "Static";
                 }
 
@@ -488,6 +512,16 @@
                 %persistent string Type {
                    on action validate call check_enum ["Normal", "Receive", "Blackhole", "Unreachable", "Prohibit", "Anycast", "Multicast"];
                    default "Normal";
+                }
+
+		/**
+                 *  MTU along the path to the destination. A value of 0 indicates this parameter is not used.
+                 *
+                 * @version 1.0
+                 */
+                %persistent uint32 '${prefix_}MTU' {
+                    default 0;
+                    userflags %usersetting;
                 }
             }
         }
@@ -798,6 +832,20 @@
                      */
                     %protected %read-only datetime LastUpdate;
                 }
+
+                /**
+                * Status of the upstream IPv6 default router. The value is only applicable if the interface is part of an IPv6 stack.
+                * Enumeration of:
+                *   - Init: No RA has been received since IPv6 has been enabled on the interface.
+                *   - Acquired: A valid upstream default router has been acquired.
+                *   - Expired: The lifetime of the upstream default router has expired.
+                *   - Released: The upstream default router has indicated that it can no longer function as a default router (Router Lifetime equal to 0).
+                * @version 1.0
+                */
+                %protected %read-only string DefaultRouterStatus {
+                    on action validate call check_enum ["Init", "Acquired", "Expired", "Released"];
+                    default "Init";
+                }
             }
         }
     }
@@ -826,5 +874,10 @@
                     contains("parameters.Enable")';
 
     on event "dm:object-changed" call routing_ipvforwarding_changed
-        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$"';
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.[0-9]+\.$" and
+                    !contains("parameters.Status")';
+
+    on event "dm:object-changed" call routing_ipv6forwarding_3gpp_nas_status_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.IPv6Forwarding\.[0-9]+\.$" and
+                    contains("parameters.Status")';
 }

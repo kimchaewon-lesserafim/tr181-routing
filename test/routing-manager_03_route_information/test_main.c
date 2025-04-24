@@ -74,6 +74,7 @@ int main(void) {
         cmocka_unit_test(test_start_stop_socket),
         cmocka_unit_test(test_write_to_socket),
         cmocka_unit_test(test_write_multiple_times_to_socket),
+        cmocka_unit_test(test_check_default_router_status),
     };
     return cmocka_run_group_tests(tests, test_routing_manager_setup, test_routing_manager_teardown);
 }

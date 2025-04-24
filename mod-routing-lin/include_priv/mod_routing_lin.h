@@ -78,6 +78,7 @@ extern "C" {
 }
 #endif
 
+amxc_var_t* get_prefixed_parameter_value(const amxc_var_t* data, const cstring_t name);
 int nl_route_add(const amxc_var_t* data);
 int nl_route_del(const amxc_var_t* data);
 

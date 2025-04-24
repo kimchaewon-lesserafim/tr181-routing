@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,25 +59,57 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#include "mock_other.h"
-
-#include <setjmp.h>
-#include <cmocka.h>
-
-#include <stdlib.h>
-#include <stdio.h>
 #include <string.h>
 
-static amxb_bus_ctx_t ip_ctx;
+#include "routing_route_information.h"
+#include "routing_router_discovery.h"
+#include "routing_manager.h"
 
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path) {
-    amxb_bus_ctx_t* ret_ctx = NULL;
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxb/amxb.h>
 
-    if(strncmp(path, "Device.IP.Interface.", 20) == 0) {
-        ret_ctx = &ip_ctx;
+/**********************************************************
+* Functions
+**********************************************************/
+
+static const char* skip_prefix(const char* path) {
+    const char* prefix = "Device.";
+    size_t len = strlen(prefix);
+
+    when_str_empty(path, exit);
+
+    if(strncmp(path, prefix, len) == 0) {
+        path += len;
     }
-
-    return ret_ctx;
+exit:
+    return path;
 }
 
+void _default_router_status_changed(UNUSED const char* const event_name,
+                                    const amxc_var_t* const event_data,
+                                    UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+
+    amxd_object_t* interface = amxd_dm_signal_get_object(routing_manager_get_dm(), event_data);
+    char* ip_interface = NULL;
+    int rv = -1;
+    amxb_bus_ctx_t* ctx = NULL;
+    when_null(interface, exit);
+
+    ip_interface = amxd_object_get_value(cstring_t, interface, "Interface", NULL);
+    when_str_empty_trace(ip_interface, exit, ERROR, "Empty IP interface for interfacesetting %s",
+                         amxd_object_get_name(interface, AMXD_OBJECT_NAMED));
+
+    ctx = amxb_be_who_has("IP.");
+    when_null_trace(ctx, exit, ERROR, "Unable to find bus providing IP.");
+
+    rv = amxb_call(ctx, skip_prefix(ip_interface), "ToggleIPv6", NULL, NULL, 5);
+    when_failed_trace(rv, exit, ERROR, "Failed to call 'ToggleIPv6()' for interface %s", ip_interface);
+
+exit:
+    free(ip_interface);
+    SAH_TRACEZ_OUT(ME);
+    return;
+}

@@ -69,6 +69,8 @@ int __wrap_recvfrom(int sockfd, void* buf, size_t len, int flags, struct sockadd
 
 void set_src_router_to_send(cstring_t src_router);
 
+void set_router_lifetime(uint32_t lifetime);
+
 void set_data_to_send(uint8_t subnet, cstring_t seconds, cstring_t prefix);
 
 #endif // __MOCK_SOCKET_H__

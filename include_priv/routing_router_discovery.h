@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,12 +60,24 @@
 **
 ****************************************************************************/
 
-#if !defined(__MOCK_NETMODEL_H__)
-#define __MOCK_NETMODEL_H__
+#ifndef __ROUTING_ROUTER_DISCOVERY_H__
+#define __ROUTING_ROUTER_DISCOVERY_H__
 
-#include "common.h"
-#include "netmodel/client.h"
+#include <amxc/amxc.h>
 
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#endif // __MOCK_NETMODEL_H__
+/**********************************************************
+* Function Prototypes
+**********************************************************/
+void _default_router_status_changed(const char* const event_name,
+                                    const amxc_var_t* const event_data,
+                                    void* const priv);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif //__ROUTING_ROUTER_DISCOVERY_H__
