@@ -210,7 +210,7 @@ exit:
 }
 
 static const cstring_t get_vendor_prefix(void) {
-    return GET_CHAR(amxo_parser_get_config(routing_manager_get_parser(), "prefix_"), NULL);
+    return GET_CHAR(amxo_parser_get_config(routing_manager_get_parser(), "global_vendor_prefix_"), NULL);
 }
 
 static amxc_var_t* get_vendor_prefixed_parameter_value(const amxc_var_t* data, const cstring_t name) {
