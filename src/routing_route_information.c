@@ -64,6 +64,7 @@
 #include "netmodel/client.h"
 #include "routing_manager.h"
 #include "raoption.h"
+#include "ipat/ipat_text.h"
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
@@ -114,7 +115,7 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
 static amxd_status_t get_existing_options(amxd_object_t* options_obj, amxc_var_t* existing_options);
 static void add_option(struct nd_opt_hdr* option, amxd_object_t* options_obj, amxd_trans_t* trans_to_add, amxc_var_t* existing_options, uint32_t option_length);
 static amxd_status_t remove_expired_options(amxd_object_t* options_obj, amxc_var_t* expired_options);
-static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
+static int handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret);
 static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds);
 static amxd_status_t set_timeout(intf_info_t* intf, uint32_t sec);
 static void timeout_cb(amxp_timer_t* timer, void* priv);
@@ -249,7 +250,9 @@ static amxd_status_t handle_route_information_options(struct nd_opt_hdr* option,
         }
 
         if(option->nd_opt_type == HEADER_OPTION_PREFIX_INFORMATION) {
-            handle_option_3((unsigned cstring_t) option, trans, lifetime_seconds_ret);
+            if(handle_option_3((unsigned cstring_t) option, trans, lifetime_seconds_ret) != 0) {
+                continue;
+            }
         }
 
         add_option(option, options_obj, trans, &existing_options, option_length);
@@ -366,8 +369,9 @@ exit:
     return status;
 }
 
-static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
+static int handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint32_t* lifetime_seconds_ret) {
     SAH_TRACEZ_IN(ME);
+    int ret = -1;
     amxc_var_t ret_values;
     uint32_t seconds_to_add = 0;
     uint8_t prefix_length = 0;
@@ -383,6 +387,9 @@ static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint
     raoption_parse(&ret_values, HEADER_OPTION_PREFIX_INFORMATION, binval);
 
     prefix = GET_CHAR(&ret_values, "Prefix");
+
+    when_true_trace(ipat_text_in_subnet(prefix, "fc00::/7"), exit, WARNING, "Ignoring ULA prefix %s", prefix);
+
     when_str_empty_trace(prefix, exit, ERROR, "Failed to get the prefix information");
     seconds_to_add = GET_UINT32(&ret_values, "ValidLifetime");
     prefix_length = amxc_var_constcast(uint8_t, GET_ARG(&ret_values, "PrefixLength"));
@@ -400,11 +407,12 @@ static void handle_option_3(unsigned cstring_t binval, amxd_trans_t* trans, uint
 
     amxc_string_appendf(&prefix_string, "%s/%d", prefix, prefix_length);
     amxd_trans_set_value(cstring_t, trans, "Prefix", amxc_string_get(&prefix_string, 0));
+    ret = 0;
 exit:
     amxc_string_clean(&prefix_string);
     amxc_var_clean(&ret_values);
     SAH_TRACEZ_OUT(ME);
-    return;
+    return ret;
 }
 
 static amxd_status_t execute_intf_changes(amxd_object_t* obj, amxd_trans_t* trans, uint32_t lifetime_seconds) {
