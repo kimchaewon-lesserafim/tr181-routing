@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.2 - 2025-05-13(08:49:52 +0000)
+
+### Other
+
+- Failed to handle multiple prefixes in RA
+
 ## Release v2.1.1 - 2025-04-03(08:24:18 +0000)
 
 ### Other
