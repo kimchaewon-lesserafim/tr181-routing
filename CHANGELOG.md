@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.2 - 2025-05-23(14:37:07 +0000)
+
+### Other
+
+- Failed to handle multiple prefixes in RA
+- [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
 ## Release v2.1.2 - 2025-05-13(08:49:52 +0000)
 
 ### Other

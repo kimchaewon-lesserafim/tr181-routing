@@ -1,6 +1,13 @@
 routing-manager (2.1.2) unstable; urgency=medium
 
   * Failed to handle multiple prefixes in RA
+  * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 23 May 2025 14:37:07 +0000
+
+routing-manager (2.1.2) unstable; urgency=medium
+
+  * Failed to handle multiple prefixes in RA
 
  -- SAH bot <sahbot@softathome.com>  Tue, 13 May 2025 08:49:54 +0000
 
