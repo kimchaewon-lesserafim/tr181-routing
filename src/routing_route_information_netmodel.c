@@ -238,9 +238,57 @@ exit:
     return;
 }
 
+static int is_dot(int c) {
+    return (c == '.' ? 1 : 0);
+}
+
+static void create_route_information_instances(void) {
+    amxc_var_t ret;
+    amxc_string_t intf;
+
+    amxc_var_init(&ret);
+    amxc_string_init(&intf, 0);
+    when_failed_trace(amxb_get(amxb_be_who_has("IP."), "IP.Interface.[IPv6Enable == 1 && UpLink == 1].", 0, &ret, 5),
+                      exit, ERROR, "Failed to fetch uplink IP interfaces with IPv6 enabled");
+
+    amxc_var_for_each(var, GETI_ARG(&ret, 0)) {
+        amxd_object_t* if_setting = NULL;
+
+        when_str_empty(amxc_var_key(var), exit);
+        amxc_string_setf(&intf, "Device.%s", amxc_var_key(var));
+        amxc_string_trimr(&intf, is_dot);
+        if_setting = amxd_dm_findf(routing_manager_get_dm(), "Routing.RouteInformation.InterfaceSetting.[Interface == '%s'].",
+                                   amxc_string_get(&intf, 0));
+
+        if(if_setting == NULL) {
+            amxd_trans_t trans;
+            amxd_status_t rv = amxd_status_unknown_error;
+
+            SAH_TRACEZ_INFO(ME, "Adding new RouteInformation instance for intf %s", amxc_string_get(&intf, 0));
+            amxd_trans_init(&trans);
+
+            amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+            amxd_trans_select_object(&trans, amxd_dm_findf(routing_manager_get_dm(), "Routing.RouteInformation.InterfaceSetting."));
+            amxd_trans_add_inst(&trans, 0, string_empty(GET_CHAR(var, "Name")) ? NULL : GET_CHAR(var, "Name"));
+            amxd_trans_set_value(cstring_t, &trans, "Interface", amxc_string_get(&intf, 0));
+
+            rv = amxd_trans_apply(&trans, routing_manager_get_dm());
+            amxd_trans_clean(&trans);
+            when_failed_trace(rv, exit, ERROR, "Failed to apply transaction for RouteInformation instance for intf %s, error %u",
+                              amxc_string_get(&intf, 0), rv);
+        } else {
+            SAH_TRACEZ_INFO(ME, "RouteInformation instance for intf %s already exists", amxc_string_get(&intf, 0));
+        }
+    }
+exit:
+    amxc_var_clean(&ret);
+    amxc_string_clean(&intf);
+}
+
 void routing_route_information_init(void) {
     SAH_TRACEZ_IN(ME);
     subscribe_all_interfaces_netmodel(true);
+    create_route_information_instances();
     SAH_TRACEZ_OUT(ME);
 }
 
