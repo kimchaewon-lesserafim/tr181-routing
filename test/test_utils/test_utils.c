@@ -103,6 +103,7 @@ int test_routing_manager_setup(UNUSED void** state) {
     if(amxd_status_ok != rc) {
         printf("Parsing Error: %s\n", amxo_parser_get_message(&parser));
     }
+    assert_int_equal(amxo_parser_parse_file(&parser, "../common/ip_manager.odl", root_obj), 0);
     _routing_manager_main(0, &dm, &parser);
 
     test_handle_events();
