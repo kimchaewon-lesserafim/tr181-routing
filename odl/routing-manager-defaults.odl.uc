@@ -52,7 +52,7 @@ include "global_ip_interfaces.odl";
             parameter DestIPAddress = "0.0.0.0";
             parameter DestSubnetMask = "0.0.0.0";
             parameter ForwardingMetric = "100";
-            parameter Enable = true;
+            parameter Enable = false;
             parameter Interface = "${ip_intf_failover}";
             parameter Origin = "3GPP-NAS";
         }
