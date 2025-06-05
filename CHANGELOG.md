@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.3 - 2025-06-05(09:36:29 +0000)
+
+### Other
+
+- - Enable/disable ipv4 default route reference when changing wanmodes
+
 ## Release v2.1.2 - 2025-05-23(14:37:07 +0000)
 
 ### Other
