@@ -131,6 +131,9 @@ static void routing_ipvforwarding_name_changed_cb(const char* const sig_name,
 static void routing_ipvforwarding_is_up_changed_cb(const char* const sig_name,
                                                    const amxc_var_t* const data,
                                                    void* const priv);
+static void routing_ipv6forwarding_is_up_changed_cb(const char* const sig_name,
+                                                    const amxc_var_t* const data,
+                                                    void* const priv);
 static void routing_ipvforwarding_gateway_address_changed_cb(const char* const sig_name,
                                                              const amxc_var_t* const data,
                                                              void* const priv);
@@ -498,13 +501,12 @@ static bool handle_3gppnas_origin(route_forwarding_info_t* route_forwarding_info
         break;
 
     case 0:
-        route_forwarding_info->nm_query_is_up = netmodel_openQuery_hasFlag(route_forwarding_info->intf_path,
-                                                                           "routing-manager",
-                                                                           "ipv6-up && netdev-up && cellular-ipv6-static",
-                                                                           NULL,
-                                                                           netmodel_traverse_down,
-                                                                           routing_ipvforwarding_is_up_changed_cb,
-                                                                           (void*) route_forwarding_info);
+        route_forwarding_info->nm_query_is_up = netmodel_openQuery_getAddrs(route_forwarding_info->intf_path,
+                                                                            "routing-manager",
+                                                                            "ipv6 && global",
+                                                                            netmodel_traverse_down,
+                                                                            routing_ipv6forwarding_is_up_changed_cb,
+                                                                            (void*) route_forwarding_info);
         route_forwarding_info->nm_query = netmodel_openQuery_getFirstParameter(route_forwarding_info->intf_path,
                                                                                "routing-manager",
                                                                                "NetDevName",
@@ -679,6 +681,32 @@ static void routing_ipvforwarding_is_up_changed_cb(UNUSED const char* const sig_
     when_null_trace(data, exit, ERROR, "Invalid data parameter");
 
     route_forwarding_info->is_up = amxc_var_dyncast(bool, data);
+    action = route_forwarding_info->is_up ? action_add : action_remove;
+    status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action);
+    if(route_forwarding_info->is_up) {
+        when_failed_trace(status, exit, ERROR, "Failed to update the routing table with status %d", status);
+    }
+
+exit:
+    routing_ipvforwarding_set_status(route_forwarding_info->obj, status == amxd_status_ok ? action : action_error);
+    SAH_TRACEZ_OUT(ME);
+}
+
+static void routing_ipv6forwarding_is_up_changed_cb(UNUSED const char* const sig_name,
+                                                    const amxc_var_t* const data,
+                                                    void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    const char* address = NULL;
+    route_forwarding_info_t* route_forwarding_info = (route_forwarding_info_t*) priv;
+    amxd_status_t status = amxd_status_unknown_error;
+    router_action_t action = action_add;
+
+    when_null_trace(route_forwarding_info, exit, ERROR, "no route_forwarding_info_t found in the object");
+    when_null_trace(data, exit, ERROR, "Invalid data parameter");
+
+    address = GETP_CHAR(data, "0.Address");
+
+    route_forwarding_info->is_up = !string_empty(address);
     action = route_forwarding_info->is_up ? action_add : action_remove;
     status = routing_ipvforwarding_update_routing_table(route_forwarding_info, action);
     if(route_forwarding_info->is_up) {
