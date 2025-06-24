@@ -43,7 +43,7 @@
              *
              * @version 1.0
              */
-            string Status {
+            %read-only string Status {
                 on action validate call check_enum ["Disabled", "Enabled", "Error"];
                 default "Disabled";
             }
@@ -494,7 +494,7 @@
                  *
                  * @version 1.0
                  */
-                datetime ExpirationTime = "9999-12-31T23:59:59Z";
+                %read-only datetime ExpirationTime = "9999-12-31T23:59:59Z";
 
                 /**
                  * Specifies the forwarding entry type.
@@ -531,7 +531,7 @@
          *
          * @version 1.0
          */
-        %persistent object RIP {
+        %persistent %read-only object RIP {
             /**
              * Enables or disables RIP on the device.
              *
@@ -674,7 +674,7 @@
              *
              * @version 1.0
              */
-            %persistent object InterfaceSetting[] {
+            %persistent %read-only object InterfaceSetting[] {
                 on action destroy call route_information_deleted;
                 counted with InterfaceSettingNumberOfEntries;
 
@@ -705,7 +705,7 @@
                  *
                  * @version 1.0
                  */
-                %persistent string Interface {
+                %persistent %read-only string Interface {
                     on action validate call check_maximum_length 256;
                     default "";
                 }
@@ -732,7 +732,7 @@
                  *
                  * @version 1.0
                  */
-                string PreferredRouteFlag {
+                %read-only string PreferredRouteFlag {
                     on action validate call check_enum ["High", "Medium", "Low"];
                     default "High";
                 }
@@ -808,7 +808,7 @@
                  * options given in the last RouterAdvertisement packet.
                  * @version 1.0
                  */
-                object 'Option'[] {
+                %read-only object 'Option'[] {
                     counted with 'OptionNumberOfEntries';
 
                     /**
