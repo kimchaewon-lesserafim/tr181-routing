@@ -78,7 +78,6 @@
 **********************************************************/
 
 #define DEFAULT_PREFIX_BLACKHOLE_ALIAS "prefix_blackhole-default"
-#define string_empty(x) ((x == NULL) || (*x == '\0'))
 
 /**********************************************************
 * Variable declarations
