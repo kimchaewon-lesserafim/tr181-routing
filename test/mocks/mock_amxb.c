@@ -66,17 +66,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static amxb_bus_ctx_t ip_ctx;
-
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path) {
-    amxb_bus_ctx_t* ret_ctx = NULL;
-
-    if(strncmp(path, "IP.", 3) == 0) {
-        ret_ctx = &ip_ctx;
-    }
-
-    return ret_ctx;
-}
 
 int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
                      UNUSED const char* object,

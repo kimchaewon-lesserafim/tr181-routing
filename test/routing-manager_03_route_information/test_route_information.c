@@ -126,6 +126,7 @@ static void add_interface(cstring_t intf_name) {
     assert_non_null(route_information);
 
     amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, route_information);
     amxd_trans_add_inst(&trans, 0, NULL);
 
@@ -313,4 +314,17 @@ void test_check_default_router_status(UNUSED void** state) {
     write_data_socket = start_stop_socket(info, 0);
 
     check_str_param_equals(info->obj, "DefaultRouterStatus", "Init");
+}
+
+void test_route_information_instances(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* route_information = NULL;
+
+    dm = test_get_dm();
+    route_information = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting");
+    assert_non_null(route_information);
+
+    assert_non_null(amxd_object_findf(route_information, "failover"));
+    // Instance with Interface equal to Device.IP.Interface.2 already exists, so no duplicate should've been added.
+    assert_null(amxd_object_findf(route_information, "wan"));
 }

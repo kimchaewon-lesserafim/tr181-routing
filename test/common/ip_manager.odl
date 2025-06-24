@@ -1,0 +1,27 @@
+object IP {
+    object Interface[] {
+        string Name;
+        bool IPv6Enable;
+        bool UpLink;
+    }
+}
+
+%populate {
+    object IP.Interface {
+        instance add(2, "wan") {
+            parameter Name = "wan";
+            parameter IPv6Enable = 1;
+            parameter UpLink = 1;
+        }
+        instance add(3, "lan") {
+            parameter Name = "lan";
+            parameter IPv6Enable = 1;
+            parameter UpLink = 0;
+        }
+        instance add(12, "failover") {
+            parameter Name = "failover";
+            parameter IPv6Enable = 1;
+            parameter UpLink = 1;
+        }
+    }
+}

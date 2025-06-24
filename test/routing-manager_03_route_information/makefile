@@ -15,7 +15,6 @@ MOCK_WRAP = netmodel_openQuery_getFirstParameter \
             netmodel_cleanup \
             netmodel_initialize \
             netmodel_closeQuery \
-            amxb_be_who_has \
             amxb_call \
             amxo_connection_add \
             amxo_connection_remove \
