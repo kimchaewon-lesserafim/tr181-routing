@@ -224,7 +224,7 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv4_route("TestPpp1", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "");
+    add_ipv4_route("TestPpp1", "Device.IP.Interface.3", "IPCP", "0.0.0.0", "0.0.0.0", "");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestPpp1']");
     assert_non_null(ip_route);
@@ -244,7 +244,7 @@ void test_ppp_ipvforwarding_route(UNUSED void** state) {
     check_upgrade_persistent_params(ip_route, false);
 
     //TEST Invalid intf
-    add_ipv4_route("TestPpp2", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "192.179.3.1");
+    add_ipv4_route("TestPpp2", "Device.IP.Interface.3", "IPCP", "0.0.0.0", "0.0.0.0", "192.179.3.1");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestPpp2']");
     assert_non_null(ip_route);
@@ -299,7 +299,7 @@ void test_ppp_ipvforwarding_is_up_route(UNUSED void** state) {
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv4_route("TestPppIsUp", "Device.IP.Interface.3.", "IPCP", "0.0.0.0", "0.0.0.0", "");
+    add_ipv4_route("TestPppIsUp", "Device.IP.Interface.3", "IPCP", "0.0.0.0", "0.0.0.0", "");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestPppIsUp']");
     assert_non_null(ip_route);
@@ -400,7 +400,7 @@ void test_dhcp_ipvforwarding_route(UNUSED void** state) {
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv4_route("TestDHCP", "Device.IP.Interface.2.", "DHCPv4", "0.0.0.0", "0.0.0.0", "");
+    add_ipv4_route("TestDHCP", "Device.IP.Interface.2", "DHCPv4", "0.0.0.0", "0.0.0.0", "");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestDHCP']");
     assert_non_null(ip_route);
@@ -450,7 +450,7 @@ void test_static_ipv6_ipvforwarding_route(UNUSED void** state) {
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv6_route("Testipv6", "Device.IP.Interface.2.", "Static", "fe88::/64", "");
+    add_ipv6_route("Testipv6", "Device.IP.Interface.2", "Static", "fe88::/64", "");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv6Forwarding.[Alias == 'Testipv6']");
     assert_non_null(ip_route);
@@ -483,7 +483,7 @@ void test_enable_trigger(UNUSED void** state) {
     dm = test_get_dm();
 
     //TEST ENABLE
-    add_ipv4_route("TestEnable", "Device.IP.Interface.2.", "Static", "192.168.2.0", "255.255.255.0", "192.168.0.1");
+    add_ipv4_route("TestEnable", "Device.IP.Interface.2", "Static", "192.168.2.0", "255.255.255.0", "192.168.0.1");
     test_handle_events();
     ip_route = amxd_dm_findf(dm, "Routing.Router.1.IPv4Forwarding.[Alias == 'TestEnable']");
     ip_route_parent = amxd_dm_findf(dm, "Routing.Router.1.");
@@ -615,7 +615,7 @@ void test_add_remove_ipv4_route_netdev(UNUSED void** state) {
     amxd_object_t* netdev_route = NULL;
     amxd_dm_t* dm = NULL;
     amxc_var_t params;
-    const char* get_first_parameter_return_value = "Device.IP.Interface.1.";
+    const char* get_first_parameter_return_value = "Device.IP.Interface.1";
 
     amxc_var_init(&params);
     dm = test_get_dm();
@@ -639,7 +639,7 @@ void test_add_remove_ipv4_route_netdev(UNUSED void** state) {
     check_upgrade_persistent_params(ip_route, false);
 
     //Replace later when converting names is back enabled
-    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
+    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1");
     assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
 
     //CHECK able to delete
@@ -659,7 +659,7 @@ void test_add_remove_ipv6_route_netdev(UNUSED void** state) {
     amxd_object_t* ip_route = NULL;
     amxd_object_t* netdev_route = NULL;
     amxc_var_t params;
-    const char* get_first_parameter_return_value = "Device.IP.Interface.1.";
+    const char* get_first_parameter_return_value = "Device.IP.Interface.1";
 
     amxc_var_init(&params);
     dm = test_get_dm();
@@ -681,7 +681,7 @@ void test_add_remove_ipv6_route_netdev(UNUSED void** state) {
     assert_string_equal(GET_CHAR(&params, "Origin"), "Automatic");
 
     //Replace later when converting names is back enabled
-    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1.");
+    //assert_string_equal(GET_CHAR(&params, "Interface"), "Device.IP.Interface.1");
     assert_string_equal(GET_CHAR(&params, "Interface"), "eth1");
 
     //CHECK able to delete
