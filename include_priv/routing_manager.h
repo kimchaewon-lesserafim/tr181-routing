@@ -99,6 +99,8 @@ typedef enum router_action {
 #define ROUTING_ROUTER_ACTION_ADD "add-route"
 #define ROUTING_ROUTER_ACTION_REMOVE "remove-route"
 
+#define string_empty(x) ((x == NULL) || (*x == '\0'))
+
 amxd_dm_t * PRIVATE routing_manager_get_dm(void);
 amxo_parser_t* PRIVATE routing_manager_get_parser(void);
 amxb_bus_ctx_t* PRIVATE routing_manager_get_netdev_context(void);

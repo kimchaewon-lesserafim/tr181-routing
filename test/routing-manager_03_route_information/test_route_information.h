@@ -73,5 +73,7 @@ void test_write_multiple_times_to_socket(void** state);
 
 void test_check_default_router_status(void** state);
 
+void test_route_information_instances(void** state);
+
 #endif // __TEST_ROUTE_INFORMATION_H__
 

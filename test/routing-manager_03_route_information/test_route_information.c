@@ -126,6 +126,7 @@ static void add_interface(cstring_t intf_name) {
     assert_non_null(route_information);
 
     amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, route_information);
     amxd_trans_add_inst(&trans, 0, NULL);
 
@@ -149,8 +150,8 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     assert_non_null(interface_setting_1);
     assert_null(interface_setting_1->priv);
 
-    add_interface("Device.IP.Interface.3.");
-    interface_setting_2 = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting.[Interface == 'Device.IP.Interface.3.']");
+    add_interface("Device.IP.Interface.3");
+    interface_setting_2 = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting.[Interface == 'Device.IP.Interface.3']");
     assert_non_null(interface_setting_2);
     assert_null(interface_setting_2->priv);
 
@@ -159,7 +160,7 @@ void test_route_information_start_multiple_intf(UNUSED void** state) {
     assert_non_null(interface_setting_2->priv);
 
     info = (intf_info_t*) interface_setting_2->priv;
-    assert_true(strncmp(info->intf_path, "Device.IP.Interface.3.", 13) == 0);
+    assert_string_equal(info->intf_path, "Device.IP.Interface.3");
     assert_null(info->intf_name);
     assert_true(info->obj = interface_setting_2);
     assert_true(info->socket_fd == -1);
@@ -313,4 +314,17 @@ void test_check_default_router_status(UNUSED void** state) {
     write_data_socket = start_stop_socket(info, 0);
 
     check_str_param_equals(info->obj, "DefaultRouterStatus", "Init");
+}
+
+void test_route_information_instances(UNUSED void** state) {
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* route_information = NULL;
+
+    dm = test_get_dm();
+    route_information = amxd_dm_findf(dm, "Routing.RouteInformation.InterfaceSetting");
+    assert_non_null(route_information);
+
+    assert_non_null(amxd_object_findf(route_information, "failover"));
+    // Instance with Interface equal to Device.IP.Interface.2 already exists, so no duplicate should've been added.
+    assert_null(amxd_object_findf(route_information, "wan"));
 }

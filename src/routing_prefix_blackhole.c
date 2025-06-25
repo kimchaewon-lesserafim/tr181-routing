@@ -78,7 +78,6 @@
 **********************************************************/
 
 #define DEFAULT_PREFIX_BLACKHOLE_ALIAS "prefix_blackhole-default"
-#define string_empty(x) ((x == NULL) || (*x == '\0'))
 
 /**********************************************************
 * Variable declarations
@@ -154,7 +153,7 @@ exit:
 
 void open_blackhole_prefix_query(void) {
     SAH_TRACEZ_IN(ME);
-    blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1.", "routing-manager", "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
+    blackhole_query = netmodel_openQuery_getDHCPOption("Device.Logical.Interface.1", "routing-manager", "req6", 25, "down", blackhole_prefix_changed_cb, NULL);
     SAH_TRACEZ_OUT(ME);
 }
 

@@ -43,7 +43,7 @@
              *
              * @version 1.0
              */
-            string Status {
+            %read-only string Status {
                 on action validate call check_enum ["Disabled", "Enabled", "Error"];
                 default "Disabled";
             }
@@ -235,7 +235,7 @@
                 /**
                  * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
                  * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
-                 * associated with this entry. Example: Device.IP.Interface.1.
+                 * associated with this entry. Example: Device.IP.Interface.1
                  *
                  * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
                  *
@@ -247,6 +247,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                     userflags %usersetting;
@@ -439,7 +440,7 @@
                 /**
                  * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is
                  * deleted, the parameter value MUST be set to an empty string. Specifies the egress layer 3 interface
-                 * associated with this entry. Example: Device.IP.Interface.1.
+                 * associated with this entry. Example: Device.IP.Interface.1
                  *
                  * Only one of GatewayIPAddress and Interface SHOULD be configured for a route.
                  *
@@ -451,6 +452,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                     userflags %usersetting;
@@ -494,7 +496,7 @@
                  *
                  * @version 1.0
                  */
-                datetime ExpirationTime = "9999-12-31T23:59:59Z";
+                %read-only datetime ExpirationTime = "9999-12-31T23:59:59Z";
 
                 /**
                  * Specifies the forwarding entry type.
@@ -531,7 +533,7 @@
          *
          * @version 1.0
          */
-        %persistent object RIP {
+        %persistent %read-only object RIP {
             /**
              * Enables or disables RIP on the device.
              *
@@ -630,6 +632,7 @@
                  * @version 1.0
                  */
                 %persistent string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                 }
 
@@ -674,7 +677,7 @@
              *
              * @version 1.0
              */
-            %persistent object InterfaceSetting[] {
+            %persistent %read-only object InterfaceSetting[] {
                 on action destroy call route_information_deleted;
                 counted with InterfaceSettingNumberOfEntries;
 
@@ -705,7 +708,8 @@
                  *
                  * @version 1.0
                  */
-                %persistent string Interface {
+                %persistent %read-only string Interface {
+                    on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
                     default "";
                 }
@@ -732,7 +736,7 @@
                  *
                  * @version 1.0
                  */
-                string PreferredRouteFlag {
+                %read-only string PreferredRouteFlag {
                     on action validate call check_enum ["High", "Medium", "Low"];
                     default "High";
                 }
@@ -744,8 +748,8 @@
                  * @version 1.0
                  */
                 %read-only string Prefix {
-	              on action validate call check_maximum_length 49;
-                      on action validate call is_valid_ipv6_prefix;
+	                on action validate call check_maximum_length 49;
+                    on action validate call is_valid_ipv6_prefix;
                 }
 
                 /**
@@ -808,7 +812,7 @@
                  * options given in the last RouterAdvertisement packet.
                  * @version 1.0
                  */
-                object 'Option'[] {
+                %read-only object 'Option'[] {
                     counted with 'OptionNumberOfEntries';
 
                     /**
