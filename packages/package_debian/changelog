@@ -1,3 +1,9 @@
+routing-manager (3.0.1) unstable; urgency=medium
+
+  * - fix routing unit test in prpl foundation
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Jun 2025 10:42:14 +0000
+
 routing-manager (3.0.0) unstable; urgency=medium
 
   * TR-181: Device.Routing data model issues 19.03.2024
