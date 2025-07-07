@@ -1,3 +1,9 @@
+routing-manager (3.0.2) unstable; urgency=medium
+
+  * [tr181-routing] Policy based routes rules
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 07 Jul 2025 14:12:20 +0000
+
 routing-manager (3.0.1) unstable; urgency=medium
 
   * - fix routing unit test in prpl foundation
