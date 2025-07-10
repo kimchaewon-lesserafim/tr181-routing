@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.0.3 - 2025-07-10(12:52:07 +0000)
+
+### Other
+
+- implement Order and Priority parameter
+
 ## Release v3.0.2 - 2025-07-07(14:12:20 +0000)
 
 ### Other

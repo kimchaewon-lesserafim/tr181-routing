@@ -1,3 +1,9 @@
+routing-manager (3.0.3) unstable; urgency=medium
+
+  * implement Order and Priority parameter
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Jul 2025 12:52:07 +0000
+
 routing-manager (3.0.2) unstable; urgency=medium
 
   * [tr181-routing] Policy based routes rules
