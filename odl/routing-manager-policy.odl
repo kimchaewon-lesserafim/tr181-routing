@@ -23,6 +23,14 @@
                 on action validate call check_maximum_length 64;
             }
 
+            /**
+             *
+             * The priority of this table entry, determining the order in which rules are processed.
+             * A lower numerical value indicates higher precedence, meaning rules are evaluated in increasing order of priority.
+             * A value of 0 represents the highest precedence.
+             *
+             * @version 1.0
+             */
             %persistent %unique int32 Priority {
                 on action validate call check_expression
                     "({value} == -1) || ({value} >= 1 && {value} <= 32765)";
