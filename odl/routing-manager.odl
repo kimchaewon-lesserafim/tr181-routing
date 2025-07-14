@@ -21,6 +21,7 @@
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
         directory = "${storage-path}/odl"
     };
 
@@ -34,7 +35,6 @@
                     "mod-routing-dhcp" = "${default_trace_zone_level}"};
 
     definition_file = "${name}-definition.odl";
-    defaults_file = "${name}-defaults.odl";
     save_file = "${rw_data_path}/${name}/${name}/${name}.odl";
 
     include_dirs = [
@@ -72,7 +72,7 @@ import "mod-netmodel.so" as "mod_nm";
 include "${definition_file}";
 #include "mod-routing-dhcp.odl";
 #include "routing-manager-router-discovery.odl";
-?include "${odl.directory}":"${defaults_file}";
+?include '${odl.directory}':'${odl.dm-defaults}';
 
 requires "NetModel.Intf.";
 requires "NetDev.";

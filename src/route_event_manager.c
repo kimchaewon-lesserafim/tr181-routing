@@ -72,17 +72,19 @@ static rmi_return_code_t route_lut_add_item(amxc_htable_t* lut, const char* key,
 static amxc_string_t* get_netdev_object_path(const amxc_var_t* const netdev_data);
 
 rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manager_t* self,
-                                                              const char* base_object,
                                                               const char* netdev_path,
-                                                              const char* table_name,
+                                                              const char* table,
                                                               amxc_var_t* forwarding_instance_data,
                                                               amxd_object_t** ret_object) {
     SAH_TRACEZ_IN(ME);
     rmi_return_code_t return_value = rmi_error;
-    amxd_object_t* table_obj = amxd_dm_findf(routing_manager_get_dm(), "Routing.Router.[RoutingTableName=='%s'].", table_name);
+    amxd_object_t* table_obj = NULL;
 
-    when_str_empty_trace(table_name, exit, ERROR, "No table name provided");
-    when_null_trace(table_obj, exit, WARNING, "No table found named '%s'", table_name);
+    when_str_empty_trace(table, exit, ERROR, "No table name provided");
+    // table could be either table name or table id
+    table_obj = amxd_dm_findf(routing_manager_get_dm(),
+                              "Routing.Router.[RoutingTableName=='%s' || RoutingTableID=='%s'].", table, table);
+    when_null_trace(table_obj, exit, WARNING, "No table found named '%s'", table);
 
     if(amxc_htable_get(self->route_lut, netdev_path)) {
         SAH_TRACEZ_INFO(ME, "Not adding new instance: duplicate key [%s]", netdev_path);
@@ -94,7 +96,7 @@ rmi_return_code_t route_event_manager_add_forwarding_instance(route_event_manage
         SAH_TRACEZ_INFO(ME, "Route instance found. Link with netdev path %s", netdev_path);
         routing_ipvforwarding_handle_netdev_add(*ret_object);
     } else {
-        amxd_status_t rc = dm_interface_add_ip_forwarding_instance(base_object, forwarding_instance_data, ret_object);
+        amxd_status_t rc = dm_interface_add_ip_forwarding_instance(table_obj, forwarding_instance_data, ret_object);
         when_failed_trace(rc, exit, ERROR, "Failed to add Forwarding instance to Router");
     }
     return_value = route_lut_add_item(self->route_lut, netdev_path, *ret_object);
@@ -105,7 +107,6 @@ exit:
 }
 
 rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager_t* self,
-                                                             const char* base_object,
                                                              const amxc_var_t* const event_data,
                                                              amxc_var_t* forwarding_instance_data,
                                                              amxd_object_t** ret_object) {
@@ -117,7 +118,6 @@ rmi_return_code_t route_event_manager_netdev_route_event_add(route_event_manager
     when_null(netdev_path, exit);
 
     return_value = route_event_manager_add_forwarding_instance(self,
-                                                               base_object,
                                                                amxc_string_get(netdev_path, 0),
                                                                GETP_CHAR(event_data, "parameters.Table"),
                                                                forwarding_instance_data, ret_object);

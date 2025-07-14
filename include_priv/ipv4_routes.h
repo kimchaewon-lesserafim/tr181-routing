@@ -80,7 +80,8 @@ rmi_return_code_t ipv4_routes_add_route(ipv4_routes_t* self,
                                         const amxc_var_t* const data);
 rmi_return_code_t ipv4_routes_remove_route(ipv4_routes_t* self,
                                            const amxc_var_t* const data);
-rmi_return_code_t ipv4_routes_initial_route_population(ipv4_routes_t* self);
+rmi_return_code_t ipv4_routes_initial_route_population(amxd_object_t* obj,
+                                                       ipv4_routes_t* self);
 
 rmi_return_code_t ipv4_routes_init(ipv4_routes_t* self);
 void ipv4_routes_cleanup(ipv4_routes_t* self);

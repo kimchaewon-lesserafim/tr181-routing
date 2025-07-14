@@ -25,12 +25,17 @@
          */
         %persistent object Router[] {
             counted with RouterNumberOfEntries;
+            on action destroy call router_deleted;
+
             /**
              * Enables or disables this Router entry.
              *
              * @version 1.0
              */
-            %persistent bool Enable = false;
+            %persistent bool Enable { 
+                    default "false";
+                    userflags %upc;
+            }
 
             /**
              * The status of this Router entry. Enumeration of:
@@ -46,6 +51,15 @@
             string Status {
                 on action validate call check_enum ["Disabled", "Enabled", "Error"];
                 default "Disabled";
+            }
+
+            /**
+             * The origin of this routing table.
+             *
+             * @version 1.0
+             */
+            %protected %read-only string Origin {
+                default "System";
             }
 
             /**
@@ -69,10 +83,20 @@
 
             /**
              * A non-volatile unique value used to reference the routing table.
-             * The value MUST NOT change once it's been assigned.
+             * 
              */
             %unique %persistent %protected string RoutingTableName {
                 on action validate call check_maximum_length 16;
+                userflags %upc;
+            }
+
+            /**
+             * A non-volatile unique value used to reference the routing table.
+             * The value MUST NOT change once it's been assigned.
+             */
+            %unique %persistent %protected %write-once uint32 RoutingTableID {
+                on action validate call check_range [0, 254];
+                userflags %upc;
             }
 
             /**
@@ -851,6 +875,8 @@
     }
 }
 
+include "routing-manager-policy.odl";
+
 %populate {
     on event "*" call print_event;
 
@@ -868,6 +894,14 @@
     on event "dm:object-changed" call routing_ipvforwarding_global_enable_changed
         filter 'path matches "Routing\.Router\.[0-9]+\.$" and
                     contains("parameters.Enable")';
+
+    on event "dm:object-changed" call routing_table_id_changed
+        filter 'path matches "Routing\.Router\.[0-9]+\.$" and
+                    contains("parameters.RoutingTableID") || 
+                    contains("parameters.RoutingTableName")';
+    
+    on event "dm:instance-added" call routing_router_added
+        filter 'path matches "Routing\.Router\.$"';
 
     on event "dm:instance-added" call routing_ipvforwarding_added
         filter 'path matches "Routing\.Router\.[0-9]+\.IPv[4|6]Forwarding\.$" and

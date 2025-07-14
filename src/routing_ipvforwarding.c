@@ -62,6 +62,7 @@
 
 #include "routing_ipvforwarding.h"
 #include "routing_ipvforwarding_info.h"
+#include "routing_table.h"
 #include "netmodel/client.h"
 
 #include <amxd/amxd_object.h>
@@ -841,6 +842,7 @@ static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_va
     SAH_TRACEZ_IN(ME);
     ipvx_t ipvx = IPV4;
     amxd_object_t* parent = NULL;
+    amxd_object_t* router_inst = NULL;
     const cstring_t parent_name = NULL;
 
     when_null_trace(data, exit, ERROR, "no valid variant was given");
@@ -862,6 +864,9 @@ static void get_variant_for_routing_table(route_forwarding_info_t* info, amxc_va
         ipvx = IPV6;
     }
     amxc_var_add_key(uint32_t, data, "IPVx", ipvx);
+
+    router_inst = amxd_object_get_parent(parent);
+    amxc_var_add_key(uint32_t, data, "RoutingTableID", amxd_object_get_value(uint32_t, router_inst, "RoutingTableID", NULL));
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
@@ -1236,6 +1241,8 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
     SAH_TRACEZ_IN(ME);
     amxd_object_t* router_inst = NULL;
     bool enable = false;
+    uint32_t table_id = 0;
+    cstring_t table_name = NULL;
 
     router_inst = amxd_dm_signal_get_object(routing_manager_get_dm(), data);
     when_null_trace(router_inst, exit, ERROR, "Failed to get router instance");
@@ -1244,7 +1251,32 @@ void _routing_ipvforwarding_global_enable_changed(UNUSED const char* const sig_n
     update_childs_enable_param(amxd_object_get(router_inst, "IPv4Forwarding"), enable);
     update_childs_enable_param(amxd_object_get(router_inst, "IPv6Forwarding"), enable);
     routing_ipvforwarding_set_status(router_inst, (enable ? action_add : action_remove));
+
+    table_id = amxd_object_get_value(uint32_t, router_inst, "RoutingTableID", NULL);
+    table_name = amxd_object_get_value(cstring_t, router_inst, "RoutingTableName", NULL);
+
+    if(enable) {
+        int rc = 0;
+        routing_manager_t rm = get_routing_manager();
+
+        rc = ipv4_routes_initial_route_population(router_inst, &rm.ipv4_routes);
+        when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv4 forwarding");
+
+        rc = ipv6_routes_initial_route_population(router_inst, &rm.ipv6_routes);
+        when_failed_trace(rc, exit, ERROR, "Unable to populate initial IPv6 forwarding");
+
+        if(is_valid_rt_table_entry(table_id, table_name)) {
+            if(set_rt_table_entry(table_id, table_name) != 0) {
+                SAH_TRACEZ_ERROR(ME, "Failed to add routing table entry %d-%s", table_id, table_name);
+            }
+        }
+    } else {
+        if(table_id != 0) {
+            del_rt_table_entry(table_id);
+        }
+    }
 exit:
+    free(table_name);
     SAH_TRACEZ_OUT(ME);
     return;
 }

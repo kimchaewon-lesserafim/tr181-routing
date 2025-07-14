@@ -60,6 +60,7 @@
 #include "netdev_interface_name.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
+#include <amxd/amxd_object.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -77,18 +78,28 @@ static amxd_status_t netdev_parameters_transform(const amxc_var_t* const netdev_
                                                  amxc_var_t* forwarding_parameters,
                                                  const ipvx_routes_config_t* config);
 
-rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* route_event_manager,
+rmi_return_code_t ipvx_routes_initial_route_population(amxd_object_t* obj,
+                                                       route_event_manager_t* route_event_manager,
                                                        const ipvx_routes_config_t* config) {
     SAH_TRACEZ_IN(ME);
     amxc_var_t query;
     const amxc_llist_t* query_items = NULL;
     rmi_return_code_t rc = rmi_ok;
+    amxc_string_t query_str;
+    char* table = NULL;
+    uint32_t table_id = 0;
 
     amxc_var_init(&query);
+    amxc_string_init(&query_str, 0);
     when_null(route_event_manager, exit);
     when_null(config, exit);
+    when_null(obj, exit);
 
-    when_false((AMXB_STATUS_OK == amxb_get(routing_manager_get_netdev_context(), config->netdev_query, 0, &query, 10)), exit);
+    table = amxd_object_get_value(cstring_t, obj, "RoutingTableName", NULL);
+    table_id = amxd_object_get_value(uint32_t, obj, "RoutingTableID", NULL);
+    amxc_string_setf(&query_str, config->netdev_query, table, table_id);
+    when_false_trace((AMXB_STATUS_OK == amxb_get(routing_manager_get_netdev_context(), amxc_string_get(&query_str, 0), 0, &query, 10)),
+                     exit, ERROR, "Failed to get initial routes with query %s", amxc_string_get(&query_str, 0));
 
     query_items = amxc_var_constcast(amxc_llist_t, &query);
     when_null(query_items, exit);
@@ -104,6 +115,8 @@ rmi_return_code_t ipvx_routes_initial_route_population(route_event_manager_t* ro
     }
 
 exit:
+    free(table);
+    amxc_string_clean(&query_str);
     amxc_var_clean(&query);
     SAH_TRACEZ_OUT(ME);
     return rc;
@@ -147,7 +160,6 @@ rmi_return_code_t ipvx_routes_add_route(route_event_manager_t* route_event_manag
     amxc_var_add_key(cstring_t, &ipvx_forwarding, "Origin", "Automatic");
 
     rc = route_event_manager_netdev_route_event_add(route_event_manager,
-                                                    config->object_template,
                                                     event_data,
                                                     &ipvx_forwarding,
                                                     &object);
@@ -228,9 +240,8 @@ static rmi_return_code_t ipvx_routes_add_netdev_route(amxc_var_t* netdev_route,
     amxc_var_add_key(bool, &route, "Enable", true);
     amxc_var_add_key(cstring_t, &route, "Origin", "Automatic");
     rc = route_event_manager_add_forwarding_instance(mgr,
-                                                     config->object_template,
                                                      key,
-                                                     GETP_CHAR(netdev_route, "Table"),
+                                                     GET_CHAR(netdev_route, "Table"),
                                                      &route,
                                                      &object);
     when_false_trace(rc == rmi_ok, exit, ERROR, "Failed to create forwarding instance");

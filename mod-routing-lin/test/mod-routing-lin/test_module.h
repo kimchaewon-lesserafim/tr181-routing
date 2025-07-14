@@ -67,5 +67,9 @@ int test_setup(void** state);
 int test_teardown(void** state);
 
 void test_can_load_module(void** state);
+void test_module_has_functions(void** state);
+void test_add_ipv4_route(void** state);
+void test_add_ipv6_route(void** state);
+void test_add_ip_rule(void** state);
 
 #endif // __TEST_MODULE_H__

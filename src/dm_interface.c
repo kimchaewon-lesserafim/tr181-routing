@@ -66,20 +66,23 @@
 
 #include <stdlib.h>
 
-amxd_status_t dm_interface_add_ip_forwarding_instance(const char* base_object,
+amxd_status_t dm_interface_add_ip_forwarding_instance(amxd_object_t* object,
                                                       amxc_var_t* ipvx_route_data,
                                                       amxd_object_t** instance) {
     SAH_TRACEZ_IN(ME);
     amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* root = NULL;
     route_forwarding_info_t* info = NULL;
+    amxd_object_t* forwarding_obj = NULL;
 
-    when_null(base_object, exit);
+    when_null(object, exit);
+    if(GET_ARG(ipvx_route_data, "DestIPAddress") != NULL) {
+        forwarding_obj = amxd_object_findf(object, "%s", "IPv4Forwarding.");
+    } else if(GET_ARG(ipvx_route_data, "DestIPPrefix") != NULL) {
+        forwarding_obj = amxd_object_findf(object, "%s", "IPv6Forwarding.");
+    }
+    when_null_trace(forwarding_obj, exit, ERROR, "Could not determine whether the route to be added is an IPv4 or IPv6 route");
 
-    root = amxd_dm_findf(routing_manager_get_dm(), "%s", base_object);
-    when_null(root, exit);
-
-    rc = amxd_object_add_instance(instance, root, NULL, 0, ipvx_route_data);
+    rc = amxd_object_add_instance(instance, forwarding_obj, NULL, 0, ipvx_route_data);
     when_false(amxd_status_ok == rc, exit)
     amxd_object_set_attr(*instance, amxd_oattr_persistent, false);
 
