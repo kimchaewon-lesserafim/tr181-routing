@@ -1,6 +1,6 @@
 {% let has_upstream = (BDfn.getUpstreamInterfaceIndex() != "-1") %}
 {% let has_failover = (BDfn.getFailoverInterfaceIndex() != "-1") %}
-{% let has_cellular_wan = (BDfn.getInterfaceIndex("wan", "cellular") != "-1"); %}
+{% let has_cellular_wan = BDfn.hasCellularInterface(); %}
 include "global_ip_interfaces.odl";
 
 %populate {
