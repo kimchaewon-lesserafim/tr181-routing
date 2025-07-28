@@ -1,3 +1,9 @@
+routing-manager (3.0.4) unstable; urgency=medium
+
+  * - [Cellular][WAN] - Bring up multiple Cellular AccessPoint interfaces
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 28 Jul 2025 06:25:40 +0000
+
 routing-manager (3.0.3) unstable; urgency=medium
 
   * implement Order and Priority parameter
