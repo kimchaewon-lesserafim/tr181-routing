@@ -49,6 +49,8 @@ endif
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-routing-lin.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-routing-lin.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
+	sed -i "s/START=START_ORDER/START=30/" $(DEST)$(INITDIR)/$(COMPONENT)
+	sed -i "s/STOP=STOP_ORDER/STOP=11/" $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/routing-manager-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/routing-manager-definition.odl
